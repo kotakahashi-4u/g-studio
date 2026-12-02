@@ -1758,7 +1758,8 @@
         .map-canvas-wrap.dragging {
             cursor: grabbing;
         }
-        #map-picker-canvas {
+        #map-picker-canvas,
+        #route-editor-canvas {
             width: 100%;
             height: 100%;
             display: block;
@@ -1929,6 +1930,67 @@
             font-weight: 700;
             color: #94a3b8;
         }
+        .export-param-guide {
+            width: 100%;
+            margin-top: 2px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(148, 163, 184, 0.16);
+            text-align: left;
+        }
+        .export-param-guide summary {
+            list-style: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #94a3b8;
+            transition: color 0.15s ease;
+        }
+        .export-param-guide summary::-webkit-details-marker {
+            display: none;
+        }
+        .export-param-guide summary:hover {
+            color: #bae6fd;
+        }
+        .export-param-body {
+            margin-top: 8px;
+            padding: 9px 11px;
+            border-radius: 12px;
+            background: rgba(2, 6, 23, 0.68);
+            border: 1px solid rgba(56, 189, 248, 0.24);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 10px;
+            line-height: 1.45;
+            color: #cbd5e1;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .export-param-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .export-param-code {
+            color: #7dd3fc;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .export-param-ex {
+            margin-top: 3px;
+            padding: 5px 7px;
+            border-radius: 7px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            color: #fde68a;
+            font-size: 9.5px;
+            word-break: break-all;
+        }
 
         #morning-sun-veil {
             position: fixed;
@@ -1941,6 +2003,119 @@
                 linear-gradient(180deg, rgba(255, 251, 235, 0.22) 0%, rgba(255, 251, 235, 0.0) 48%);
             mix-blend-mode: screen;
             transition: opacity 0.15s linear;
+        }
+
+        /* ================= INTERACTIVE MULTI-WAYPOINT ROUTE EDITOR ================= */
+        .route-tune-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 11px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .route-tune-bar:hover {
+            border-color: rgba(56, 189, 248, 0.5);
+            background: rgba(15, 23, 42, 0.85);
+        }
+        .route-tune-bar.active {
+            background: rgba(14, 165, 233, 0.16);
+            border-color: rgba(56, 189, 248, 0.72);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.16);
+        }
+        .route-tune-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #cbd5e1;
+        }
+        .route-tune-bar.active .route-tune-left {
+            color: #e0f2fe;
+        }
+        .route-tune-switch {
+            position: relative;
+            width: 36px;
+            height: 20px;
+            border-radius: 999px;
+            background: rgba(51, 65, 85, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            transition: all 0.18s ease;
+            flex-shrink: 0;
+        }
+        .route-tune-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #94a3b8;
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+        }
+        .route-tune-bar.active .route-tune-switch {
+            background: rgba(14, 165, 233, 0.45);
+            border-color: #38bdf8;
+        }
+        .route-tune-bar.active .route-tune-switch::after {
+            transform: translateX(16px);
+            background: #fde047;
+            box-shadow: 0 0 8px rgba(253, 224, 71, 0.8);
+        }
+
+        #route-editor-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 66;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            background: rgba(2, 6, 23, 0.84);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        #route-editor-wrap {
+            cursor: default;
+        }
+        #route-editor-wrap.hover-line {
+            cursor: grab;
+        }
+        #route-editor-wrap.dragging,
+        #route-editor-wrap.dragging-wp {
+            cursor: grabbing;
+        }
+        .route-editor-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .route-reset-btn {
+            appearance: none;
+            border-radius: 11px;
+            padding: 9px 13px;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #cbd5e1;
+            background: rgba(30, 41, 59, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.32);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s ease;
+        }
+        .route-reset-btn:hover {
+            background: rgba(51, 65, 85, 0.98);
+            color: #ffffff;
+            border-color: rgba(251, 191, 36, 0.65);
         }
     </style>
 </head>
@@ -2060,6 +2235,15 @@
                 <button id="btn-swap-loc" type="button" class="swap-circle-btn" title="出発地と目的地を入れ替え">
                     <span class="material-symbols-rounded ui-ico">swap_vert</span>
                 </button>
+            </div>
+
+            <!-- Optional Interactive Route Customization Toggle -->
+            <div id="btn-toggle-route-tune" class="route-tune-bar" role="switch" aria-checked="false" tabindex="0" title="ONにするとスタート前に地図上でルート線を自由にドラッグして通る道を指定できます">
+                <span class="route-tune-left">
+                    <span class="material-symbols-rounded ui-ico" style="color:#38bdf8;">alt_route</span>
+                    <span>経路を地図でドラッグ調整</span>
+                </span>
+                <span class="route-tune-switch"></span>
             </div>
 
             <!-- Compact Single-Line Route & Time-of-Day Segmented Controls with Micro Labels -->
@@ -2194,6 +2378,48 @@
         </div>
     </div>
 
+    <!-- ================= INTERACTIVE RUBBER-BAND ROUTE EDITOR MODAL ================= -->
+    <div id="route-editor-modal" class="hidden">
+        <div class="map-picker-card">
+            <div class="map-picker-head">
+                <div class="map-picker-title">
+                    <span class="material-symbols-rounded ui-ico" style="color:#38bdf8;font-size:20px;">alt_route</span>
+                    <span>通るルートをドラッグで調整（何度でも微調整OK）</span>
+                </div>
+                <button id="btn-close-route-editor" type="button" class="close-btn" title="キャンセルして戻る">
+                    <span class="material-symbols-rounded ui-ico" style="font-size:18px;">close</span>
+                </button>
+            </div>
+
+            <div id="route-editor-wrap" class="map-canvas-wrap">
+                <canvas id="route-editor-canvas" width="640" height="420"></canvas>
+                <div id="route-editor-hint" class="map-hint-pill">水色のルート線をドラッグして経由地を追加 • ピンをクリックで削除</div>
+                <div class="map-zoom-col">
+                    <button id="btn-re-zoom-in" type="button" class="map-zoom-btn" title="拡大">＋</button>
+                    <button id="btn-re-zoom-out" type="button" class="map-zoom-btn" title="縮小">−</button>
+                </div>
+                <div class="map-picker-attr font-mono">© OpenStreetMap contributors • OSMFJ</div>
+            </div>
+
+            <div class="map-picker-foot">
+                <div class="map-coord-info">
+                    <span id="re-status-main" class="map-coord-text font-mono">総ルート距離: 計測中...</span>
+                    <span id="re-status-sub" class="map-dist-sub">ルート上の好きな場所を何度でも引っ張って道を変更できます（最大8箇所）</span>
+                </div>
+                <div class="route-editor-actions">
+                    <button id="btn-re-reset" type="button" class="route-reset-btn" title="すべての経由ピンを消して最短ルートに戻す">
+                        <span class="material-symbols-rounded ui-ico">restart_alt</span>
+                        <span>自動ルートに戻す</span>
+                    </button>
+                    <button id="btn-re-confirm" type="button" class="map-confirm-btn">
+                        <span class="material-symbols-rounded ui-ico">rocket_launch</span>
+                        <span id="label-re-confirm">このルートで3D構築！</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= EXPORTED STANDALONE PLAYER LAUNCH GATE ================= -->
     <div id="export-launch-gate" class="hidden">
         <div class="export-gate-card">
@@ -2210,6 +2436,32 @@
             <button id="btn-export-gate-mute" type="button" class="chip-btn" style="font-size:10.5px;">
                 <span class="material-symbols-rounded ui-ico" style="font-size:13px;margin-right:3px;">volume_off</span>音声OFFで静かに開始
             </button>
+
+            <details class="export-param-guide">
+                <summary>
+                    <span class="material-symbols-rounded ui-ico" style="font-size:13px;">tune</span>
+                    <span>URLパラメータ（自動スタート・表示設定）</span>
+                </summary>
+                <div class="export-param-body">
+                    <div class="export-param-row">
+                        <span class="export-param-code font-mono">?sound=on | off</span>
+                        <span>この画面を省略して即自動再生</span>
+                    </div>
+                    <div class="export-param-row">
+                        <span class="export-param-code font-mono">?time=day | sunset | night</span>
+                        <span>時間帯（昼・夕景・夜）を指定</span>
+                    </div>
+                    <div class="export-param-row">
+                        <span class="export-param-code font-mono">?speed=4〜180</span>
+                        <span>走行速度（km/h）を指定</span>
+                    </div>
+                    <div class="export-param-row">
+                        <span class="export-param-code font-mono">?cam=auto | chase | drone</span>
+                        <span>初期カメラ視点を指定</span>
+                    </div>
+                    <div class="export-param-ex font-mono">例: ?sound=off&amp;time=day&amp;speed=50</div>
+                </div>
+            </details>
         </div>
     </div>
 
@@ -2534,6 +2786,19 @@
                 mapDistReadout: document.getElementById('map-dist-readout'),
                 btnConfirmMapPin: document.getElementById('btn-confirm-map-pin'),
                 labelConfirmMapPin: document.getElementById('label-confirm-map-pin'),
+                btnToggleRouteTune: document.getElementById('btn-toggle-route-tune'),
+                routeEditorModal: document.getElementById('route-editor-modal'),
+                btnCloseRouteEditor: document.getElementById('btn-close-route-editor'),
+                routeEditorWrap: document.getElementById('route-editor-wrap'),
+                routeEditorCanvas: document.getElementById('route-editor-canvas'),
+                routeEditorHint: document.getElementById('route-editor-hint'),
+                btnReZoomIn: document.getElementById('btn-re-zoom-in'),
+                btnReZoomOut: document.getElementById('btn-re-zoom-out'),
+                reStatusMain: document.getElementById('re-status-main'),
+                reStatusSub: document.getElementById('re-status-sub'),
+                btnReReset: document.getElementById('btn-re-reset'),
+                btnReConfirm: document.getElementById('btn-re-confirm'),
+                labelReConfirm: document.getElementById('label-re-confirm'),
                 btnSwapLoc: document.getElementById('btn-swap-loc'),
                 inputGoalText: document.getElementById('input-goal-text'),
                 inputSpeed: document.getElementById('input-speed'),
@@ -2600,6 +2865,7 @@
                 photoMode: false,
                 camModeIdx: 0,
                 travelMode: 'car',
+                enableRouteTune: false,
                 timeOfDay: 'night',
                 wantAudioOnStart: true,
                 u: 0.0,
@@ -2666,6 +2932,7 @@
                 osmLevelCrossings: [],
                 routeProfile: [],
                 routeElevations: [],
+                terrainDemGrid: null,
                 routeJunctions: [],
                 bridgeZones: [],
                 coastalZones: [],
@@ -9080,23 +9347,92 @@
             }
 
             // 任意のワールド(x,z)に対して、実測地形標高(terrainH)を減衰なしで連続補間！（高台で横や奥のビルが道路より低く沈む現象を100%根絶）
+            function sampleDemGridWorldH(px, pz) {
+                const g = state.terrainDemGrid;
+                if (!g || !g.data || g.cols < 2 || g.rows < 2) return null;
+                if (px < g.minX || px > g.maxX || pz < g.minZ || pz > g.maxZ) return null;
+                const fx = ((px - g.minX) / Math.max(1, g.maxX - g.minX)) * (g.cols - 1);
+                const fz = ((pz - g.minZ) / Math.max(1, g.maxZ - g.minZ)) * (g.rows - 1);
+                const x0 = Math.min(g.cols - 2, Math.max(0, Math.floor(fx)));
+                const z0 = Math.min(g.rows - 2, Math.max(0, Math.floor(fz)));
+                const tx = fx - x0, tz = fz - z0;
+                const h00 = g.data[z0 * g.cols + x0];
+                const h10 = g.data[z0 * g.cols + x0 + 1];
+                const h01 = g.data[(z0 + 1) * g.cols + x0];
+                const h11 = g.data[(z0 + 1) * g.cols + x0 + 1];
+                const h0 = h00 + (h10 - h00) * tx;
+                const h1 = h01 + (h11 - h01) * tx;
+                return h0 + (h1 - h0) * tz;
+            }
+
             function sampleTerrainGroundElevAtXZ(px, pz) {
-                if (routeSamples.length < 2 || !state.routeElevations || state.routeElevations.length < 2) return 0;
-                let bestU = 0;
-                let bestDSq = Infinity;
-                const maxSeg = routeSamples.length - 1;
-                for (let i = 0; i < maxSeg; i++) {
-                    const a = routeSamples[i], b = routeSamples[i + 1];
-                    const dx = b.x - a.x, dz = b.z - a.z;
-                    const lenSq = dx * dx + dz * dz;
-                    const t = lenSq > 1e-6 ? THREE.MathUtils.clamp(((px - a.x) * dx + (pz - a.z) * dz) / lenSq, 0, 1) : 0;
-                    const dSq = (px - (a.x + dx * t)) ** 2 + (pz - (a.z + dz * t)) ** 2;
-                    if (dSq < bestDSq) {
-                        bestDSq = dSq;
-                        bestU = (i + t) / maxSeg;
+                const hasRouteEl = routeSamples.length >= 2 && state.routeElevations && state.routeElevations.length >= 2;
+                let routeInterp = 0;
+                let minDSq = Infinity;
+
+                if (hasRouteEl) {
+                    const maxIdx = routeSamples.length - 1;
+                    let wSum = 0, wTotal = 0;
+                    let nearestEl = 0;
+                    for (let i = 0; i <= maxIdx; i += 2) {
+                        const rp = routeSamples[i];
+                        const dSq = (px - rp.x) ** 2 + (pz - rp.z) ** 2;
+                        const el = getTerrainElevationAtU(i / maxIdx);
+                        if (dSq < minDSq) { minDSq = dSq; nearestEl = el; }
+                        if (dSq < 210 * 210) {
+                            const w = 1.0 / Math.pow(dSq + 16 * 16, 1.35);
+                            wSum += el * w;
+                            wTotal += w;
+                        }
+                    }
+                    // ゴール広場周辺も市街地フラット基準に含め、ゴール裏で急に地面が跳ね上がるのを防ぐ
+                    if (goalPlazaCenter && (goalPlazaCenter.x !== 0 || goalPlazaCenter.z !== 0)) {
+                        const dGoalSq = (px - goalPlazaCenter.x) ** 2 + (pz - goalPlazaCenter.z) ** 2;
+                        if (dGoalSq < minDSq) {
+                            minDSq = dGoalSq;
+                            if (dGoalSq < 42 * 42) nearestEl = getTerrainElevationAtU(1.0);
+                        }
+                        if (dGoalSq < 180 * 180) {
+                            const gw = 1.6 / Math.pow(dGoalSq + 16 * 16, 1.35);
+                            wSum += getTerrainElevationAtU(1.0) * gw;
+                            wTotal += gw;
+                        }
+                    }
+                    routeInterp = (minDSq < 6 * 6 || wTotal <= 1e-9) ? nearestEl : (wSum / wTotal);
+                }
+
+                // 沿道・駅前街区(56単位以内)は道路標高に合わせ、56〜215単位の広い裾野をかけて本物の山岳地形へ自然に立ち上げる！
+                const demH = sampleDemGridWorldH(px, pz);
+                if (demH !== null) {
+                    if (!hasRouteEl) return demH;
+                    const dist = Math.sqrt(minDSq);
+                    const demBlend = THREE.MathUtils.smoothstep(dist, 56, 215);
+                    return THREE.MathUtils.lerp(routeInterp, demH, demBlend);
+                }
+                return routeInterp;
+            }
+
+            // terrainMesh・建物基礎・樹木・公園すべてが共通参照する「実描画地面Y座標」（クランプによる乖離を100%ゼロにする単一真実源！）
+            function getRenderedGroundYAtXZ(px, pz, cellPad = 14.0) {
+                let vy = sampleTerrainGroundElevAtXZ(px, pz) - 0.12;
+                if (routeSamples.length >= 2) {
+                    const maxRIdx = routeSamples.length - 1;
+                    const guardR = 14.0 + cellPad;
+                    const guardRSq = guardR * guardR;
+                    for (let r = 0; r < maxRIdx; r += 2) {
+                        const rp = routeSamples[r], rpN = routeSamples[Math.min(maxRIdx, r + 2)];
+                        if (px < Math.min(rp.x, rpN.x) - guardR || px > Math.max(rp.x, rpN.x) + guardR ||
+                            pz < Math.min(rp.z, rpN.z) - guardR || pz > Math.max(rp.z, rpN.z) + guardR) continue;
+                        if (distSqPointToSeg2D(px, pz, rp.x, rp.z, rpN.x, rpN.z) <= guardRSq) {
+                            const rEl = Math.min(getTerrainElevationAtU(r / maxRIdx), getTerrainElevationAtU(Math.min(1, (r + 2) / maxRIdx)));
+                            vy = Math.min(vy, rEl - 0.30);
+                        }
+                    }
+                    if ((px - goalPlazaCenter.x) ** 2 + (pz - goalPlazaCenter.z) ** 2 < (36 + cellPad) ** 2) {
+                        vy = Math.min(vy, getTerrainElevationAtU(1.0) - 0.30);
                     }
                 }
-                return getTerrainElevationAtU(bestU);
+                return vy;
             }
 
             // 交差道路・周辺道路ネットワーク用の標高サンプラー（橋梁区間は河川敷を地上に保ち、坂道区間はビルと完全に同じ地形面に揃える！）
@@ -9963,12 +10299,11 @@
                     const hasOSMLevelCrossingTag = (state.osmLevelCrossings || []).some(
                         (lc) => (lc.x - crossPos.x) ** 2 + (lc.z - crossPos.z) ** 2 <= 26 * 26
                     );
-                    // OSMに level_crossing があるか、高架タグ無しの路線が実際に道路を横断していれば「地上踏切」！
-                    const isGround = hasOSMLevelCrossingTag || (!railObj.isElevated && (hasExactCross || bestDistSq < 12.0 * 12.0));
-                    const isElevCross = !isGround && railObj.isElevated && (hasExactCross || bestDistSq < 28.0 * 28.0);
+                    // 明示的な高架橋(railObj.isElevated===true)は高架ガードとして保護し、地上路線のみ地上踏切にする！
+                    const isGround = !railObj.isElevated && (hasOSMLevelCrossingTag || hasExactCross || bestDistSq < 12.0 * 12.0);
+                    const isElevCross = railObj.isElevated && (hasExactCross || bestDistSq < 28.0 * 28.0);
 
                     if (isGround || isElevCross) {
-                        if (hasOSMLevelCrossingTag) railObj.isElevated = false;
                         state.railCrossingsU.push({
                             railIdx: r,
                             routeU: bestRouteU,
@@ -10160,8 +10495,8 @@
                     const crossHit = state.railCrossingsU.find((c) => c.railIdx === idx) || null;
                     if (crossHit && crossHit.isGroundCrossing) obj.isElevated = false;
 
-                    // 交差する高架線（短い道路跨ぎガード橋を含む！）は視界端まで綺麗に伸びるよう 220 まで延長し、非交差の高架断片は勝手に伸ばさない！
-                    const targetMinLen = obj.isElevated ? (crossHit ? 220 : 0) : 220;
+                    // 交差する鉄道路線は視界のはるか奥（ビル群の向こう側 480単位）まで伸ばし、画面内で電車が消えたり折り返したりするのを100%防ぐ！
+                    const targetMinLen = obj.isElevated ? (crossHit ? 480 : 0) : 480;
                     const extPts = extendSmoothTrackPts(obj.pts, targetMinLen);
                     if (!extPts) return null;
 
@@ -10468,7 +10803,7 @@
                         }
                     }
 
-                    if (activeTrains.length < 14) {
+                    if (activeTrains.length < 14 && railLen >= 180) {
                         const rName = rcItem.obj.name || '';
                         const stripeHex = rName.includes('銀座') ? 0xf59e0b
                             : (rName.includes('中央') || rName.includes('東武') || rName.includes('伊勢崎') ? 0xf97316
@@ -12236,10 +12571,14 @@
                         if (p.z < gMinZ) gMinZ = p.z;
                         if (p.z > gMaxZ) gMaxZ = p.z;
                     }
-                    const pad = 420;
+                    const hasMountains = state.terrainDemGrid && state.terrainDemGrid.maxWorldH > 22;
+                    const pad = hasMountains ? 1080 : 480;
                     gMinX -= pad; gMaxX += pad; gMinZ -= pad; gMaxZ += pad;
-                    const div = 76;
-                    const tVerts = new Float32Array((div + 1) * (div + 1) * 3);
+                    const div = hasMountains ? 160 : 112;
+                    const cellStep = Math.max((gMaxX - gMinX) / div, (gMaxZ - gMinZ) / div);
+                    const vCount = (div + 1) * (div + 1);
+                    const tVerts = new Float32Array(vCount * 3);
+                    const tCols = new Float32Array(vCount * 3);
                     const tIndices = [];
 
                     const isSeaSidePoint = (px, pz) => {
@@ -12256,18 +12595,39 @@
                         return false;
                     };
 
+                    const cUrban = new THREE.Color(1.0, 1.0, 1.0);
+                    const cFoothill = new THREE.Color(0.44, 0.78, 0.40);
+                    const cMountain = new THREE.Color(0.30, 0.60, 0.34);
+                    const tmpCol = new THREE.Color();
+
                     let ptr = 0;
                     for (let iz = 0; iz <= div; iz++) {
                         const vz = gMinZ + (gMaxZ - gMinZ) * (iz / div);
                         for (let ix = 0; ix <= div; ix++) {
                             const vx = gMinX + (gMaxX - gMinX) * (ix / div);
-                            let vy = sampleTerrainGroundElevAtXZ(vx, vz) + 0.015;
+                            let vy = getRenderedGroundYAtXZ(vx, vz, cellStep * 0.95);
                             if (isPointInBridgeOrRiverCorridor(vx, vz, 8) || isSeaSidePoint(vx, vz)) {
-                                vy = -0.30; // 河川(-0.06)および海面(-0.08)の下へ確実に逃がして水面を守る
+                                vy = -0.30;
                             }
-                            tVerts[ptr++] = vx;
-                            tVerts[ptr++] = vy;
-                            tVerts[ptr++] = vz;
+
+                            const minRouteD2 = minDistSqToRoute(vx, vz);
+                            const mtnFactor = (minRouteD2 > 62 * 62 && vy > 8)
+                                ? THREE.MathUtils.smoothstep(vy, 8, 58)
+                                : 0;
+                            if (mtnFactor > 0.01) {
+                                const ridgeTex = 0.92 + 0.14 * Math.sin(vx * 0.035 + vz * 0.028);
+                                tmpCol.copy(cUrban).lerp(vy > 85 ? cMountain : cFoothill, mtnFactor).multiplyScalar(ridgeTex);
+                            } else {
+                                tmpCol.copy(cUrban);
+                            }
+
+                            tVerts[ptr] = vx;
+                            tVerts[ptr + 1] = vy;
+                            tVerts[ptr + 2] = vz;
+                            tCols[ptr] = tmpCol.r;
+                            tCols[ptr + 1] = tmpCol.g;
+                            tCols[ptr + 2] = tmpCol.b;
+                            ptr += 3;
                         }
                     }
                     for (let iz = 0; iz < div; iz++) {
@@ -12281,10 +12641,13 @@
                     }
                     const tGeo = new THREE.BufferGeometry();
                     tGeo.setAttribute('position', new THREE.BufferAttribute(tVerts, 3));
+                    tGeo.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
                     tGeo.setIndex(tIndices);
                     tGeo.computeVertexNormals();
-                    const terrainMesh = new THREE.Mesh(tGeo, baseGround.material);
-                    terrainMesh.userData.disposeGeo = true;
+                    const terrainMat = baseGround.material.clone();
+                    terrainMat.vertexColors = true;
+                    const terrainMesh = new THREE.Mesh(tGeo, terrainMat);
+                    terrainMesh.userData = { disposeGeo: true, syncWithBaseGround: true };
                     routeDynamicGroup.add(terrainMesh);
                 }
                 if (medianHedgePos.length) {
@@ -13119,13 +13482,18 @@
                     return false;
                 }
 
-                // 建物の全頂点と前面道路の標高を走査し、「一番高い地面(maxGroundY)」を1階基準にすることで坂の上側でも路面下への埋没を100%防ぐ！
-                let minGroundY = sampleTerrainGroundElevAtXZ(cx, cz);
-                let maxGroundY = minGroundY;
+                // 建物の全頂点・各辺の中点・外周スカート位置の「実描画地面(getRenderedGroundYAtXZ)」を実測し、平地でも急崖でも過不足ゼロの動的根入れ深さを算出！
+                let minGroundY = getRenderedGroundYAtXZ(cx, cz);
+                let maxGroundY = sampleTerrainGroundElevAtXZ(cx, cz);
                 for (let i = 0; i < pts.length; i++) {
-                    const gy = sampleTerrainGroundElevAtXZ(pts[i].x, pts[i].z);
-                    if (gy < minGroundY) minGroundY = gy;
-                    if (gy > maxGroundY) maxGroundY = gy;
+                    const pA = pts[i], pB = pts[(i + 1) % pts.length];
+                    const mx = (pA.x + pB.x) * 0.5, mz = (pA.z + pB.z) * 0.5;
+                    const outX = pA.x + (pA.x - cx) * 0.18, outZ = pA.z + (pA.z - cz) * 0.18;
+                    const gVert = getRenderedGroundYAtXZ(pA.x, pA.z);
+                    const gMid = getRenderedGroundYAtXZ(mx, mz);
+                    const gOut = getRenderedGroundYAtXZ(outX, outZ);
+                    minGroundY = Math.min(minGroundY, gVert, gMid, gOut);
+                    maxGroundY = Math.max(maxGroundY, gVert, gMid);
                 }
                 if ((item.corridorDist ?? 999) < 48 && routeSamples.length >= 2) {
                     let nearIdx = 0, bestD2 = Infinity;
@@ -13150,12 +13518,17 @@
                 }
                 shape.closePath();
 
-                // 1階足元に窓のない重厚な石造・コンクリート基礎台座（プリンス）を設け、その上から発光窓をきっちり開始させる！（1階窓の途中切れ・地中埋没感ゼロ）
-                const hasGroundPlinth = minWorldH <= 0.05;
+                // 中遠景で下層ポディウムが間引かれた上層パーツ(minWorldH>0)が空中に浮くのを防ぐため、遠景は地上まで下ろし、近景は内側に構造ピロティコアを通す！
+                const effectiveMinH = ((item.corridorDist ?? 0) > 115 && minWorldH > 0.05) ? 0 : minWorldH;
+                const hasGroundPlinth = effectiveMinH <= 0.05;
                 const plinthRise = style === 'residential' ? 0.62 : 1.15;
                 const plinthTopY = maxGroundY + plinthRise;
+                // ★固定値ではなく「実測スロープ高低差(slopeDrop)」に比例して動的に基礎を根入れ！（平地なら0.75m、急斜面なら必要な深さまで自動延長）
+                const slopeDrop = Math.max(0, maxGroundY - minGroundY);
+                const adaptiveEmbed = 0.75 + Math.min(26.0, slopeDrop * 0.48);
+                const plinthBotY = minGroundY - adaptiveEmbed;
+
                 if (hasGroundPlinth) {
-                    const plinthBotY = minGroundY - 0.65;
                     const pGeo = new THREE.ExtrudeGeometry(shape, {
                         depth: Math.max(0.8, plinthTopY - plinthBotY),
                         bevelEnabled: false,
@@ -13166,11 +13539,32 @@
                     pMesh.position.y = plinthBotY;
                     pMesh.userData.disposeGeo = true;
                     osmCityGroup.add(pMesh);
+                } else {
+                    // 下層パーツの有無に関わらず空中浮遊を100%防ぐ90%インセット構造コア（下層棟がある場合は内部に隠れてZファイティングゼロ！）
+                    const coreShape = new THREE.Shape();
+                    for (let i = 0; i < smoothPts.length; i++) {
+                        const ix = cx + (smoothPts[i].x - cx) * 0.90;
+                        const iz = cz + (smoothPts[i].z - cz) * 0.90;
+                        if (i === 0) coreShape.moveTo(ix, -iz);
+                        else coreShape.lineTo(ix, -iz);
+                    }
+                    coreShape.closePath();
+                    const coreTopY = maxGroundY + effectiveMinH + 0.08;
+                    const cGeo = new THREE.ExtrudeGeometry(coreShape, {
+                        depth: Math.max(1.0, coreTopY - plinthBotY),
+                        bevelEnabled: false,
+                        steps: 1
+                    });
+                    cGeo.rotateX(-Math.PI / 2);
+                    const cMesh = new THREE.Mesh(cGeo, trimCrownMat);
+                    cMesh.position.y = plinthBotY;
+                    cMesh.userData.disposeGeo = true;
+                    osmCityGroup.add(cMesh);
                 }
 
-                const useBevel = isFrontDetail && style !== 'residential' && (worldH - minWorldH) > 10;
+                const useBevel = isFrontDetail && style !== 'residential' && (worldH - effectiveMinH) > 10;
                 const bevOff = useBevel ? 0.22 : 0;
-                const shaftFloorY = hasGroundPlinth ? plinthTopY : (maxGroundY + minWorldH);
+                const shaftFloorY = hasGroundPlinth ? plinthTopY : (maxGroundY + effectiveMinH);
                 const roofTopY = Math.max(shaftFloorY + 3.2, maxGroundY + worldH);
                 const extDepth = Math.max(2.6, roofTopY - shaftFloorY - bevOff * 2);
 
@@ -13716,8 +14110,8 @@
                     return true;
                 };
 
-                const addSculptedTree = (tx, tz, scaleH = 1.0, seedIdx = 0, withPlanter = false) => {
-                    const gndY = sampleTerrainGroundElevAtXZ(tx, tz);
+                const addSculptedTree = (tx, tz, scaleH = 1.0, seedIdx = 0, withPlanter = false, slopeSink = 0) => {
+                    const gndY = getRenderedGroundYAtXZ(tx, tz) - slopeSink;
                     const folMat = (seedIdx % 3 === 0) ? treeFoliageMatB : treeFoliageMatA;
 
                     if (withPlanter) {
@@ -13772,27 +14166,42 @@
                     if (minDistSqToRoute(cx, cz) > 320 * 320) continue;
                     if (isPointInWaterArea(cx, cz, 2)) continue;
 
-                    // 地形スロープに沿った芝生ポリゴンメッシュ（地面+0.028m、車道+0.045m〜+0.068mより確実に下なので道路を絶対に隠さない！）
-                    try {
-                        const shape = new THREE.Shape();
-                        shape.moveTo(pts[0].x, -pts[0].z);
-                        for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i].x, -pts[i].z);
-                        shape.closePath();
-                        const sGeo = new THREE.ShapeGeometry(shape);
-                        sGeo.rotateX(-Math.PI / 2);
-                        const posAttr = sGeo.attributes.position;
-                        for (let v = 0; v < posAttr.count; v++) {
-                            const vx = posAttr.getX(v), vz = posAttr.getZ(v);
-                            posAttr.setY(v, sampleTerrainGroundElevAtXZ(vx, vz) + 0.030);
+                    // ★道路被さり完全ゼロの「道路くり抜き・地形密着グリッド芝生メッシュ」！（MIYASHITA PARK等の巨大・屋上公園が車道を飲み込むのを100%防止！）
+                    const spanW = maxX - minX, spanD = maxZ - minZ;
+                    const cellSz = Math.max(5.5, Math.min(12.0, Math.max(spanW, spanD) / 24));
+                    const gVerts = [], gNorms = [];
+                    for (let gx = minX; gx < maxX; gx += cellSz) {
+                        for (let gz = minZ; gz < maxZ; gz += cellSz) {
+                            const mx = gx + cellSz * 0.5, mz = gz + cellSz * 0.5;
+                            if (!pointInPoly2D(mx, mz, pts)) continue;
+                            // 本線車道・歩道(11.5単位以内)または交差車道の上には絶対に芝生タイルを張らない！
+                            if (minDistSqToRoute(mx, mz) < 11.5 * 11.5) continue;
+                            if (isPointOnAnyOSMStreet(mx, mz, 1.8)) continue;
+
+                            const x0 = gx, x1 = Math.min(maxX, gx + cellSz);
+                            const z0 = gz, z1 = Math.min(maxZ, gz + cellSz);
+                            const y00 = getRenderedGroundYAtXZ(x0, z0) + 0.035;
+                            const y10 = getRenderedGroundYAtXZ(x1, z0) + 0.035;
+                            const y01 = getRenderedGroundYAtXZ(x0, z1) + 0.035;
+                            const y11 = getRenderedGroundYAtXZ(x1, z1) + 0.035;
+
+                            gVerts.push(
+                                x0, y00, z0,  x0, y01, z1,  x1, y11, z1,
+                                x0, y00, z0,  x1, y11, z1,  x1, y10, z0
+                            );
+                            for (let k = 0; k < 6; k++) gNorms.push(0, 1, 0);
                         }
-                        sGeo.computeVertexNormals();
+                    }
+                    if (gVerts.length > 0) {
+                        const sGeo = new THREE.BufferGeometry();
+                        sGeo.setAttribute('position', new THREE.Float32BufferAttribute(gVerts, 3));
+                        sGeo.setAttribute('normal', new THREE.Float32BufferAttribute(gNorms, 3));
                         const grassMesh = new THREE.Mesh(sGeo, parkGrassMat);
                         grassMesh.userData.disposeGeo = true;
                         osmCityGroup.add(grassMesh);
-                    } catch (_) {}
+                    }
 
                     // 公園・森の内部に自然な木立を散布（最大1ポリゴンあたり26本・全体上限で制御）
-                    const spanW = maxX - minX, spanD = maxZ - minZ;
                     const stepGrid = gItem.isWood ? 11.5 : 15.0;
                     let plantedInPoly = 0;
                     for (let gx = minX + 4; gx < maxX - 4 && plantedInPoly < 26 && placedTrees.length < 420; gx += stepGrid) {
@@ -13850,6 +14259,25 @@
                         if (canPlaceTreeAt(f.pos.x, f.pos.z, 14.0, 1.55)) {
                             const sc = 0.86 + ((s + (side > 0 ? 1 : 2)) % 3) * 0.10;
                             addSculptedTree(f.pos.x, f.pos.z, sc, s * 2 + (side > 0 ? 1 : 0), true);
+                        }
+                    }
+                }
+
+                // 4. 山岳・丘陵バックドロップ森林（新神戸の六甲山など、遠景でも豊かな樹林帯に見えるスケール＆急斜面への根入れ接地！）
+                if (state.terrainDemGrid && state.terrainDemGrid.maxWorldH > 28) {
+                    const dg = state.terrainDemGrid;
+                    let mtnTrees = 0;
+                    for (let mx = dg.minX + 60; mx < dg.maxX - 60 && mtnTrees < 420; mx += 36) {
+                        for (let mz = dg.minZ + 60; mz < dg.maxZ - 60 && mtnTrees < 420; mz += 36) {
+                            const jx = mx + Math.sin(mx * 0.7 + mz * 1.1) * 14;
+                            const jz = mz + Math.cos(mx * 1.3 - mz * 0.9) * 14;
+                            const hAt = getRenderedGroundYAtXZ(jx, jz);
+                            if (hAt < 14 || minDistSqToRoute(jx, jz) < 82 * 82) continue;
+                            if (minDistSqToRoute(jx, jz) > 960 * 960) continue;
+                            if (isPointOnAnyOSMStreet(jx, jz, 3.0)) continue;
+                            const mtnScale = 2.35 + (mtnTrees % 5) * 0.34;
+                            addSculptedTree(jx, jz, mtnScale, mtnTrees, false, 0.95);
+                            mtnTrees++;
                         }
                     }
                 }
@@ -14541,6 +14969,70 @@
                 return null;
             }
 
+            // 複数の経由点 [[sLat,sLon], [w1Lat,w1Lon], ..., [gLat,gLon]] を順番に通る実道路ルートをOSRMで高速取得し、区間ごとの座標列(legLatLons)も返す！
+            async function fetchOSRMMultiWaypointRoute(coordPairs, travelMode = 'car') {
+                if (!Array.isArray(coordPairs) || coordPairs.length < 2) return null;
+                lastOSRMStepWays = [];
+                const coordParam = coordPairs.map(([la, lo]) => `${lo.toFixed(6)},${la.toFixed(6)}`).join(';');
+                const endpoints = travelMode === 'car'
+                    ? [
+                        `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordParam}?overview=full&geometries=geojson&steps=true`,
+                        `https://router.project-osrm.org/route/v1/driving/${coordParam}?overview=full&geometries=geojson&steps=true`
+                    ]
+                    : [
+                        `https://routing.openstreetmap.de/routed-foot/route/v1/foot/${coordParam}?overview=full&geometries=geojson&steps=true`,
+                        `https://router.project-osrm.org/route/v1/foot/${coordParam}?overview=full&geometries=geojson&steps=true`
+                    ];
+
+                for (const url of endpoints) {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 6500);
+                    try {
+                        const res = await fetch(url, { signal: ctrl.signal });
+                        clearTimeout(timer);
+                        if (!res.ok) continue;
+                        const data = await res.json();
+                        const r = data && Array.isArray(data.routes) && data.routes[0];
+                        if (!r || !r.geometry || !Array.isArray(r.geometry.coordinates) || r.geometry.coordinates.length < 2) continue;
+
+                        const legLatLons = [];
+                        for (const leg of (r.legs || [])) {
+                            const legPts = [];
+                            for (const st of (leg.steps || [])) {
+                                const sCoords = st.geometry && st.geometry.coordinates;
+                                if (!Array.isArray(sCoords) || sCoords.length < 2) continue;
+                                const sName = st.name || '';
+                                const hasBridgeClass = (st.intersections || []).some(
+                                    (ix) => Array.isArray(ix.classes) && ix.classes.includes('bridge')
+                                ) || (/橋$/.test(sName) && !/歩道橋|陸橋/.test(sName));
+                                const llArr = sCoords.map(([lo, la]) => [la, lo]);
+                                lastOSRMStepWays.push({
+                                    name: sName,
+                                    isBridge: hasBridgeClass,
+                                    drivable: travelMode === 'car' || st.mode !== 'pushing bike',
+                                    latLons: llArr
+                                });
+                                for (let k = 0; k < llArr.length; k++) {
+                                    if (legPts.length === 0 || legPts[legPts.length - 1][0] !== llArr[k][0] || legPts[legPts.length - 1][1] !== llArr[k][1]) {
+                                        legPts.push(llArr[k]);
+                                    }
+                                }
+                            }
+                            legLatLons.push(legPts.length >= 2 ? legPts : []);
+                        }
+
+                        return {
+                            fullLatLons: r.geometry.coordinates.map(([lon, lat]) => [lat, lon]),
+                            legLatLons,
+                            distanceMeters: typeof r.distance === 'number' ? r.distance : 0
+                        };
+                    } catch (_) {
+                        clearTimeout(timer);
+                    }
+                }
+                return null;
+            }
+
             // 国土地理院 淡色地図タイルから「道路の左右両側（±30m〜95m）」の水色ピクセルを検査し、橋の白い道路線に惑わされず渡河区間を100%検出！
             async function scanGSIWaterAlongRoute(samplesVec) {
                 if (!samplesVec || samplesVec.length < 4) return [];
@@ -14633,6 +15125,123 @@
 
             // 現在100%稼働中の国土地理院 標準地図タイル(std: Zoom 16)から、海・川・森林・空き地と「実在の建築物（オレンジ/ピンク堅牢ビル・肌色家屋）」を確実に判別するローダー！
             // ※淡色地図(pale)では白抜きになっていた都心の大型RCビルも、標準地図(std)では明確なオレンジ・サーモンピンク色に塗られているため100%検出可能！
+            // 国土地理院 標高タイル(dem_png / Zoom 14)から周囲一帯の本物の山岳・丘陵3Dハイトマップ(36×36)を高速生成！
+            // （新神戸の六甲山、京都の東山、長崎・函館・鎌倉・箱根など全国の山並みを実測データから忠実に立体化！）
+            async function fetchGSIDemTerrainGrid(samplesVec, baseMinRealM = null) {
+                if (!samplesVec || samplesVec.length < 2) return null;
+                let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                for (let i = 0; i < samplesVec.length; i += 2) {
+                    const p = samplesVec[i];
+                    if (p.x < minX) minX = p.x;
+                    if (p.x > maxX) maxX = p.x;
+                    if (p.z < minZ) minZ = p.z;
+                    if (p.z > maxZ) maxZ = p.z;
+                }
+                // ゴール背後や視界遠方の山稜線までしっかり収めるため周囲 1,350 ワールド単位（実距離 約1.0km四方外周）まで拡張！
+                const pad = 1120;
+                minX -= pad; maxX += pad; minZ -= pad; maxZ += pad;
+
+                const zoom = 14;
+                const c0 = vec3ToLatLon(minX, minZ), c1 = vec3ToLatLon(maxX, maxZ);
+                const pA = latLonToSlippyPixel(Math.max(c0.lat, c1.lat), Math.min(c0.lon, c1.lon), zoom);
+                const pB = latLonToSlippyPixel(Math.min(c0.lat, c1.lat), Math.max(c0.lon, c1.lon), zoom);
+                const tx0 = Math.floor(pA.x / 256), tx1 = Math.floor(pB.x / 256);
+                const ty0 = Math.floor(pA.y / 256), ty1 = Math.floor(pB.y / 256);
+
+                const demTiles = new Map();
+                for (let tx = tx0; tx <= tx1; tx++) {
+                    for (let ty = ty0; ty <= ty1; ty++) {
+                        if (demTiles.size < 20) demTiles.set(`${tx}_${ty}`, { tx, ty, data: null });
+                    }
+                }
+
+                await Promise.all(Array.from(demTiles.values()).map((tInfo) => new Promise((resolve) => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    const timer = setTimeout(resolve, 2600);
+                    img.onload = () => {
+                        clearTimeout(timer);
+                        try {
+                            const c = document.createElement('canvas');
+                            c.width = 256; c.height = 256;
+                            const ctx = c.getContext('2d');
+                            ctx.drawImage(img, 0, 0);
+                            tInfo.data = ctx.getImageData(0, 0, 256, 256).data;
+                        } catch (_) { tInfo.data = null; }
+                        resolve();
+                    };
+                    img.onerror = () => { clearTimeout(timer); resolve(); };
+                    img.src = `https://cyberjapandata.gsi.go.jp/xyz/dem_png/${zoom}/${tInfo.tx}/${tInfo.ty}.png`;
+                })));
+
+                if (!Array.from(demTiles.values()).some((t) => t.data !== null)) return null;
+
+                const decodeElevM = (wx, wz) => {
+                    const ll = vec3ToLatLon(wx, wz);
+                    const px = latLonToSlippyPixel(ll.lat, ll.lon, zoom);
+                    const tx = Math.floor(px.x / 256), ty = Math.floor(px.y / 256);
+                    const tInfo = demTiles.get(`${tx}_${ty}`);
+                    if (!tInfo || !tInfo.data) return null;
+                    const lx = Math.min(255, Math.max(0, Math.floor(px.x - tx * 256)));
+                    const ly = Math.min(255, Math.max(0, Math.floor(px.y - ty * 256)));
+                    const idx = (ly * 256 + lx) * 4;
+                    const r = tInfo.data[idx], g = tInfo.data[idx + 1], b = tInfo.data[idx + 2];
+                    if (r === 128 && g === 0 && b === 0) return 0; // 海面・無効値(NoData)は 0m
+                    const x = r * 65536 + g * 256 + b;
+                    const h = (x < 8388608) ? (x * 0.01) : ((x - 16777216) * 0.01);
+                    return Number.isFinite(h) ? Math.max(0, h) : null;
+                };
+
+                // ルート上の基準最低標高(m)を求める
+                let refMinM = baseMinRealM;
+                if (!Number.isFinite(refMinM)) {
+                    refMinM = Infinity;
+                    for (let i = 0; i < samplesVec.length; i += 3) {
+                        const hm = decodeElevM(samplesVec[i].x, samplesVec[i].z);
+                        if (hm !== null && hm < refMinM) refMinM = hm;
+                    }
+                    if (!Number.isFinite(refMinM)) refMinM = 0;
+                }
+
+                const cols = 44, rows = 44;
+                let curH = new Float32Array(cols * rows);
+                let maxWorldH = 0;
+                for (let iz = 0; iz < rows; iz++) {
+                    const wz = minZ + (maxZ - minZ) * (iz / (rows - 1));
+                    for (let ix = 0; ix < cols; ix++) {
+                        const wx = minX + (maxX - minX) * (ix / (cols - 1));
+                        const hm = decodeElevM(wx, wz);
+                        const relWorld = hm !== null ? Math.max(0, (hm - refMinM) * GIS.WORLD_SCALE * 0.85) : 0;
+                        curH[iz * cols + ix] = relWorld;
+                        if (relWorld > maxWorldH) maxWorldH = relWorld;
+                    }
+                }
+
+                // 2パスのガウシアン風3×3平滑化でDEM階段ノイズを完全に消し、市街地から稜線まで滑らかに繋ぐ
+                for (let pass = 0; pass < 2; pass++) {
+                    const nextH = new Float32Array(cols * rows);
+                    for (let iz = 0; iz < rows; iz++) {
+                        for (let ix = 0; ix < cols; ix++) {
+                            let sum = 0, wSum = 0;
+                            for (let dz = -1; dz <= 1; dz++) {
+                                for (let dx = -1; dx <= 1; dx++) {
+                                    const jz = Math.min(rows - 1, Math.max(0, iz + dz));
+                                    const jx = Math.min(cols - 1, Math.max(0, ix + dx));
+                                    const w = (dx === 0 && dz === 0) ? 4 : ((dx === 0 || dz === 0) ? 2 : 1);
+                                    sum += curH[jz * cols + jx] * w;
+                                    wSum += w;
+                                }
+                            }
+                            nextH[iz * cols + ix] = sum / wSum;
+                        }
+                    }
+                    curH = nextH;
+                }
+                const smoothH = Array.from(curH, (v) => Math.round(v * 10) / 10);
+
+                return { minX: Math.round(minX), maxX: Math.round(maxX), minZ: Math.round(minZ), maxZ: Math.round(maxZ), cols, rows, maxWorldH, data: smoothH };
+            }
+
             let gsiStdLandGrid = null;
 
             async function fetchGSIVectorBuildingsAlongRoute(samplesVec) {
@@ -14983,9 +15592,11 @@
                     startLat, startLon, goalLat, goalLon,
                     startName, goalName, goalText, speedKmh,
                     travelMode = 'foot', knownGoalHeightM = null,
+                    customRouteLatLons = null, customStepWays = null,
                     buildId = ++state.buildSeqId,
                     onProgress
                 } = cfg;
+                const hasUserCustomRoute = Array.isArray(customRouteLatLons) && customRouteLatLons.length >= 2;
 
                 const isCanceled = () => buildId !== state.buildSeqId;
 
@@ -15005,9 +15616,15 @@
                     `${startName} ➔ ${goalName}（直線約 ${Math.round(directDist)}m）`
                 );
 
-                let osrmLatLons = await fetchOSRMRoute(startLat, startLon, goalLat, goalLon, travelMode);
-                if (!osrmLatLons && travelMode === 'car') {
-                    osrmLatLons = await fetchOSRMRoute(startLat, startLon, goalLat, goalLon, 'foot');
+                let osrmLatLons = null;
+                if (hasUserCustomRoute) {
+                    osrmLatLons = customRouteLatLons;
+                    lastOSRMStepWays = Array.isArray(customStepWays) ? customStepWays : [];
+                } else {
+                    osrmLatLons = await fetchOSRMRoute(startLat, startLon, goalLat, goalLon, travelMode);
+                    if (!osrmLatLons && travelMode === 'car') {
+                        osrmLatLons = await fetchOSRMRoute(startLat, startLon, goalLat, goalLon, 'foot');
+                    }
                 }
                 if (isCanceled()) return null;
 
@@ -15315,7 +15932,7 @@
                             }
                             if (tags.railway === 'station' || tags.railway === 'subway_entrance') {
                                 stationNodes.push({ x: v.x, z: v.z, name: tags.name || '' });
-                            } else if (tags.railway === 'level_crossing' || tags.railway === 'crossing') {
+                            } else if (tags.railway === 'level_crossing') {
                                 levelCrossingNodes.push({ x: v.x, z: v.z });
                             } else if (tags.highway === 'traffic_signals') {
                                 signalNodes.push({ x: v.x, z: v.z });
@@ -15666,7 +16283,10 @@
                 const astarLen = computePathWorldLength(astarCandidate);
                 const straightWorldLen = Math.max(10, startVec.distanceTo(goalVec));
 
-                if (osrmCandidate && astarCandidate) {
+                if (hasUserCustomRoute && osrmCandidate) {
+                    chosenPath = osrmCandidate;
+                    routeTag = 'CUSTOM ROUTE';
+                } else if (osrmCandidate && astarCandidate) {
                     // If OSRM took a rotary/one-way detour (>8% longer than our direct OSM street graph), use the shorter OSM A* route!
                     if (astarLen < osrmLen * 0.92 && astarLen < straightWorldLen * 2.4) {
                         chosenPath = astarCandidate;
@@ -15694,21 +16314,25 @@
                     }
                 }
 
-                chosenPath = trimTerminalUTurnLoop(chosenPath, goalVec);
+                if (!hasUserCustomRoute) {
+                    chosenPath = trimTerminalUTurnLoop(chosenPath, goalVec);
+                }
                 buildRouteSpline(chosenPath);
 
-                // 国土地理院DEMから実測標高を取得し、ルート内の最低標高を 0.0m に正規化（地面への沈み込みを物理的に完全防止！）
+                // 国土地理院DEMから実測標高を高密度取得し、ジグザグ・自己交差ルートでも2D空間的に矛盾しないよう空間ハーモナイズ！
                 state.routeElevations = [];
+                state.terrainDemGrid = null;
+                let routeBaseMinM = null;
                 if (isCoordInJapan(startLat, startLon) && routeSamples.length >= 4) {
                     try {
-                        const elevSamples = 20;
+                        const elevSamples = Math.min(42, Math.max(20, Math.ceil(state.routeLength / 75)));
                         const tasks = [];
                         for (let i = 0; i <= elevSamples; i++) {
                             const sp = routeSamples[Math.min(routeSamples.length - 1, Math.round((i / elevSamples) * (routeSamples.length - 1)))];
                             const ll = vec3ToLatLon(sp.x, sp.z);
                             tasks.push((async () => {
                                 const ctrl = new AbortController();
-                                const t = setTimeout(() => ctrl.abort(), 2200);
+                                const t = setTimeout(() => ctrl.abort(), 2400);
                                 try {
                                     const r = await fetch(`https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php?lon=${ll.lon.toFixed(6)}&lat=${ll.lat.toFixed(6)}&outtype=JSON`, { signal: ctrl.signal });
                                     clearTimeout(t);
@@ -15723,14 +16347,35 @@
                         const validElevs = rawElevs.filter((v) => v !== null);
                         if (validElevs.length >= 4) {
                             const minElev = Math.min(...validElevs);
+                            routeBaseMinM = minElev;
                             let lastValid = validElevs[0];
-                            const filled = rawElevs.map((v) => {
+                            const coarse = rawElevs.map((v) => {
                                 if (v !== null) lastValid = v;
                                 return Math.max(0, (lastValid - minElev) * GIS.WORLD_SCALE * 0.85);
                             });
-                            state.routeElevations = filled.map((val, idx, arr) => (
-                                arr[Math.max(0, idx - 1)] + val * 2 + arr[Math.min(arr.length - 1, idx + 1)]
-                            ) * 0.25);
+                            // routeSamples 全点に対応する配列へリサンプルした上で、XZ平面上で近接するルート同士（ループ・折り返し・並走坂道）の標高を滑らかに一致させる！
+                            const nSamp = routeSamples.length;
+                            let denseEl = new Array(nSamp);
+                            for (let s = 0; s < nSamp; s++) {
+                                const f = (s / Math.max(1, nSamp - 1)) * elevSamples;
+                                const i0 = Math.min(elevSamples - 1, Math.floor(f));
+                                denseEl[s] = coarse[i0] + (coarse[i0 + 1] - coarse[i0]) * (f - i0);
+                            }
+                            const harmonized = new Array(nSamp);
+                            for (let i = 0; i < nSamp; i++) {
+                                const pi = routeSamples[i];
+                                let wSum = denseEl[i] * 2.0, wtTotal = 2.0;
+                                for (let j = 0; j < nSamp; j += 2) {
+                                    const dSq = (pi.x - routeSamples[j].x) ** 2 + (pi.z - routeSamples[j].z) ** 2;
+                                    if (dSq < 42 * 42) {
+                                        const w = 1.0 - Math.sqrt(dSq) / 42.0;
+                                        wSum += denseEl[j] * w;
+                                        wtTotal += w;
+                                    }
+                                }
+                                harmonized[i] = wSum / wtTotal;
+                            }
+                            state.routeElevations = harmonized;
                         }
                     } catch (e) {
                         state.routeElevations = [];
@@ -15756,14 +16401,17 @@
                     }
                 }
 
-                // 日本国内ルートでは ①国土地理院の公式実在建物ポリゴン(bldA) と ②河川横断区間 を並列取得！
+                // 日本国内ルートでは ①国土地理院の標準地図タイル ②河川横断区間 ③広域DEM山岳地形ハイトマップ を並列取得！
                 let gsiVectorBuildings = [];
                 if (isCoordInJapan(startLat, startLon)) {
-                    const [gsiBlds, gsiWaterSpans] = await Promise.all([
+                    const [gsiBlds, gsiWaterSpans, demGrid] = await Promise.all([
                         fetchGSIVectorBuildingsAlongRoute(routeSamples),
-                        scanGSIWaterAlongRoute(routeSamples)
+                        scanGSIWaterAlongRoute(routeSamples),
+                        fetchGSIDemTerrainGrid(routeSamples, routeBaseMinM)
                     ]);
                     gsiVectorBuildings = gsiBlds;
+                    state.terrainDemGrid = demGrid;
+                    if (demGrid && demGrid.maxWorldH > 30) applyTimeOfDayTheme(state.timeOfDay, false);
                     for (const spanPts of gsiWaterSpans) {
                         const midP = spanPts[Math.floor(spanPts.length * 0.5)];
                         const spanW = Math.max(68, spanPts[0].distanceTo(spanPts[spanPts.length - 1]) * 1.28);
@@ -15955,6 +16603,7 @@
                     osmLive: state.osmLive,
                     routeTag,
                     elevs: state.routeElevations.map(r2),
+                    demGrid: state.terrainDemGrid,
                     chosenPath: chosenPath.map((p) => [r2(p.x), r2(p.z)]),
                     roadWays: state.osmRoadWays.map((w) => ({
                         rc: w.roadClass, dr: w.drivable ? 1 : 0, ow: w.oneway || 0,
@@ -16042,6 +16691,7 @@
                 const pathVecs = (baked.chosenPath || []).map(([x, z]) => new THREE.Vector3(x, 0, z));
                 buildRouteSpline(pathVecs);
                 state.routeElevations = baked.elevs || [];
+                state.terrainDemGrid = baked.demGrid || null;
 
                 state.osmRoadWays = (baked.roadWays || []).map((w) => ({
                     roadClass: w.rc, drivable: Boolean(w.dr), oneway: w.ow || 0, width: w.w || 8,
@@ -16605,6 +17255,409 @@
                 mapPickerState.confirming = false;
                 closeMapPickerModal();
                 showToast(`${mapPickerState.targetField === 'start' ? '出発地' : '目的地'}にピン座標をセットしました！`, 2200);
+            }
+
+            // ================= INTERACTIVE MULTI-WAYPOINT RUBBER-BAND ROUTE EDITOR =================
+            const routeEditorState = {
+                open: false,
+                zoom: 15,
+                centerLat: 35.65948,
+                centerLon: 139.70055,
+                startLL: [35.65948, 139.70055],
+                goalLL: [35.65692, 139.70304],
+                startName: '',
+                goalName: '',
+                travelMode: 'car',
+                viaPoints: [],        // ユーザーが追加した複数の経由点 [[lat, lon], ...]（最大8個）
+                legPolylines: [],     // 各区間ごとの実道路ポリライン [[[lat,lon],...], ...] (長さ = viaPoints.length + 1)
+                fullLatLons: [],      // 全区間結合済みの道路ポリライン
+                savedStepWays: [],    // OSRM steps メタ情報
+                totalMeters: 0,
+                isSnapping: false,
+                reqSeq: 0,
+                hoverInfo: null,      // { type: 'via'|'line', viaIdx, legIdx, lat, lon, x, y }
+                dragMode: null,       // null | 'pan' | 'drag-via'
+                activeViaIdx: -1,
+                dragCreatedNew: false,
+                movedPx: 0,
+                lastX: 0,
+                lastY: 0,
+                resolvePromise: null
+            };
+
+            function computePolylineMeters(latLons) {
+                if (!latLons || latLons.length < 2) return 0;
+                let d = 0;
+                for (let i = 1; i < latLons.length; i++) {
+                    d += haversineMeters(latLons[i - 1][0], latLons[i - 1][1], latLons[i][0], latLons[i][1]);
+                }
+                return d;
+            }
+
+            function updateRouteEditorStatusUI() {
+                if (!dom.reStatusMain || !dom.reStatusSub || !dom.btnReConfirm) return;
+                const km = routeEditorState.totalMeters / 1000;
+                const overLimit = routeEditorState.totalMeters > 7500; // 寄り道ルートを考慮し道のり7.5kmまで許容
+                const viaCnt = routeEditorState.viaPoints.length;
+
+                if (routeEditorState.isSnapping) {
+                    dom.reStatusMain.textContent = `道路網へルートを吸着計算中...（経由ピン ${viaCnt}箇所）`;
+                } else {
+                    dom.reStatusMain.textContent = `総ルート道のり: ${km.toFixed(2)} km ${viaCnt > 0 ? `• 経由ピン ${viaCnt}箇所` : '• 最短自動ルート'}`;
+                }
+
+                dom.reStatusSub.classList.toggle('over-limit', overLimit);
+                if (overLimit) {
+                    dom.reStatusSub.textContent = '寄り道距離が長すぎます（総道のり 7.5km 以内に収まるようピンを調整してください）';
+                } else if (viaCnt > 0) {
+                    dom.reStatusSub.textContent = 'さらに別の区間をドラッグして追加、または番号ピンをドラッグで微調整・クリックで削除できます';
+                } else {
+                    dom.reStatusSub.textContent = '水色のルート線をつかんで通りたい道へドラッグ＆ドロップしてください';
+                }
+                dom.btnReConfirm.disabled = overLimit || routeEditorState.isSnapping;
+            }
+
+            async function snapRouteEditorToOSRM() {
+                const seq = ++routeEditorState.reqSeq;
+                routeEditorState.isSnapping = true;
+                updateRouteEditorStatusUI();
+                renderRouteEditorCanvas();
+
+                const anchors = [routeEditorState.startLL, ...routeEditorState.viaPoints, routeEditorState.goalLL];
+                let res = await fetchOSRMMultiWaypointRoute(anchors, routeEditorState.travelMode);
+                if (!res && routeEditorState.travelMode === 'car') {
+                    res = await fetchOSRMMultiWaypointRoute(anchors, 'foot');
+                }
+                if (seq !== routeEditorState.reqSeq) return; // 古いリクエストは破棄
+
+                if (res && res.fullLatLons.length >= 2) {
+                    const full = res.fullLatLons;
+                    routeEditorState.fullLatLons = full;
+                    routeEditorState.savedStepWays = lastOSRMStepWays.slice();
+
+                    // ★実際に描画される fullLatLons の頂点列そのものを、各経由ピンの通過インデックス順にスライスして区間(legPolylines)を作る！
+                    // これにより「画面に見えている水色の線」と「掴める当たり判定」が1ピクセルの狂いもなく100%一致する！
+                    const splitIndices = [0];
+                    let searchFrom = 0;
+                    for (let v = 0; v < routeEditorState.viaPoints.length; v++) {
+                        const [vLat, vLon] = routeEditorState.viaPoints[v];
+                        let bestIdx = searchFrom;
+                        let bestD = Infinity;
+                        for (let k = searchFrom; k < full.length; k++) {
+                            const d = (full[k][0] - vLat) ** 2 + (full[k][1] - vLon) ** 2;
+                            if (d < bestD) { bestD = d; bestIdx = k; }
+                        }
+                        // 経由ピン自体もOSRMが道路上にスナップした実座標へピタッと吸着させてズレをなくす！
+                        routeEditorState.viaPoints[v] = [full[bestIdx][0], full[bestIdx][1]];
+                        splitIndices.push(bestIdx);
+                        searchFrom = bestIdx;
+                    }
+                    splitIndices.push(full.length - 1);
+
+                    const slicedLegs = [];
+                    for (let s = 0; s < splitIndices.length - 1; s++) {
+                        const i0 = splitIndices[s];
+                        const i1 = Math.max(i0 + 1, splitIndices[s + 1]);
+                        const seg = full.slice(i0, Math.min(full.length, i1 + 1));
+                        slicedLegs.push(seg.length >= 2 ? seg : [anchors[s], anchors[s + 1]]);
+                    }
+                    routeEditorState.legPolylines = slicedLegs;
+                    routeEditorState.totalMeters = res.distanceMeters || computePolylineMeters(full);
+                } else {
+                    // オフライン時フォールバック：アンカー間を直接結ぶ折れ線
+                    routeEditorState.legPolylines = [];
+                    const full = [anchors[0]];
+                    for (let i = 0; i < anchors.length - 1; i++) {
+                        routeEditorState.legPolylines.push([anchors[i], anchors[i + 1]]);
+                        full.push(anchors[i + 1]);
+                    }
+                    routeEditorState.fullLatLons = full;
+                    routeEditorState.savedStepWays = [];
+                    routeEditorState.totalMeters = computePolylineMeters(full);
+                }
+
+                routeEditorState.isSnapping = false;
+                updateRouteEditorStatusUI();
+                renderRouteEditorCanvas();
+            }
+
+            // マウス座標(localX, localY — Canvas実領域基準)に対して ①既存経由ピンへのヒット または ②ルート線上の最近傍スナップ点＆区間番号(legIdx) を求める
+            function hitTestRouteEditor(localX, localY) {
+                if (!dom.routeEditorWrap) return null;
+                const rect = { width: dom.routeEditorWrap.clientWidth, height: dom.routeEditorWrap.clientHeight };
+                if (rect.width < 10 || rect.height < 10) return null;
+                const z = routeEditorState.zoom;
+                const cPx = latLonToSlippyPixel(routeEditorState.centerLat, routeEditorState.centerLon, z);
+                const topLeftX = cPx.x - rect.width * 0.5;
+                const topLeftY = cPx.y - rect.height * 0.5;
+                const llToXY = (la, lo) => {
+                    const p = latLonToSlippyPixel(la, lo, z);
+                    return [p.x - topLeftX, p.y - topLeftY];
+                };
+
+                // 1) 既存の番号付き経由ピン（半径22px以内）を最優先で判定！
+                for (let i = 0; i < routeEditorState.viaPoints.length; i++) {
+                    const [vx, vy] = llToXY(routeEditorState.viaPoints[i][0], routeEditorState.viaPoints[i][1]);
+                    if (Math.hypot(localX - vx, localY - vy) <= 22) {
+                        return { type: 'via', viaIdx: i, x: vx, y: vy, lat: routeEditorState.viaPoints[i][0], lon: routeEditorState.viaPoints[i][1] };
+                    }
+                }
+
+                // 2) Sピン・Gピンの真上(14px以内)は誤挿入しないよう除外
+                const [sx, sy] = llToXY(routeEditorState.startLL[0], routeEditorState.startLL[1]);
+                const [gx, gy] = llToXY(routeEditorState.goalLL[0], routeEditorState.goalLL[1]);
+                if (Math.hypot(localX - sx, localY - sy) < 14 || Math.hypot(localX - gx, localY - gy) < 14) {
+                    return null;
+                }
+
+                // 3) 各区間ポリライン(legPolylines)上の最短点（24px以内）を判定！
+                if (routeEditorState.viaPoints.length >= 8) return null;
+                let bestD2 = 24 * 24;
+                let bestHit = null;
+
+                const legs = routeEditorState.legPolylines.length > 0
+                    ? routeEditorState.legPolylines
+                    : [routeEditorState.fullLatLons];
+
+                for (let lIdx = 0; lIdx < legs.length; lIdx++) {
+                    const pts = legs[lIdx];
+                    if (!pts || pts.length < 2) continue;
+                    for (let k = 0; k < pts.length - 1; k++) {
+                        const [ax, ay] = llToXY(pts[k][0], pts[k][1]);
+                        const [bx, by] = llToXY(pts[k + 1][0], pts[k + 1][1]);
+                        const dx = bx - ax, dy = by - ay;
+                        const lenSq = dx * dx + dy * dy;
+                        const t = lenSq > 1e-4 ? THREE.MathUtils.clamp(((localX - ax) * dx + (localY - ay) * dy) / lenSq, 0, 1) : 0;
+                        const projX = ax + dx * t, projY = ay + dy * t;
+                        const d2 = (localX - projX) ** 2 + (localY - projY) ** 2;
+                        if (d2 < bestD2) {
+                            bestD2 = d2;
+                            const pickedLL = slippyPixelToLatLon(topLeftX + projX, topLeftY + projY, z);
+                            bestHit = { type: 'line', legIdx: lIdx, x: projX, y: projY, lat: pickedLL.lat, lon: pickedLL.lon };
+                        }
+                    }
+                }
+                return bestHit;
+            }
+
+            function renderRouteEditorCanvas() {
+                if (!routeEditorState.open || !dom.routeEditorCanvas || !dom.routeEditorWrap) return;
+                const rect = { width: dom.routeEditorWrap.clientWidth, height: dom.routeEditorWrap.clientHeight };
+                if (rect.width < 10 || rect.height < 10) return;
+
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const cw = Math.round(rect.width * dpr);
+                const ch = Math.round(rect.height * dpr);
+                if (dom.routeEditorCanvas.width !== cw || dom.routeEditorCanvas.height !== ch) {
+                    dom.routeEditorCanvas.width = cw;
+                    dom.routeEditorCanvas.height = ch;
+                }
+
+                const ctx = dom.routeEditorCanvas.getContext('2d');
+                const cssW = rect.width, cssH = rect.height;
+                const z = routeEditorState.zoom;
+
+                ctx.save();
+                ctx.scale(dpr, dpr);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(0, 0, cssW, cssH);
+
+                const cPx = latLonToSlippyPixel(routeEditorState.centerLat, routeEditorState.centerLon, z);
+                const topLeftX = cPx.x - cssW * 0.5;
+                const topLeftY = cPx.y - cssH * 0.5;
+
+                // MapPickerと同じOSMFJタイルキャッシュを共有して高速描画（ロード完了時も再描画させる）
+                const tx0 = Math.floor(topLeftX / 256), tx1 = Math.floor((topLeftX + cssW) / 256);
+                const ty0 = Math.floor(topLeftY / 256), ty1 = Math.floor((topLeftY + cssH) / 256);
+                for (let tx = tx0; tx <= tx1; tx++) {
+                    for (let ty = ty0; ty <= ty1; ty++) {
+                        const tile = getOSMTileEntry(z, tx, ty);
+                        const dx = Math.round(tx * 256 - topLeftX);
+                        const dy = Math.round(ty * 256 - topLeftY);
+                        if (tile && tile.loaded) {
+                            ctx.drawImage(tile.img, dx, dy, 256, 256);
+                        } else {
+                            ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+                            ctx.strokeRect(dx, dy, 256, 256);
+                            if (tile && !tile._reHooked) {
+                                tile._reHooked = true;
+                                tile.img.addEventListener('load', () => {
+                                    if (routeEditorState.open) renderRouteEditorCanvas();
+                                });
+                            }
+                        }
+                    }
+                }
+
+                const llToXY = (la, lo) => {
+                    const p = latLonToSlippyPixel(la, lo, z);
+                    return [p.x - topLeftX, p.y - topLeftY];
+                };
+
+                // 1) 確定している区間ポリラインを描画（現在ドラッグ中の経由点に隣接する2区間は半透明ゴーストにし、代わりに黄色のリアルタイム・ラバーバンド線を描く！）
+                const draggingIdx = routeEditorState.dragMode === 'drag-via' ? routeEditorState.activeViaIdx : -1;
+                const legs = routeEditorState.legPolylines;
+
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                for (let lIdx = 0; lIdx < legs.length; lIdx++) {
+                    const pts = legs[lIdx];
+                    if (!pts || pts.length < 2) continue;
+                    const isBeingStretched = draggingIdx >= 0 && (lIdx === draggingIdx || lIdx === draggingIdx + 1);
+
+                    ctx.save();
+                    ctx.globalAlpha = isBeingStretched ? 0.28 : 1.0;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 9.0;
+                    ctx.beginPath();
+                    pts.forEach(([la, lo], idx) => {
+                        const [x, y] = llToXY(la, lo);
+                        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    });
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#0284c7';
+                    ctx.lineWidth = 5.4;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 2) ドラッグ中の「ゴム紐（ラバーバンド）リアルタイム追従プレビュー線」！！
+                if (draggingIdx >= 0 && routeEditorState.viaPoints[draggingIdx]) {
+                    const anchors = [routeEditorState.startLL, ...routeEditorState.viaPoints, routeEditorState.goalLL];
+                    const prevAnchor = anchors[draggingIdx];
+                    const curVia = anchors[draggingIdx + 1];
+                    const nextAnchor = anchors[draggingIdx + 2];
+
+                    const [ax, ay] = llToXY(prevAnchor[0], prevAnchor[1]);
+                    const [vx, vy] = llToXY(curVia[0], curVia[1]);
+                    const [bx, by] = llToXY(nextAnchor[0], nextAnchor[1]);
+
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+                    ctx.lineWidth = 7.5;
+                    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(vx, vy); ctx.lineTo(bx, by); ctx.stroke();
+
+                    ctx.strokeStyle = '#fbbf24';
+                    ctx.lineWidth = 4.2;
+                    ctx.setLineDash([10, 6]);
+                    ctx.lineDashOffset = -(performance.now() * 0.03);
+                    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(vx, vy); ctx.lineTo(bx, by); ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 3) ホバー中の白い「ルートつまみハンドル（ここを引っ張れる！の視覚フィードバック）」
+                if (!routeEditorState.dragMode && routeEditorState.hoverInfo && routeEditorState.hoverInfo.type === 'line') {
+                    const hx = routeEditorState.hoverInfo.x, hy = routeEditorState.hoverInfo.y;
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+                    ctx.beginPath(); ctx.arc(hx, hy, 14, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.strokeStyle = '#0284c7';
+                    ctx.lineWidth = 3.0;
+                    ctx.beginPath(); ctx.arc(hx, hy, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 4) スタート(S)ピン ＆ ゴール(G)ピン
+                const drawEndpointBadge = (ll, bg, text) => {
+                    const [x, y] = llToXY(ll[0], ll[1]);
+                    ctx.fillStyle = bg;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 3.0;
+                    ctx.beginPath(); ctx.arc(x, y, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '900 11px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(text, x, y + 0.5);
+                };
+                drawEndpointBadge(routeEditorState.startLL, '#0ea5e9', 'S');
+                drawEndpointBadge(routeEditorState.goalLL, '#10b981', 'G');
+
+                // 5) 番号付き経由ポイントピン（①, ②, ③... ホバー時は赤枠強調でクリック削除・ドラッグ移動が直感的にわかる！）
+                for (let i = 0; i < routeEditorState.viaPoints.length; i++) {
+                    const [vx, vy] = llToXY(routeEditorState.viaPoints[i][0], routeEditorState.viaPoints[i][1]);
+                    const isHovered = routeEditorState.hoverInfo && routeEditorState.hoverInfo.type === 'via' && routeEditorState.hoverInfo.viaIdx === i;
+                    const isDragging = draggingIdx === i;
+                    const r = (isHovered || isDragging) ? 12.5 : 10.5;
+
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+                    ctx.shadowBlur = 8;
+                    ctx.fillStyle = isDragging ? '#fde047' : (isHovered ? '#fb7185' : '#f59e0b');
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath(); ctx.arc(vx, vy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = isDragging ? '#0f172a' : '#ffffff';
+                    ctx.font = '900 11px ui-monospace, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(String(i + 1), vx, vy + 0.5);
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            }
+
+            // Promiseベースで開き、ユーザーが「このルートで3D構築！」を押すと確定ルート { fullLatLons, stepWays } を返し、×で閉じると null を返す！
+            function openInteractiveRouteEditor(startRes, goalRes, actionLabel = 'このルートで3D構築！') {
+                return new Promise((resolve) => {
+                    routeEditorState.open = true;
+                    routeEditorState.startLL = [startRes.lat, startRes.lon];
+                    routeEditorState.goalLL = [goalRes.lat, goalRes.lon];
+                    routeEditorState.startName = startRes.displayName;
+                    routeEditorState.goalName = goalRes.displayName;
+                    routeEditorState.travelMode = state.travelMode;
+                    routeEditorState.viaPoints = [];
+                    routeEditorState.legPolylines = [];
+                    routeEditorState.fullLatLons = [];
+                    routeEditorState.savedStepWays = [];
+                    routeEditorState.hoverInfo = null;
+                    routeEditorState.dragMode = null;
+                    routeEditorState.activeViaIdx = -1;
+                    routeEditorState.resolvePromise = resolve;
+
+                    if (dom.labelReConfirm) dom.labelReConfirm.textContent = actionLabel;
+                    dom.routeEditorModal.classList.remove('hidden');
+
+                    // 出発地と目的地全体がちょうど気持ちよく収まる中心座標と初期ズームを自動計算！
+                    routeEditorState.centerLat = (startRes.lat + goalRes.lat) * 0.5;
+                    routeEditorState.centerLon = (startRes.lon + goalRes.lon) * 0.5;
+                    const rect = dom.routeEditorWrap.getBoundingClientRect();
+                    let bestZ = 15;
+                    for (let z = 17; z >= 12; z--) {
+                        const pS = latLonToSlippyPixel(startRes.lat, startRes.lon, z);
+                        const pG = latLonToSlippyPixel(goalRes.lat, goalRes.lon, z);
+                        if (Math.abs(pS.x - pG.x) <= rect.width * 0.68 && Math.abs(pS.y - pG.y) <= rect.height * 0.68) {
+                            bestZ = z;
+                            break;
+                        }
+                    }
+                    routeEditorState.zoom = bestZ;
+
+                    snapRouteEditorToOSRM();
+
+                    const animLoop = () => {
+                        if (!routeEditorState.open) return;
+                        if (routeEditorState.dragMode === 'drag-via') renderRouteEditorCanvas();
+                        requestAnimationFrame(animLoop);
+                    };
+                    requestAnimationFrame(animLoop);
+                });
+            }
+
+            function closeInteractiveRouteEditor(confirmedResult = null) {
+                routeEditorState.open = false;
+                routeEditorState.dragMode = null;
+                dom.routeEditorModal.classList.add('hidden');
+                if (routeEditorState.resolvePromise) {
+                    const cb = routeEditorState.resolvePromise;
+                    routeEditorState.resolvePromise = null;
+                    cb(confirmedResult);
+                }
             }
 
             function getOSMTileEntry(z, tx, ty) {
@@ -17307,10 +18360,19 @@
                         }
                     }
 
-                    tr.u = ((tr.u + dir * (trainSpeed * step) / tr.length) % 1 + 1) % 1;
                     const carStep = 12.2 / tr.length;
+                    const formationMarginU = carStep * 6.5 + 0.03;
+                    tr.u += dir * (trainSpeed * step) / tr.length;
+                    if (dir > 0 && tr.u > 1.0 + formationMarginU) tr.u = -0.02;
+                    else if (dir < 0 && tr.u < -formationMarginU) tr.u = 1.02;
+
                     tr.cars.forEach((car, idx) => {
-                        const cu = ((tr.u - dir * idx * carStep) % 1 + 1) % 1;
+                        const cu = tr.u - dir * idx * carStep;
+                        if (cu < 0.0 || cu > 1.0) {
+                            car.visible = false;
+                            return;
+                        }
+                        car.visible = true;
                         const pt = tr.curve.getPointAt(cu);
                         const tan = tr.curve.getTangentAt(cu);
                         car.position.copy(pt).add(new THREE.Vector3(0, 1.38, 0));
@@ -17360,17 +18422,19 @@
                                 )
                             );
 
-                            // ペグマンが踏切入口(uMin)の手前 38単位に差しかかった際、1周に1回だけ先頭1編成を接近させ、他の編成は重複しないよう遠方へ退避させる
+                            // ペグマンがまだ遠方（75〜125単位手前）にいる段階でのみ接近タイミングを整え、すでに視界内（踏切から95単位以内）を走っている電車は絶対にワープさせない！
                             const pegDistToXing = (xg.uMin - state.u) * state.routeLength;
-                            if (!xg.hasTriggeredSync && clusterTrains.length > 0 && pegDistToXing > 12 && pegDistToXing < 42) {
+                            if (!xg.hasTriggeredSync && clusterTrains.length > 0 && pegDistToXing > 75 && pegDistToXing < 125) {
                                 xg.hasTriggeredSync = true;
-                                const leadTr = clusterTrains[0];
-                                const rCross = leadTr.railCrossU !== null ? leadTr.railCrossU : xg.railU;
-                                leadTr.u = ((rCross - leadTr.dir * (24 / Math.max(120, leadTr.length))) % 1 + 1) % 1;
-                                for (let k = 1; k < clusterTrains.length; k++) {
-                                    const subTr = clusterTrains[k];
-                                    const sCross = subTr.railCrossU !== null ? subTr.railCrossU : xg.railU;
-                                    subTr.u = ((sCross + subTr.dir * 0.42) % 1 + 1) % 1;
+                                const anyAlreadyVisibleNearXing = clusterTrains.some((t) =>
+                                    t.cars.some((c) => c.visible && ((c.position.x - xg.centerPos.x) ** 2 + (c.position.z - xg.centerPos.z) ** 2) < 95 * 95)
+                                );
+                                if (!anyAlreadyVisibleNearXing) {
+                                    const leadTr = clusterTrains[0];
+                                    const rCross = leadTr.railCrossU !== null ? leadTr.railCrossU : xg.railU;
+                                    const pegSpd = Math.max(8, kmhToWorldSpeed(state.baseSpeedKmh));
+                                    const leadBackDist = Math.min(160, (pegDistToXing / pegSpd) * 36 + 18);
+                                    leadTr.u = rCross - leadTr.dir * (leadBackDist / Math.max(180, leadTr.length));
                                 }
                             }
 
@@ -18899,7 +19963,8 @@
                     scene.background.setHex(presets.bgHex);
                     if (scene.fog) {
                         scene.fog.color.setHex(presets.bgHex);
-                        scene.fog.density = presets.fogDensity;
+                        const mtnClear = (state.terrainDemGrid && state.terrainDemGrid.maxWorldH > 30) ? 0.42 : 1.0;
+                        scene.fog.density = presets.fogDensity * mtnClear;
                     }
                 }
                 if (dom.container) {
@@ -18934,6 +19999,15 @@
                     baseGround.material.color.setHex(presets.groundColor);
                     baseGround.material.roughness = m === 'day' ? 0.88 : 0.65;
                     baseGround.material.metalness = m === 'day' ? 0.06 : 0.30;
+                    if (routeDynamicGroup) {
+                        routeDynamicGroup.children.forEach((ch) => {
+                            if (ch.userData && ch.userData.syncWithBaseGround && ch.material) {
+                                ch.material.color.copy(baseGround.material.color);
+                                ch.material.roughness = baseGround.material.roughness;
+                                ch.material.metalness = baseGround.material.metalness;
+                            }
+                        });
+                    }
                 }
                 if (activeWetRoadMat) {
                     const targetRoadTex = (m === 'day' && dayDryRoadTex) ? dayDryRoadTex : nightWetRoadTex;
@@ -19077,7 +20151,8 @@
                     dom.inputStart.value.trim(),
                     dom.inputGoal.value.trim(),
                     dom.inputGoalText.value.trim() || 'GOAL',
-                    state.travelMode
+                    state.travelMode,
+                    state.enableRouteTune ? `custom_${Date.now()}` : 'auto'
                 ].join('||');
             }
 
@@ -19125,6 +20200,21 @@
                     throw rangeErr;
                 }
 
+                // ★経路調整トグルがONの場合は、一旦ローディングを隠してインタラクティブ経路エディタを開き、ユーザーのドラッグ編集を受け付ける！
+                let customRouteLatLons = null;
+                let customStepWays = null;
+                if (state.enableRouteTune) {
+                    setLoadingOverlayVisible(false);
+                    const edited = await openInteractiveRouteEditor(startRes, goalRes, 'このルートで3D構築！');
+                    if (!edited) {
+                        // ×ボタンでキャンセルされた場合はエラーを出さずにセットアップ画面へ戻る
+                        return { summary: null, startRes, goalRes, canceledByUser: true };
+                    }
+                    customRouteLatLons = edited.fullLatLons;
+                    customStepWays = edited.stepWays;
+                    setLoadingOverlayVisible(true);
+                }
+
                 const summary = await loadJourneyWorld({
                     startLat: startRes.lat,
                     startLon: startRes.lon,
@@ -19136,6 +20226,8 @@
                     speedKmh: speedVal,
                     travelMode: state.travelMode,
                     knownGoalHeightM: goalRes.realHeightM,
+                    customRouteLatLons,
+                    customStepWays,
                     onProgress: (stepNum, pct, title, detail) => {
                         updateLoadingUI(stepNum, pct, title, detail);
                     }
@@ -19379,6 +20471,177 @@
                     }, { passive: false });
                 }
 
+                // --- Interactive Multi-Waypoint Rubber-Band Route Editor Events ---
+                if (dom.btnToggleRouteTune) {
+                    const toggleRouteTune = () => {
+                        state.enableRouteTune = !state.enableRouteTune;
+                        dom.btnToggleRouteTune.classList.toggle('active', state.enableRouteTune);
+                        dom.btnToggleRouteTune.setAttribute('aria-checked', String(state.enableRouteTune));
+                        dom.btnLaunchLabel.textContent = state.enableRouteTune ? '経路を調整してスタート！' : 'スタート！';
+                    };
+                    dom.btnToggleRouteTune.addEventListener('click', toggleRouteTune);
+                    dom.btnToggleRouteTune.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleRouteTune(); }
+                    });
+                }
+
+                if (dom.btnCloseRouteEditor) {
+                    dom.btnCloseRouteEditor.addEventListener('click', () => closeInteractiveRouteEditor(null));
+                }
+                if (dom.btnReReset) {
+                    dom.btnReReset.addEventListener('click', () => {
+                        if (routeEditorState.viaPoints.length === 0) return;
+                        routeEditorState.viaPoints = [];
+                        snapRouteEditorToOSRM();
+                        showToast('経由ピンをクリアして最短ルートに戻しました', 1600);
+                    });
+                }
+                if (dom.btnReConfirm) {
+                    dom.btnReConfirm.addEventListener('click', () => {
+                        if (routeEditorState.isSnapping || routeEditorState.fullLatLons.length < 2) return;
+                        closeInteractiveRouteEditor({
+                            fullLatLons: routeEditorState.fullLatLons.slice(),
+                            stepWays: routeEditorState.savedStepWays.slice()
+                        });
+                    });
+                }
+
+                const stepReZoom = (delta) => {
+                    routeEditorState.zoom = Math.max(12, Math.min(18, routeEditorState.zoom + delta));
+                    renderRouteEditorCanvas();
+                };
+                if (dom.btnReZoomIn) dom.btnReZoomIn.addEventListener('click', () => stepReZoom(1));
+                if (dom.btnReZoomOut) dom.btnReZoomOut.addEventListener('click', () => stepReZoom(-1));
+
+                if (dom.routeEditorWrap) {
+                    const getLocalXY = (e) => {
+                        const r = dom.routeEditorWrap.getBoundingClientRect();
+                        const bx = dom.routeEditorWrap.clientLeft || 0;
+                        const by = dom.routeEditorWrap.clientTop || 0;
+                        return [e.clientX - r.left - bx, e.clientY - r.top - by, dom.routeEditorWrap.clientWidth, dom.routeEditorWrap.clientHeight];
+                    };
+
+                    dom.routeEditorWrap.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        const [lx, ly] = getLocalXY(e);
+                        const hit = hitTestRouteEditor(lx, ly);
+                        if (hit && hit.type === 'via') {
+                            routeEditorState.viaPoints.splice(hit.viaIdx, 1);
+                            routeEditorState.hoverInfo = null;
+                            snapRouteEditorToOSRM();
+                        }
+                    });
+
+                    dom.routeEditorWrap.addEventListener('pointerdown', (e) => {
+                        if (e.target.closest('button') || e.button === 2) return;
+                        const [lx, ly] = getLocalXY(e);
+                        const hit = hitTestRouteEditor(lx, ly);
+
+                        routeEditorState.movedPx = 0;
+                        routeEditorState.lastX = e.clientX;
+                        routeEditorState.lastY = e.clientY;
+                        try { dom.routeEditorWrap.setPointerCapture(e.pointerId); } catch (_) {}
+
+                        if (hit && hit.type === 'via') {
+                            // 既存の経由ピンをつかんで再ドラッグ微調整（またはそのまま離せばクリック削除）！
+                            routeEditorState.dragMode = 'drag-via';
+                            routeEditorState.activeViaIdx = hit.viaIdx;
+                            routeEditorState.dragCreatedNew = false;
+                            dom.routeEditorWrap.classList.add('dragging-wp');
+                        } else if (hit && hit.type === 'line') {
+                            // ルート線の任意の区間(legIdx)をつまんで新しい経由ピンをその区間に挿入し、即座にラバーバンド追従開始！
+                            const insertIdx = hit.legIdx;
+                            routeEditorState.viaPoints.splice(insertIdx, 0, [hit.lat, hit.lon]);
+                            // 区間配列も仮分割してラバーバンド表示を一致させる
+                            const oldLeg = routeEditorState.legPolylines[insertIdx] || [[hit.lat, hit.lon], [hit.lat, hit.lon]];
+                            routeEditorState.legPolylines.splice(insertIdx, 1, [oldLeg[0], [hit.lat, hit.lon]], [[hit.lat, hit.lon], oldLeg[oldLeg.length - 1]]);
+                            routeEditorState.dragMode = 'drag-via';
+                            routeEditorState.activeViaIdx = insertIdx;
+                            routeEditorState.dragCreatedNew = true;
+                            dom.routeEditorWrap.classList.add('dragging-wp');
+                            renderRouteEditorCanvas();
+                        } else {
+                            // 線以外の背景地図をドラッグした時はスムーズな地図パン移動
+                            routeEditorState.dragMode = 'pan';
+                            dom.routeEditorWrap.classList.add('dragging');
+                        }
+                    });
+
+                    dom.routeEditorWrap.addEventListener('pointermove', (e) => {
+                        const [lx, ly, w, h] = getLocalXY(e);
+                        if (!routeEditorState.dragMode) {
+                            routeEditorState.hoverInfo = hitTestRouteEditor(lx, ly);
+                            dom.routeEditorWrap.classList.toggle('hover-line', Boolean(routeEditorState.hoverInfo));
+                            if (dom.routeEditorHint) {
+                                dom.routeEditorHint.textContent = (routeEditorState.hoverInfo && routeEditorState.hoverInfo.type === 'via')
+                                    ? `経由ピン #${routeEditorState.hoverInfo.viaIdx + 1}: ドラッグで場所を微調整 • クリックで削除`
+                                    : '水色のルート線をドラッグして経由地を追加 • ピンをクリックで削除';
+                            }
+                            renderRouteEditorCanvas();
+                            return;
+                        }
+
+                        const dx = e.clientX - routeEditorState.lastX;
+                        const dy = e.clientY - routeEditorState.lastY;
+                        routeEditorState.lastX = e.clientX;
+                        routeEditorState.lastY = e.clientY;
+                        routeEditorState.movedPx += Math.hypot(dx, dy);
+
+                        const z = routeEditorState.zoom;
+                        const cPx = latLonToSlippyPixel(routeEditorState.centerLat, routeEditorState.centerLon, z);
+
+                        if (routeEditorState.dragMode === 'pan') {
+                            const nextCenter = slippyPixelToLatLon(cPx.x - dx, cPx.y - dy, z);
+                            routeEditorState.centerLat = nextCenter.lat;
+                            routeEditorState.centerLon = nextCenter.lon;
+                            renderRouteEditorCanvas();
+                        } else if (routeEditorState.dragMode === 'drag-via' && routeEditorState.activeViaIdx >= 0) {
+                            // ゴム紐のようにマウス位置の緯度経度へリアルタイム追従！
+                            const worldX = cPx.x - w * 0.5 + lx;
+                            const worldY = cPx.y - h * 0.5 + ly;
+                            const nextPinLL = slippyPixelToLatLon(worldX, worldY, z);
+                            routeEditorState.viaPoints[routeEditorState.activeViaIdx] = [nextPinLL.lat, nextPinLL.lon];
+                            renderRouteEditorCanvas();
+                        }
+                    });
+
+                    const finishRouteEditorPointer = () => {
+                        if (!routeEditorState.dragMode) return;
+                        const mode = routeEditorState.dragMode;
+                        const vIdx = routeEditorState.activeViaIdx;
+                        const wasNew = routeEditorState.dragCreatedNew;
+                        const moved = routeEditorState.movedPx;
+
+                        routeEditorState.dragMode = null;
+                        routeEditorState.activeViaIdx = -1;
+                        routeEditorState.hoverInfo = null;
+                        dom.routeEditorWrap.classList.remove('dragging', 'dragging-wp', 'hover-line');
+
+                        if (mode === 'drag-via' && vIdx >= 0) {
+                            if (!wasNew && moved < 6) {
+                                // 既存ピンをドラッグせずワンタップ（クリック）した場合は、そのピンを気持ちよく削除して再吸着！
+                                routeEditorState.viaPoints.splice(vIdx, 1);
+                                routeEditorState.hoverInfo = null;
+                                snapRouteEditorToOSRM();
+                            } else if (wasNew && moved < 4) {
+                                // 線の上を一瞬ちょんと触っただけならキャンセルして元に戻す
+                                routeEditorState.viaPoints.splice(vIdx, 1);
+                                snapRouteEditorToOSRM();
+                            } else {
+                                // ★指を離した瞬間！OSRM（車道／歩道モード連動）を叩いて本物の道路網へピタッと吸着！！
+                                snapRouteEditorToOSRM();
+                            }
+                        }
+                    };
+
+                    dom.routeEditorWrap.addEventListener('pointerup', finishRouteEditorPointer);
+                    dom.routeEditorWrap.addEventListener('pointercancel', finishRouteEditorPointer);
+                    dom.routeEditorWrap.addEventListener('wheel', (e) => {
+                        e.preventDefault();
+                        stepReZoom(e.deltaY < 0 ? 1 : -1);
+                    }, { passive: false });
+                }
+
                 document.querySelectorAll('.mode-select-btn').forEach((btn) => {
                     btn.addEventListener('click', () => {
                         setTravelModeUI(btn.dataset.travelMode);
@@ -19577,6 +20840,7 @@
                 window.addEventListener('resize', () => {
                     resizeBloomPipeline();
                     if (mapPickerState.open) renderMapPickerCanvas();
+                    if (routeEditorState.open) renderRouteEditorCanvas();
                 });
             }
 
@@ -19641,16 +20905,51 @@
                 bindEvents();
 
                 if (IS_EXPORTED_PLAYER && window.__BAKED_JOURNEY__) {
-                    // Standalone Corporate Access HTML Mode: Default SOUND ON + 1-Tap Launch Gate so Sky-Drop SFX plays 100% from frame 0!
+                    // Standalone Corporate Access HTML Mode: Supports URL Query Params (?sound=on|off&time=day|sunset|night&speed=50&cam=drone) + 1-Tap Launch Gate
                     dom.setupModal.classList.add('hidden');
                     if (dom.btnOpenSetup) dom.btnOpenSetup.classList.add('hidden');
                     if (dom.btnExportHtml) dom.btnExportHtml.classList.add('hidden');
 
                     hydrateBakedJourneyWorld(window.__BAKED_JOURNEY__);
+
+                    // URLクエリパラメータの解析とオーバーライド適用
+                    const urlParams = new URLSearchParams(window.location.search);
+
+                    // 1) ?time=day | sunset | night
+                    const rawTime = (urlParams.get('time') || '').trim().toLowerCase();
+                    const timeAliasMap = {
+                        day: 'day', morning: 'day', noon: 'day',
+                        sunset: 'sunset', dusk: 'sunset', twilight: 'sunset', evening: 'sunset',
+                        night: 'night', dark: 'night'
+                    };
+                    if (timeAliasMap[rawTime]) {
+                        applyTimeOfDayTheme(timeAliasMap[rawTime], false);
+                    }
+
+                    // 2) ?speed=4..180
+                    const rawSpeed = parseInt(urlParams.get('speed') || '', 10);
+                    if (Number.isFinite(rawSpeed) && rawSpeed >= 4 && rawSpeed <= 180) {
+                        state.baseSpeedKmh = rawSpeed;
+                    }
                     setLiveSpeedGear(state.baseSpeedKmh, false);
 
-                    // エクスポートHTMLは常にデフォルト音声ONで待機（美しい上空オービットカメラを背景に表示）
-                    state.wantAudioOnStart = true;
+                    // 3) ?cam=auto | chase | drone (または 0 | 1 | 2)
+                    const rawCam = (urlParams.get('cam') || '').trim().toLowerCase();
+                    if (rawCam) {
+                        const camMap = { '0': 0, auto: 0, autopilot: 0, '1': 1, chase: 1, '2': 2, drone: 2, aerial: 2 };
+                        if (camMap[rawCam] !== undefined) {
+                            state.camModeIdx = camMap[rawCam];
+                            if (dom.camModeLabel) dom.camModeLabel.textContent = CAM_MODES[state.camModeIdx];
+                        }
+                    }
+
+                    // 4) ?sound=on | off によるゲートスキップ自動スタート判定
+                    const rawSound = (urlParams.get('sound') || '').trim().toLowerCase();
+                    const isAutoSoundOn = ['on', '1', 'true', 'yes'].includes(rawSound);
+                    const isAutoSoundOff = ['off', '0', 'false', 'no', 'mute', 'muted'].includes(rawSound);
+                    const shouldAutoStart = isAutoSoundOn || isAutoSoundOff;
+
+                    state.wantAudioOnStart = !isAutoSoundOff;
                     state.setupOpen = true;
                     state.hasStartedOnce = true;
                     state.playing = false;
@@ -19659,16 +20958,34 @@
 
                     if (dom.exportGateSign) dom.exportGateSign.textContent = state.goalSignText || state.goalName;
                     if (dom.exportGateRoute) dom.exportGateRoute.textContent = `${state.startName} ➔ ${state.goalName}`;
-                    if (dom.exportLaunchGate) dom.exportLaunchGate.classList.remove('hidden');
 
                     let gateLaunched = false;
-                    const launchExportedJourney = (withSound) => {
+                    const launchExportedJourney = (withSound, immediateHide = false) => {
                         if (gateLaunched) return;
                         gateLaunched = true;
                         audio.setEnabled(Boolean(withSound), false);
+
+                        // ?sound=on 自動スタート時にブラウザのAutoplay制限でAudioContextが保留された場合、最初のクリック/タップ/キー操作で自動的に音声を復帰！
+                        if (withSound && audio.ctx && audio.ctx.state === 'suspended') {
+                            showToast('画面をタップするとサウンドが再生されます', 3200);
+                            const resumeAudioOnce = () => {
+                                window.removeEventListener('pointerdown', resumeAudioOnce, true);
+                                window.removeEventListener('keydown', resumeAudioOnce, true);
+                                if (audio.enabled && audio.ctx && audio.ctx.state === 'suspended') {
+                                    audio.ctx.resume();
+                                }
+                            };
+                            window.addEventListener('pointerdown', resumeAudioOnce, true);
+                            window.addEventListener('keydown', resumeAudioOnce, true);
+                        }
+
                         if (dom.exportLaunchGate) {
-                            dom.exportLaunchGate.style.opacity = '0';
-                            setTimeout(() => dom.exportLaunchGate.classList.add('hidden'), 280);
+                            if (immediateHide) {
+                                dom.exportLaunchGate.classList.add('hidden');
+                            } else {
+                                dom.exportLaunchGate.style.opacity = '0';
+                                setTimeout(() => dom.exportLaunchGate.classList.add('hidden'), 280);
+                            }
                         }
                         state.setupOpen = false;
                         state.playing = true;
@@ -19677,21 +20994,27 @@
                         triggerSkyDropSequence();
                     };
 
-                    if (dom.btnExportGatePlay) {
-                        dom.btnExportGatePlay.addEventListener('click', () => launchExportedJourney(true));
-                    }
-                    if (dom.btnExportGateMute) {
-                        dom.btnExportGateMute.addEventListener('click', () => launchExportedJourney(false));
-                    }
-                    const onGateKey = (e) => {
-                        if (gateLaunched) return;
-                        if (e.code === 'Enter' || e.code === 'Space') {
-                            e.preventDefault();
-                            window.removeEventListener('keydown', onGateKey);
-                            launchExportedJourney(true);
+                    if (shouldAutoStart) {
+                        // クエリ指定時はスタートゲートを出さずにフレーム0から即スカイドロップ開始！
+                        launchExportedJourney(isAutoSoundOn, true);
+                    } else {
+                        if (dom.exportLaunchGate) dom.exportLaunchGate.classList.remove('hidden');
+                        if (dom.btnExportGatePlay) {
+                            dom.btnExportGatePlay.addEventListener('click', () => launchExportedJourney(true, false));
                         }
-                    };
-                    window.addEventListener('keydown', onGateKey);
+                        if (dom.btnExportGateMute) {
+                            dom.btnExportGateMute.addEventListener('click', () => launchExportedJourney(false, false));
+                        }
+                        const onGateKey = (e) => {
+                            if (gateLaunched) return;
+                            if (e.code === 'Enter' || e.code === 'Space') {
+                                e.preventDefault();
+                                window.removeEventListener('keydown', onGateKey);
+                                launchExportedJourney(true, false);
+                            }
+                        };
+                        window.addEventListener('keydown', onGateKey);
+                    }
                 } else {
                     // Instant Shibuya 3D backdrop while Setup Modal is open
                     const initPts = SHIBUYA_FALLBACK_ROUTE.map(([la, lo]) => latLonToVec3(la, lo, 0));

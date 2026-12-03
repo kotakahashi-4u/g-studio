@@ -1,0 +1,26 @@
+{
+  "name": "Re:Docx",
+  "short_name": "Re:Docx",
+  "description": "Google Workspace 移行環境のための .docx Webエディタ — Provided by 4U Inc.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafd",
+  "theme_color": "#0b57d0",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b57d0'/%3E%3Cpath d='M144 112h160l80 80v208a32 32 0 0 1-32 32H144a32 32 0 0 1-32-32V144a32 32 0 0 1 32-32z' fill='%23ffffff'/%3E%3Cpath d='M304 112v80h80z' fill='%23c2e7ff'/%3E%3Crect x='168' y='240' width='176' height='26' rx='13' fill='%230b57d0'/%3E%3Crect x='168' y='296' width='176' height='26' rx='13' fill='%230b57d0'/%3E%3Crect x='168' y='352' width='112' height='26' rx='13' fill='%23137333'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./index.html",
+      "accept": {
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"]
+      }
+    }
+  ]
+}

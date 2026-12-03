@@ -1835,7 +1835,7 @@
                         <option value="'BIZ UDPGothic', 'Yu Gothic', sans-serif">BIZ UDPゴシック</option>
                         <option value="'Yu Gothic', 'BIZ UDPGothic', sans-serif">游ゴシック</option>
                         <option value="'Meiryo', 'Noto Sans JP', sans-serif">メイリオ</option>
-                    <option value="'HG丸ｺﾞｼｯｸM-PRO', 'BIZ UDPMincho', 'Noto Sans JP', sans-serif" data-raw-font="HG丸ｺﾞｼｯｸM-PRO">HG丸ｺﾞｼｯｸM-PRO</option><option value="'Century', 'BIZ UDPMincho', 'Noto Serif JP', serif" data-raw-font="Century">Century</option></select>
+                    </select>
                     <div class="h-3.5 w-px bg-[#c4c7c5]"></div>
                     <select id="fontSizePtSelect" onmousedown="saveCurrentEditorSelection()" onchange="applyFontSizePt(this.value)" class="text-xs bg-transparent text-[#1f1f1f] font-medium outline-none py-0.5 cursor-pointer">
                         <option value="8">8pt</option>
@@ -2052,7 +2052,7 @@
                     <div class="relative submenu-wrapper ml-0.5 shrink-0">
                         <button type="button" onmousedown="event.preventDefault()" onclick="toggleSubmenu('lineHeightSubmenu', event)" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white/85 hover:bg-white border border-[#c4c7c5] text-[#1f1f1f] font-medium text-[10.5px]" title="行の高さ・行間・段落前後の間隔を設定">
                             <span class="ms-icon text-[15px] text-[#0b57d0]">format_line_spacing</span>
-                            <span id="toolbarLineHeightLabel">22.15pt</span>
+                            <span id="toolbarLineHeightLabel">20pt</span>
                             <span class="ms-icon text-[14px]">arrow_drop_down</span>
                         </button>
                         <div id="lineHeightSubmenu" class="submenu-popover hidden absolute left-0 top-full mt-1 w-64 bg-white rounded-xl shadow-2xl border border-[#e1e3e1] py-1.5 z-50 text-xs">
@@ -2801,9 +2801,9 @@
                 </button>
             </div>
 
-            <!-- セクション切替タブバー（縦並びスクロールを解消する5タブ構成） -->
+            <!-- セクション切替タブバー（6タブ独立構成） -->
             <div class="inspector-tab-bar shrink-0">
-                <button type="button" id="inspTabBtn-indent" onclick="switchInspectorTab('indent')" class="inspector-tab-btn">
+                <button type="button" id="inspTabBtn-indent" onclick="switchInspectorTab('indent')" class="inspector-tab-btn active">
                     <span class="ms-icon ms-icon-sm">format_indent_increase</span>
                     <span>字下げ</span>
                 </button>
@@ -2819,14 +2819,14 @@
                     <span class="ms-icon ms-icon-sm">padding</span>
                     <span>余白</span>
                 </button>
-                <button type="button" id="inspTabBtn-hf" onclick="switchInspectorTab('hf')" class="inspector-tab-btn active" title="セクション区切り・ヘッダー・フッター・ページ番号の一括管理">
+                <button type="button" id="inspTabBtn-hf" onclick="switchInspectorTab('hf')" class="inspector-tab-btn" title="セクション区切り・ヘッダー・フッター・ページ番号の一括管理">
                     <span class="ms-icon ms-icon-sm">view_agenda</span>
                     <span>ヘッダ</span>
                 </button>
                 <button type="button" id="inspTabBtn-inspect" onclick="switchInspectorTab('inspect')" class="inspector-tab-btn" title="変更履歴一覧・コメント一覧">
                     <span class="ms-icon ms-icon-sm">rate_review</span>
                     <span>校閲</span>
-                    <span id="inspectorCommentDot" class="absolute top-1 right-2 w-2 h-2 rounded-full bg-red-600"></span>
+                    <span id="inspectorCommentDot" class="hidden absolute top-1 right-2 w-2 h-2 rounded-full bg-red-600"></span>
                 </button>
             </div>
 
@@ -2834,7 +2834,7 @@
             <div class="flex-1 overflow-y-auto p-3.5">
 
                 <!-- [タブ1: 字下げ・段落インデント] -->
-                <section id="inspectorPanel-indent" class="inspector-tab-panel p-3.5 rounded-2xl bg-[#f8fafd] border border-[#e1e3e1] space-y-3 hidden">
+                <section id="inspectorPanel-indent" class="inspector-tab-panel p-3.5 rounded-2xl bg-[#f8fafd] border border-[#e1e3e1] space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <h3 class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1f1f1f]">
                             <span class="ms-icon ms-icon-sm text-[#137333]">format_indent_increase</span>
@@ -3087,7 +3087,7 @@
                 </section>
 
                 <!-- [タブ5: セクション区切り ＆ ヘッダー・フッター・ページ番号 専用パネル] -->
-                <section id="inspectorPanel-hf" class="inspector-tab-panel p-3.5 rounded-2xl bg-[#f8fafd] border border-[#e1e3e1] space-y-2.5">
+                <section id="inspectorPanel-hf" class="inspector-tab-panel p-3.5 rounded-2xl bg-[#f8fafd] border border-[#e1e3e1] space-y-2.5 hidden">
                     <div class="flex items-center justify-between gap-2">
                         <h3 class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1f1f1f]">
                             <span class="ms-icon ms-icon-sm text-[#0b57d0]">view_agenda</span>
@@ -3238,39 +3238,11 @@
                                 <span class="ms-icon ms-icon-sm text-amber-600">comment</span>
                                 <span>校閲コメント一覧</span>
                             </h3>
-                            <span id="commentCountBadge" class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold">2件</span>
+                            <span id="commentCountBadge" class="whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold">0件</span>
                         </div>
                         <div id="commentsListContainer" class="space-y-1.5 text-xs">
-                <div data-comment-card-id="1" onclick="jumpToCommentTarget('1')" class="p-2.5 rounded-xl bg-white border border-amber-200 hover:border-amber-500 cursor-pointer space-y-1.5 transition " title="クリックして本文の該当箇所へ移動">
-                    <div class="flex items-center justify-between gap-1">
-                        <div class="inline-flex items-center gap-1.5 min-w-0">
-                            <span class="px-1.5 py-0 rounded bg-amber-100 text-amber-900 border border-amber-300 font-mono text-[10px] font-bold shrink-0">未検出</span>
-                            <span class="font-semibold text-[#1f1f1f] text-[11px] truncate">審査担当（法規係）</span>
+                            <div class="text-[11px] text-[#713f12]/80 bg-white/80 rounded-xl p-2.5 border border-amber-200">付与されたコメントはありません。</div>
                         </div>
-                        <button type="button" onclick="event.stopPropagation(); resolveCommentById('1')" class="text-[10px] px-2 py-0.5 rounded bg-[#e6f4ea] hover:bg-[#ceead6] text-[#137333] border border-[#137333]/30 font-semibold shrink-0 transition">解決</button>
-                    </div>
-                    <div class="text-[10.5px] text-amber-900 bg-amber-50/90 border border-amber-200/80 px-2 py-1 rounded-lg leading-snug">
-                        <div class="font-semibold truncate">対象: 「(対象削除済)」</div>
-                        
-                    </div>
-                    <p class="text-[11px] text-[#1f1f1f] leading-relaxed whitespace-pre-wrap px-0.5">あああ</p>
-                </div>
-            
-                <div data-comment-card-id="2" onclick="jumpToCommentTarget('2')" class="p-2.5 rounded-xl bg-white border border-amber-200 hover:border-amber-500 cursor-pointer space-y-1.5 transition " title="クリックして本文の該当箇所へ移動">
-                    <div class="flex items-center justify-between gap-1">
-                        <div class="inline-flex items-center gap-1.5 min-w-0">
-                            <span class="px-1.5 py-0 rounded bg-amber-100 text-amber-900 border border-amber-300 font-mono text-[10px] font-bold shrink-0">未検出</span>
-                            <span class="font-semibold text-[#1f1f1f] text-[11px] truncate">審査担当（法規係）</span>
-                        </div>
-                        <button type="button" onclick="event.stopPropagation(); resolveCommentById('2')" class="text-[10px] px-2 py-0.5 rounded bg-[#e6f4ea] hover:bg-[#ceead6] text-[#137333] border border-[#137333]/30 font-semibold shrink-0 transition">解決</button>
-                    </div>
-                    <div class="text-[10.5px] text-amber-900 bg-amber-50/90 border border-amber-200/80 px-2 py-1 rounded-lg leading-snug">
-                        <div class="font-semibold truncate">対象: 「(対象削除済)」</div>
-                        
-                    </div>
-                    <p class="text-[11px] text-[#1f1f1f] leading-relaxed whitespace-pre-wrap px-0.5">あああ</p>
-                </div>
-            </div>
                     </section>
 
                     <details class="rounded-2xl bg-[#1f1f1f] text-slate-100 p-3 text-[10px]">
@@ -3294,15 +3266,15 @@
         <div class="flex items-center gap-4 truncate">
             <span class="inline-flex items-center gap-1">
                 <span class="ms-icon text-[14px] text-[#0b57d0]">notes</span>
-                <span id="statusStatsText">ページ: 1/1頁 | 文字数: 4字 | 段落: 18 | 表: 0</span>
+                <span id="statusStatsText">ページ: 1/1頁 | 文字数: 0字 | 段落: 1 | 表: 0</span>
             </span>
             <span class="hidden sm:inline-flex items-center gap-1 text-[#137333] font-medium">
                 <span class="ms-icon text-[14px]">check_circle</span>
-                <span id="roundTripVaultStatus">非破壊ZIP保持中 (令和9年度_備蓄計画 (3) (1).docx / 画像2件)</span>
+                <span id="roundTripVaultStatus">新規OOXML生成モード (twips整数演算)</span>
             </span>
         </div>
         <div class="flex items-center gap-2.5 shrink-0">
-            <span id="autoSaveStatusLabel" class="hidden sm:inline-flex items-center gap-1 text-[10.5px] text-[#444746]" title="このChromebook/PC内のブラウザ暗号化領域(IndexedDB)へのみ自動退避されます（外部送信なし）"><span class="ms-icon text-[13px] text-[#137333]">verified_user</span><span>端末内退避済 17:17:16</span></span>
+            <span id="autoSaveStatusLabel" class="hidden sm:inline-flex items-center gap-1 text-[10.5px] text-[#444746]" title="このChromebook/PC内のブラウザ領域(IndexedDB)へのみ自動退避されます（外部送信なし）"><span class="ms-icon text-[13px] text-[#137333]">shield_lock</span><span>端末内保護: 待機中</span></span>
             <button type="button" onclick="fitSheetToViewport()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded hover:bg-[#edf2fa] text-[10px] font-medium text-[#1f1f1f]">
                 <span class="ms-icon text-[14px]">fit_screen</span>
                 <span>画面フィット</span>
@@ -4086,7 +4058,7 @@
         </button>
 
         <!-- 表セル内を右クリックしたときのみ自動表示される表クイックメニュー -->
-        <div id="ctxTableSection" class="pt-1 mt-1 border-t border-[#e1e3e1] space-y-0.5">
+        <div id="ctxTableSection" class="hidden pt-1 mt-1 border-t border-[#e1e3e1] space-y-0.5">
             <div class="px-3 py-0.5 text-[10px] font-bold text-[#137333]">表セル操作</div>
             <button type="button" id="ctxMergeSelectedCellsBtn" onclick="mergeSelectedTableCells(); hideFloatingMenus()" class="ctx-menu-item hidden font-semibold text-[#0b57d0] bg-[#edf2fa]/60">
                 <span class="inline-flex items-center gap-2"><span class="ms-icon ms-icon-sm text-[#0b57d0]">cell_merge</span><span id="ctxMergeSelectedCellsLabel">選択セルを一括結合</span></span>
@@ -12337,6 +12309,12 @@
                 setActiveParagraph(firstP);
                 placeCaretAtStart(firstP);
             }
+            // 前回開いていた文書由来の動的追加フォント選択肢やコメント一覧表示・退避ラベルをクリーンリセット
+            document.querySelectorAll('#fontFamilySelect option[data-raw-font]').forEach(opt => opt.remove());
+            renderCommentsList();
+            renderHfManagerUI();
+            setAutoSaveStatusText(state.autoBackupEnabled ? '端末内保護: 待機中' : '自動退避: OFF', true);
+
             document.getElementById('canvasViewport').scrollTop = 0;
             state.currentPage = 1;
             updatePageNavigatorUI();
@@ -18520,7 +18498,9 @@
                     zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/>${ctOverrides}</Types>`);
                     zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdDoc" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
                     zip.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${docRelsItems}</Relationships>`);
-                    zip.file('word/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${defFontName}" w:hAnsi="${defFontName}" w:eastAsia="${defFontName}"/><w:sz w:val="${defHalfPt}"/><w:szCs w:val="${defHalfPt}"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`);
+                    const newDocStandardStylesXml = `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>` +
+                        buildStandardRequiredStylesListXml().map(st => st.xml).join('');
+                    zip.file('word/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${defFontName}" w:hAnsi="${defFontName}" w:eastAsia="${defFontName}"/><w:sz w:val="${defHalfPt}"/><w:szCs w:val="${defHalfPt}"/></w:rPr></w:rPrDefault></w:docDefaults>${newDocStandardStylesXml}</w:styles>`);
                 }
 
                 // マルチセクション（2セクション以上）の場合、各セクション固有の header/footer パートと途中 <w:sectPr> を構築
@@ -19288,6 +19268,7 @@
             state.loadedZipBuffer = arrayBuf;
             state.loadedMediaByRelId = {};
             state.loadedDrawingXmlByRelId = {};
+            document.querySelectorAll('#fontFamilySelect option[data-raw-font]').forEach(opt => opt.remove());
             clearSelectedImage();
             clearSelectedBreak();
 

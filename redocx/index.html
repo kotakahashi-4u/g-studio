@@ -687,6 +687,7 @@
             padding: 0;
             font-size: 10.5pt;
             line-height: calc(var(--doc-line-pitch-pt) * 1pt);
+            white-space: pre-wrap;
             position: relative;
             transition: background-color 0.12s ease;
         }
@@ -16133,7 +16134,7 @@ ${appStylesText}
                 const hasCenterTip = (shapeEl.dataset.braceStyle !== 'arc');
                 const d = hasCenterTip
                     ? `M ${xL},${yT} Q ${xMid},${yT} ${xMid},${yT + rY} L ${xMid},${yM - rY * 0.6} Q ${xMid},${yM} ${xR},${yM} Q ${xMid},${yM} ${xMid},${yM + rY * 0.6} L ${xMid},${yB - rY} Q ${xMid},${yB} ${xL},${yB}`
-                    : `M ${xL},${yT} C ${xR},${yT} ${xR},${yB} ${xL},${yB}`;
+                    : `M ${xL},${yT} Q ${xR},${yT} ${xR},${yT + Math.min((yB - yT) * 0.25, (xR - xL) * 1.3)} L ${xR},${yB - Math.min((yB - yT) * 0.25, (xR - xL) * 1.3)} Q ${xR},${yB} ${xL},${yB}`;
                 shapeTag = `<path d="${d}" fill="none" stroke="${strokeAttr}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${dashAttr}/>`;
             } else if (geom === 'leftBrace') {
                 const xL = half + 1;
@@ -22956,7 +22957,23 @@ ${appStylesText}
                         const wMm = oldBlk.widthMm || 85;
                         tbxDiv.style.width = wMm + 'mm';
                         tbxDiv.dataset.widthMm = String(wMm);
-                        ensureTextboxDragHandle(tbxDiv);
+                        // Wordテキストボックス固有の内部余白 (wps:bodyPr lIns/tIns/rIns/bIns または v:textbox inset) を実寸ptで適用
+                            const bodyPrNode = visContainer.getElementsByTagNameNS('*', 'bodyPr')[0];
+                            const vTbxNode = visContainer.getElementsByTagNameNS('*', 'textbox')[0];
+                            if (bodyPrNode) {
+                                const lIns = +(parseInt(getAttrLocal(bodyPrNode, 'lIns') ?? '91440', 10) / EMU_PER_PT).toFixed(2);
+                                const tIns = +(parseInt(getAttrLocal(bodyPrNode, 'tIns') ?? '45720', 10) / EMU_PER_PT).toFixed(2);
+                                const rIns = +(parseInt(getAttrLocal(bodyPrNode, 'rIns') ?? '91440', 10) / EMU_PER_PT).toFixed(2);
+                                const bIns = +(parseInt(getAttrLocal(bodyPrNode, 'bIns') ?? '45720', 10) / EMU_PER_PT).toFixed(2);
+                                tbxDiv.style.padding = `${tIns}pt ${Math.max(1, rIns - 1)}pt ${bIns}pt ${Math.max(1, lIns - 1)}pt`;
+                            } else if (vTbxNode && vTbxNode.getAttribute('inset')) {
+                                const parts = vTbxNode.getAttribute('inset').split(',').map(s => parseFloat(s) || 0);
+                                if (parts.length === 4) {
+                                    tbxDiv.style.padding = `${parts[1]}pt ${Math.max(1, parts[2] - 1)}pt ${parts[3]}pt ${Math.max(1, parts[0] - 1)}pt`;
+                                }
+                            }
+
+                            ensureTextboxDragHandle(tbxDiv);
                         (oldBlk.paras || [oldBlk.text || '']).forEach(line => {
                             const tp = document.createElement('p');
                             tp.style.fontSize = '10pt';
@@ -24283,6 +24300,7 @@ ${appStylesText}
             if (!val || val === 'none' || val === 'nil') return 'none';
             const szEighthPt = parseInt(getAttrLocal(bNode, 'sz') || '4', 10);
             const rawColor = getAttrLocal(bNode, 'color');
+            if (rawColor && rawColor.toUpperCase() === 'FFFFFF') return '0pt solid transparent';
             const colorCss = (rawColor && rawColor !== 'auto') ? `#${rawColor}` : '#0f172a';
             if (val === 'double') {
                 const pt = Math.max(2.25, +(szEighthPt / 8 * 2.5).toFixed(2));
@@ -25490,6 +25508,7 @@ ${appStylesText}
 
         function parseStylesXmlMap(stylesXmlStr, themeColors = {}) {
             const result = {
+                defaultParagraphStyleId: null,
                 defaultFontPt: 10.5,
                 rawDefaultFontName: 'BIZ UDPMincho',
                 defaultFontCss: "'BIZ UDPMincho', 'Yu Mincho', 'MS Mincho', 'Noto Serif JP', serif",
@@ -25543,13 +25562,18 @@ ${appStylesText}
 
                 result.stylesById[styleId] = { styleId, styleType, styleName, basedOn, pPr, rPr };
 
-                if (isDefault && styleType === 'paragraph' && rPr) {
-                    const sz = findFirstChildByLocal(rPr, 'sz');
-                    if (sz && getAttrLocal(sz, 'val')) result.defaultFontPt = parseInt(getAttrLocal(sz, 'val'), 10) / 2;
-                    const rFonts = findFirstChildByLocal(rPr, 'rFonts');
-                    if (rFonts) {
-                        const mapped = mapWordFontToCss(getAttrLocal(rFonts, 'eastAsia') || getAttrLocal(rFonts, 'ascii'));
-                        if (mapped) result.defaultFontCss = mapped;
+                if (isDefault && styleType === 'paragraph') {
+                    result.defaultParagraphStyleId = styleId;
+                    if (rPr) {
+                        const sz = findFirstChildByLocal(rPr, 'sz');
+                        if (sz && getAttrLocal(sz, 'val')) result.defaultFontPt = parseInt(getAttrLocal(sz, 'val'), 10) / 2;
+                        const rFonts = findFirstChildByLocal(rPr, 'rFonts');
+                        if (rFonts) {
+                            const ea = getAttrLocal(rFonts, 'eastAsia') || getAttrLocal(rFonts, 'ascii');
+                            if (ea) result.rawDefaultFontName = ea;
+                            const mapped = mapWordFontToCss(ea);
+                            if (mapped) result.defaultFontCss = mapped;
+                        }
                     }
                 }
 
@@ -26012,7 +26036,10 @@ ${appStylesText}
             };
 
             const parseParagraphNode = (pNode, inTableCell = false) => {
-                const brNodes = Array.from(pNode.getElementsByTagNameNS('*', 'br'));
+                // テキストボックス内部 (<w:txbxContent>) にある br は外側の段落の改ページと混同しないよう除外して走査
+                const pageBrNodes = Array.from(pNode.getElementsByTagNameNS('*', 'br')).filter(b =>
+                    getAttrLocal(b, 'type') === 'page' && !b.closest('txbxContent, textbox')
+                );
                 let detectedComplexFormula = '';
                 let detectedFieldAnchor = '';
                 const instrNodes = pNode.getElementsByTagNameNS('*', 'instrText');
@@ -26026,8 +26053,32 @@ ${appStylesText}
                                     rawInstrJoined.match(/(?:PAGEREF|REF|NOTEREF)\s+"?([^"\s\\]+)"?[\s\S]*?\\h/i);
                     if (hlMatch && hlMatch[1]) detectedFieldAnchor = hlMatch[1].trim();
                 }
-                let hasPageBreakAfter = brNodes.some(b => getAttrLocal(b, 'type') === 'page');
                 let hasPageBreakBefore = false;
+                let hasPageBreakAfter = false;
+                if (pageBrNodes.length > 0) {
+                    const firstBr = pageBrNodes[0];
+                    // 改ページより前に可視テキストがあるか、後に可視テキスト・図形があるかを判定
+                    let textBeforeBr = '';
+                    let contentAfterBr = false;
+                    let passedBr = false;
+                    Array.from(pNode.children).forEach(ch => {
+                        if (ch.localName === 'pPr') return;
+                        if (ch === firstBr || ch.contains(firstBr)) {
+                            passedBr = true;
+                            return;
+                        }
+                        if (!passedBr) {
+                            textBeforeBr += (ch.textContent || '');
+                        } else if ((ch.textContent || '').trim() || ch.getElementsByTagNameNS('*', 'drawing').length > 0 || ch.getElementsByTagNameNS('*', 'pict').length > 0) {
+                            contentAfterBr = true;
+                        }
+                    });
+                    if (!textBeforeBr.trim() && contentAfterBr) {
+                        hasPageBreakBefore = true;
+                    } else {
+                        hasPageBreakAfter = true;
+                    }
+                }
                 let sectVAlignAfter = '';
                 let hasSectionBreakAfter = false;
                 let paragraphSectPrNode = null;
@@ -26249,19 +26300,25 @@ ${appStylesText}
                 let hasExplicitIlvl = false;
                 let pendingMarkerSpec = null;
                 const pPr = findFirstChildByLocal(pNode, 'pPr');
-                if (pPr) {
-                    const pStyleNode = findFirstChildByLocal(pPr, 'pStyle');
-                    const pStyleId = pStyleNode ? getAttrLocal(pStyleNode, 'val') : null;
-                    if (pStyleId) {
-                        pEl.dataset.pStyleId = pStyleId;
-                        if (/^(TOCHeading|TOC\s*[1-9]|目次\s*[1-9])$/i.test(pStyleId.trim())) {
-                            pEl.dataset.tocItem = 'true';
-                            pEl.dataset.tocRole = /^TOCHeading$/i.test(pStyleId.trim()) ? 'title' : 'entry';
-                        }
-                        const chain = getStyleChain(pStyleId);
-                        chain.forEach(st => {
-                            if (st.styleId) appliedStyleKeys.push(st.styleId);
-                            if (st.styleName) appliedStyleKeys.push(st.styleName);
+                const pStyleNode = pPr ? findFirstChildByLocal(pPr, 'pStyle') : null;
+                const explicitPStyleId = pStyleNode ? getAttrLocal(pStyleNode, 'val') : null;
+                const effectiveStyleId = explicitPStyleId || stylesMeta.defaultParagraphStyleId;
+
+                if (explicitPStyleId) {
+                    pEl.dataset.pStyleId = explicitPStyleId;
+                    if (/^(TOCHeading|TOC\s*[1-9]|目次\s*[1-9])$/i.test(explicitPStyleId.trim())) {
+                        pEl.dataset.tocItem = 'true';
+                        pEl.dataset.tocRole = /^TOCHeading$/i.test(explicitPStyleId.trim()) ? 'title' : 'entry';
+                    }
+                }
+
+                if (effectiveStyleId) {
+                    const chain = getStyleChain(effectiveStyleId);
+                    chain.forEach(st => {
+                        if (st.styleId) appliedStyleKeys.push(st.styleId);
+                        if (st.styleName) appliedStyleKeys.push(st.styleName);
+                        // デフォルトスタイル (Normal) 以外の場合のみ見出し・目次判定を行う
+                        if (explicitPStyleId) {
                             const nameCheck = `${st.styleId || ''} ${st.styleName || ''}`;
                             const hm = nameCheck.match(/(?:Heading|見出し)\s*([1-5])/i);
                             if (hm) pEl.dataset.headingLevel = hm[1];
@@ -26269,22 +26326,35 @@ ${appStylesText}
                                 pEl.dataset.tocItem = 'true';
                                 pEl.dataset.tocRole = /Heading|見出し/i.test(st.styleName || '') ? 'title' : 'entry';
                             }
-                            if (st.rPr) {
-                                const sz = findFirstChildByLocal(st.rPr, 'sz');
-                                if (sz && getAttrLocal(sz, 'val')) fontPt = parseInt(getAttrLocal(sz, 'val'), 10) / 2;
-                                const bNode = findFirstChildByLocal(st.rPr, 'b');
-                                if (bNode) styleBold = getAttrLocal(bNode, 'val') !== '0' && getAttrLocal(bNode, 'val') !== 'false';
-                                const rf = findFirstChildByLocal(st.rPr, 'rFonts');
-                                if (rf) styleFontCss = mapWordFontToCss(getAttrLocal(rf, 'eastAsia') || getAttrLocal(rf, 'ascii')) || styleFontCss;
+                        }
+                        if (st.rPr) {
+                            const sz = findFirstChildByLocal(st.rPr, 'sz');
+                            if (sz && getAttrLocal(sz, 'val')) fontPt = parseInt(getAttrLocal(sz, 'val'), 10) / 2;
+                            const bNode = findFirstChildByLocal(st.rPr, 'b');
+                            if (bNode) styleBold = getAttrLocal(bNode, 'val') !== '0' && getAttrLocal(bNode, 'val') !== 'false';
+                            const rf = findFirstChildByLocal(st.rPr, 'rFonts');
+                            if (rf) styleFontCss = mapWordFontToCss(getAttrLocal(rf, 'eastAsia') || getAttrLocal(rf, 'ascii')) || styleFontCss;
+                        }
+                        if (st.pPr) {
+                            const stNumPr = findFirstChildByLocal(st.pPr, 'numPr');
+                            if (stNumPr && findFirstChildByLocal(stNumPr, 'ilvl')) hasExplicitIlvl = true;
+                        }
+                        // 表セル内では Normal スタイルの line="360" よりも表専用のコンパクト単一行高を優先（セル段落自身に明示指定がある場合を除く）
+                        if (inTableCell && !explicitPStyleId && st.styleId === stylesMeta.defaultParagraphStyleId) {
+                            const stSp = st.pPr ? findFirstChildByLocal(st.pPr, 'spacing') : null;
+                            if (stSp && getAttrLocal(stSp, 'after')) {
+                                spaceAfterPt = +(parseInt(getAttrLocal(stSp, 'after'), 10) / TWIPS_PER_PT).toFixed(2);
                             }
-                            if (st.pPr) {
-                                const stNumPr = findFirstChildByLocal(st.pPr, 'numPr');
-                                if (stNumPr && findFirstChildByLocal(stNumPr, 'ilvl')) hasExplicitIlvl = true;
-                            }
+                        } else {
                             applyPPrFromNode(st.pPr);
-                        });
-                        if (!appliedStyleKeys.includes(pStyleId)) appliedStyleKeys.push(pStyleId);
+                        }
+                    });
+                    if (explicitPStyleId && !appliedStyleKeys.includes(explicitPStyleId)) {
+                        appliedStyleKeys.push(explicitPStyleId);
                     }
+                }
+
+                if (pPr) {
                     const directNumPr = findFirstChildByLocal(pPr, 'numPr');
                     if (directNumPr && findFirstChildByLocal(directNumPr, 'ilvl')) {
                         hasExplicitIlvl = true;
@@ -26532,6 +26602,22 @@ ${appStylesText}
                                         tbxDiv.style.backgroundColor = `#${fHex}`;
                                         tbxDiv.dataset.tbxFillHex = fHex.toUpperCase();
                                     }
+                                }
+                            }
+
+                            // Wordテキストボックス固有の内部余白 (wps:bodyPr lIns/tIns/rIns/bIns または v:textbox inset) を実寸ptで適用
+                            const bodyPrNode = visContainer.getElementsByTagNameNS('*', 'bodyPr')[0];
+                            const vTbxNode = visContainer.getElementsByTagNameNS('*', 'textbox')[0];
+                            if (bodyPrNode) {
+                                const lIns = +(parseInt(getAttrLocal(bodyPrNode, 'lIns') ?? '91440', 10) / EMU_PER_PT).toFixed(2);
+                                const tIns = +(parseInt(getAttrLocal(bodyPrNode, 'tIns') ?? '45720', 10) / EMU_PER_PT).toFixed(2);
+                                const rIns = +(parseInt(getAttrLocal(bodyPrNode, 'rIns') ?? '91440', 10) / EMU_PER_PT).toFixed(2);
+                                const bIns = +(parseInt(getAttrLocal(bodyPrNode, 'bIns') ?? '45720', 10) / EMU_PER_PT).toFixed(2);
+                                tbxDiv.style.padding = `${tIns}pt ${Math.max(1, rIns - 1)}pt ${bIns}pt ${Math.max(1, lIns - 1)}pt`;
+                            } else if (vTbxNode && vTbxNode.getAttribute('inset')) {
+                                const parts = vTbxNode.getAttribute('inset').split(',').map(s => parseFloat(s) || 0);
+                                if (parts.length === 4) {
+                                    tbxDiv.style.padding = `${parts[1]}pt ${Math.max(1, parts[2] - 1)}pt ${parts[3]}pt ${Math.max(1, parts[0] - 1)}pt`;
                                 }
                             }
 
@@ -26869,6 +26955,10 @@ ${appStylesText}
                                         if (dv.includes('dash')) shapeEl.dataset.strokeDash = 'dashed';
                                         else if (dv.includes('dot')) shapeEl.dataset.strokeDash = 'dotted';
                                     }
+                                } else {
+                                    const lnRef = visContainer.getElementsByTagNameNS('*', 'lnRef')[0];
+                                    const lnIdx = lnRef ? parseInt(getAttrLocal(lnRef, 'idx') || '0', 10) : 1;
+                                    strokePt = lnIdx === 0 ? 0 : 0.6;
                                 }
                             } else if (vShapeNode) {
                                 if (vShapeNode.getAttribute('stroked') === 'f') strokePt = 0;
@@ -27205,19 +27295,31 @@ ${appStylesText}
                     }
                     pEl.prepend(markerSpan);
                 }
-                if (!pEl.firstChild) pEl.appendChild(document.createElement('br'));
-                // Word純正の行送り計算：段落や文字の最大フォントサイズ（表紙の28ptタイトルや24pt空行等）に基づき、
-                // グリッド有効時は行グリッドピッチの整数倍（または1.35倍）へ正確に拡張して縦位置の圧縮を防ぐ
+                // 重要：子要素が自由配置オブジェクト (.ooxml-anchor-overlay) のみでインライン要素が無い段落 ([10], [17] 等) は、
+                // <br> を補わないと DOM 高さが 0px に潰れて図形の基準位置が1行下へズレるため必ず <br> を付与して1行高さを確保する！
+                const hasInlineFlowChild = Array.from(pEl.childNodes).some(nd => {
+                    if (nd.nodeType === 3) return (nd.nodeValue || '').length > 0;
+                    if (nd.nodeType !== 1) return false;
+                    if (nd.classList?.contains('ooxml-anchor-overlay')) return false;
+                    if ((nd.tagName === 'INS' || nd.tagName === 'DEL') && nd.firstElementChild?.classList?.contains('ooxml-anchor-overlay')) return false;
+                    return true;
+                });
+                if (!hasInlineFlowChild) {
+                    pEl.appendChild(document.createElement('br'));
+                }
+
+                // Word純正の行グリッドスナップ計算：MS明朝・游明朝のメトリクス高さは約 1.29 × fontPt。
+                // 10.5pt(13.5pt)や12pt(15.5pt)は 18pt(360twips) の1グリッド内に収まり、14pt(18.1pt+)から1.5〜2グリッドへ拡張される。
                 const effectiveMaxFontPt = Math.max(fontPt, maxRunFontPt);
                 const calcGridSnappedLinePt = (baseFontPt) => {
-                    const minNeededPt = baseFontPt * 1.18;
+                    const fontBoxHeightPt = baseFontPt * 1.29;
                     if (!inTableCell && !snapToGridOff && state.docGridType !== 'default' && state.defaultLineHeightPt > 0) {
                         const gridPitch = state.defaultLineHeightPt;
-                        if (minNeededPt <= gridPitch * 1.08) return gridPitch;
-                        const halfSteps = Math.ceil((minNeededPt / gridPitch) * 2) / 2;
+                        if (fontBoxHeightPt <= gridPitch + 0.15) return gridPitch;
+                        const halfSteps = Math.ceil((fontBoxHeightPt / gridPitch) * 2) / 2;
                         return +(halfSteps * gridPitch).toFixed(2);
                     }
-                    return +(baseFontPt * (inTableCell ? 1.22 : 1.35)).toFixed(2);
+                    return +(baseFontPt * (inTableCell ? 1.18 : 1.32)).toFixed(2);
                 };
 
                 if (hasExplicitLinePt) {
@@ -27282,7 +27384,7 @@ ${appStylesText}
                     hasSectionBreakAfter,
                     paragraphSectPrNode,
                     sectVAlignAfter,
-                    hasVisibleText: Boolean((pEl.textContent || '').trim() || pEl.querySelector('img, .ooxml-textbox'))
+                    hasVisibleText: Boolean((pEl.textContent || '').trim() || pEl.querySelector('img, .ooxml-textbox, .ooxml-autoshape'))
                 };
             };
 

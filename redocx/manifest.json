@@ -2,7 +2,7 @@
   "name": "Re:Docx — 公文書・OOXMLブラウザ完結エディタ",
   "short_name": "Re:Docx",
   "description": "Google Workspace 移行環境・Chromebook・PCのブラウザだけで公文書 (.docx) を崩さず編集・直接上書き保存。外部サーバー送信ゼロ。",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
@@ -26,7 +26,7 @@
   ],
   "file_handlers": [
     {
-      "action": "./index.html",
+      "action": "./",
       "accept": {
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"]
       },

@@ -1133,8 +1133,15 @@
             text-underline-offset: 2px;
         }
 
-        /* リボンツールバー：標準PC・Chromebook幅(1240px以上)では常時1行固定、小画面・分割時のみ折り返し */
+        /* サブメニューラッパーのベースライン浮き（2px上ズレ）を根絶し、隣接タブと完全水平整列 */
+        .submenu-wrapper {
+            display: inline-flex;
+            align-items: center;
+        }
+
+        /* リボンツールバー：全タブ共通で高さ28pxにピタリと統一し、タブ切替時の上下ガタつきをゼロにする */
         .ribbon-panel {
+            min-height: 28px;
             flex-wrap: nowrap;
             white-space: nowrap;
         }
@@ -2602,35 +2609,35 @@
                 </div>
             </div>
 
-            <!-- ================== [リボン3: レイアウト] ================== -->
-            <div id="ribbonPanel-layout" class="ribbon-panel flex-wrap items-center gap-2 text-xs hidden">
-                <div class="flex items-center gap-1 bg-white border border-[#c4c7c5] rounded-lg px-2 py-1">
-                    <select id="paperSizeSelect" onchange="setPaperSize(this.value)" class="text-[11px] font-bold text-[#0b57d0] bg-[#edf2fa] rounded px-1.5 py-0.5 outline-none cursor-pointer mr-0.5" title="用紙規格（A4 / A3 / B4 / B5）を選択">
+            <!-- ================== [リボン3: レイアウト（他タブと完全同一28px高さ）] ================== -->
+            <div id="ribbonPanel-layout" class="ribbon-panel items-center gap-1.5 text-xs hidden">
+                <div class="flex items-center gap-1 bg-white border border-[#c4c7c5] rounded-lg px-1.5 py-0.5 shrink-0">
+                    <select id="paperSizeSelect" onchange="setPaperSize(this.value)" class="text-[11px] font-bold text-[#0b57d0] bg-[#edf2fa] rounded px-1.5 py-0.5 outline-none cursor-pointer" title="用紙規格（A4 / A3 / B4 / B5）を選択">
                         <option value="A4" selected="">A4</option>
                         <option value="A3">A3</option>
                         <option value="B4">B4 (JIS)</option>
                         <option value="B5">B5 (JIS)</option>
                     </select>
-                    <button type="button" id="orientPortraitBtn" onclick="setOrientation('portrait')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0b57d0] text-white font-medium">
-                        <span class="ms-icon text-[15px]">crop_portrait</span><span>縦</span>
+                    <button type="button" id="orientPortraitBtn" onclick="setOrientation('portrait')" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#0b57d0] text-white font-medium text-[11px]">
+                        <span class="ms-icon text-[14px]">crop_portrait</span><span>縦</span>
                     </button>
-                    <button type="button" id="orientLandscapeBtn" onclick="setOrientation('landscape')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded hover:bg-[#edf2fa] text-[#444746]">
-                        <span class="ms-icon text-[15px]">crop_landscape</span><span>横</span>
+                    <button type="button" id="orientLandscapeBtn" onclick="setOrientation('landscape')" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded hover:bg-[#edf2fa] text-[#444746] text-[11px]">
+                        <span class="ms-icon text-[14px]">crop_landscape</span><span>横</span>
                     </button>
                 </div>
 
-                <!-- 縦書き・横書き切替 ＆ 縦中横・半角英数向き設定（賞状・式辞・縦書き公文書対応） -->
-                <div class="flex items-center gap-1 bg-white border border-[#c4c7c5] rounded-lg px-2 py-1">
-                    <span class="text-[#444746] mr-0.5">方向:</span>
-                    <button type="button" id="dirHorzBtn" onclick="setWritingDirection('horz')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0b57d0] text-white font-medium">
-                        <span class="ms-icon text-[15px]">text_rotation_none</span><span>横書き</span>
+                <!-- 縦書き・横書き切替 ＆ 縦中横・半角英数向き設定 -->
+                <div class="flex items-center gap-1 bg-white border border-[#c4c7c5] rounded-lg px-1.5 py-0.5 shrink-0">
+                    <span class="text-[#444746] text-[11px]">方向:</span>
+                    <button type="button" id="dirHorzBtn" onclick="setWritingDirection('horz')" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#0b57d0] text-white font-medium text-[11px]">
+                        <span class="ms-icon text-[14px]">text_rotation_none</span><span>横書き</span>
                     </button>
-                    <button type="button" id="dirVertBtn" onclick="setWritingDirection('vert')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded hover:bg-[#edf2fa] text-[#444746]" title="賞状・式辞・縦書き公文書用">
-                        <span class="ms-icon text-[15px]">text_rotate_vertical</span><span>縦書き</span>
+                    <button type="button" id="dirVertBtn" onclick="setWritingDirection('vert')" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded hover:bg-[#edf2fa] text-[#444746] text-[11px]" title="賞状・式辞・縦書き公文書用">
+                        <span class="ms-icon text-[14px]">text_rotate_vertical</span><span>縦書き</span>
                     </button>
-                    <div class="relative submenu-wrapper ml-0.5 pl-1 border-l border-[#e1e3e1]">
-                        <button type="button" onmousedown="saveCurrentEditorSelection(); event.preventDefault()" onclick="toggleSubmenu('layoutVertSubmenu', event)" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded hover:bg-[#edf2fa] text-[#0b57d0] font-semibold text-[11px]" title="縦書き時の縦中横・半角英数字の向きを設定">
-                            <span>縦中横・英数</span>
+                    <div class="relative submenu-wrapper pl-1 border-l border-[#e1e3e1]">
+                        <button type="button" onmousedown="saveCurrentEditorSelection(); event.preventDefault()" onclick="toggleSubmenu('layoutVertSubmenu', event)" class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-[#edf2fa] text-[#0b57d0] font-semibold text-[11px]" title="縦書き時の縦中横・半角英数字の向きを設定">
+                            <span>縦中横</span>
                             <span class="ms-icon text-[14px]">arrow_drop_down</span>
                         </button>
                         <div id="layoutVertSubmenu" class="submenu-popover absolute left-0 top-full mt-1 w-64 bg-white rounded-2xl shadow-2xl border border-[#e1e3e1] py-1.5 z-50 text-xs hidden" style="left: 0px; right: auto;">
@@ -2644,23 +2651,25 @@
                     </div>
                 </div>
 
-                <!-- 任意の固定pt 行の高さステッパー -->
-                <div class="flex items-center gap-1 bg-white border border-[#c4c7c5] rounded-lg px-2 py-1">
-                    <span class="ms-icon ms-icon-sm text-[#0b57d0]">format_line_spacing</span>
-                    <span class="text-[#444746]">行高(pt):</span>
-                    <input id="layoutLinePtInput" type="number" step="0.5" min="9" max="48" value="20" oninput="applyExactLineHeightPt(this.value)" class="w-14 text-center border border-[#c4c7c5] rounded py-0.5 font-mono font-semibold text-[#1f1f1f]">
+                <!-- 固定pt 行の高さステッパー -->
+                <div class="flex items-center gap-1 bg-white border border-[#c4c7c5] rounded-lg px-1.5 py-0.5 shrink-0">
+                    <span class="ms-icon text-[15px] text-[#0b57d0]">format_line_spacing</span>
+                    <span class="text-[#444746] text-[11px]">行高:</span>
+                    <input id="layoutLinePtInput" type="number" step="0.5" min="9" max="48" value="20" oninput="applyExactLineHeightPt(this.value)" class="w-12 text-center border border-[#c4c7c5] rounded py-0 font-mono font-semibold text-[11px] text-[#1f1f1f]">
+                    <span class="text-[10px] text-[#444746]">pt</span>
                 </div>
 
-                <div class="flex items-center gap-1 bg-white border border-[#c4c7c5] rounded-lg px-2 py-1">
-                    <span class="ms-icon ms-icon-sm text-[#444746]">view_column_2</span>
-                    <button type="button" id="colCountBtn1" onclick="setColumns(1)" class="px-2 py-0.5 rounded bg-[#0b57d0] text-white font-semibold">1段</button>
-                    <button type="button" id="colCountBtn2" onclick="setColumns(2)" class="px-2 py-0.5 rounded hover:bg-[#edf2fa] font-medium text-[#444746]">2段</button>
-                    <button type="button" id="colCountBtn3" onclick="setColumns(3)" class="px-2 py-0.5 rounded hover:bg-[#edf2fa] font-medium text-[#444746]">3段</button>
+                <!-- 段組み切替 -->
+                <div class="flex items-center gap-0.5 bg-white border border-[#c4c7c5] rounded-lg px-1.5 py-0.5 shrink-0 text-[11px]">
+                    <span class="ms-icon text-[15px] text-[#444746] mr-0.5">view_column_2</span>
+                    <button type="button" id="colCountBtn1" onclick="setColumns(1)" class="px-1.5 py-0.5 rounded bg-[#0b57d0] text-white font-semibold">1段</button>
+                    <button type="button" id="colCountBtn2" onclick="setColumns(2)" class="px-1.5 py-0.5 rounded hover:bg-[#edf2fa] font-medium text-[#444746]">2段</button>
+                    <button type="button" id="colCountBtn3" onclick="setColumns(3)" class="px-1.5 py-0.5 rounded hover:bg-[#edf2fa] font-medium text-[#444746]">3段</button>
                 </div>
 
                 <!-- 透かし文字サブメニュー -->
-                <div class="relative submenu-wrapper">
-                    <button type="button" onclick="toggleSubmenu('watermarkSubmenu', event)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-[#c4c7c5] hover:bg-slate-50 font-medium text-[#1f1f1f]">
+                <div class="relative submenu-wrapper shrink-0">
+                    <button type="button" onclick="toggleSubmenu('watermarkSubmenu', event)" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#c4c7c5] hover:bg-slate-50 font-medium text-[#1f1f1f]">
                         <span class="ms-icon ms-icon-sm text-[#444746]">branding_watermark</span>
                         <span>透かし</span>
                         <span class="ms-icon ms-icon-sm">arrow_drop_down</span>
@@ -2675,14 +2684,14 @@
                     </div>
                 </div>
 
-                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-[#c4c7c5] cursor-pointer font-medium text-[#1f1f1f] shrink-0" title="Wordの「先頭ページのみ別指定 (w:titlePg)」：1ページ目（表紙）のヘッダー・フッターを本文ページと分けます">
+                <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-[#c4c7c5] cursor-pointer font-medium text-[#1f1f1f] shrink-0" title="Wordの「先頭ページのみ別指定 (w:titlePg)」：1ページ目（表紙）のヘッダー・フッターを本文ページと分けます">
                     <input id="titlePgChk" type="checkbox" onchange="toggleDifferentFirstPage(this.checked)" class="rounded text-[#0b57d0]">
                     <span>先頭頁別ヘッダー</span>
                 </label>
 
-                <button type="button" onclick="openRightDrawer('grid')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#c2e7ff] hover:bg-[#a8d8f8] text-[#001d35] font-semibold shrink-0">
+                <button type="button" onclick="openRightDrawer('page')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#c2e7ff] hover:bg-[#a8d8f8] text-[#001d35] font-semibold shrink-0">
                     <span class="ms-icon ms-icon-sm">straighten</span>
-                    <span>文字数×行数・余白詳細</span>
+                    <span>余白・文字数詳細</span>
                 </button>
             </div>
 
@@ -8277,9 +8286,11 @@
                 }
             }
 
-            // 2. HTTPS / localhost（GitHub Pages等）での Service Worker 登録 ＆ PWAインストール案内制御
+            // 2. HTTPS / localhost（GitHub Pages等）での Service Worker 登録・即時更新チェック
             if (!isEmbeddedIframe && 'serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
+                navigator.serviceWorker.register('./sw.js').then((reg) => {
+                    reg.update().catch(() => {});
+                }).catch(() => {});
             }
 
             window.addEventListener('beforeinstallprompt', (e) => {
@@ -11744,8 +11755,8 @@
             const chip = document.getElementById('trackChangesActiveChip');
             if (state.trackChanges) {
                 if (btn) {
-                    btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold shadow-sm transition';
-                    btn.innerHTML = `<span class="ms-icon ms-icon-sm">edit_note</span><span>変更履歴の記録: ON</span>`;
+                    btn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold shadow-sm transition';
+                    btn.innerHTML = `<span class="ms-icon ms-icon-sm">edit_note</span><span>変更履歴: ON</span>`;
                 }
                 if (inspBtn) {
                     inspBtn.className = 'w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white border border-red-600 text-xs font-semibold flex items-center justify-between transition shadow-sm';
@@ -11755,8 +11766,8 @@
                 chip?.classList.add('inline-flex');
             } else {
                 if (btn) {
-                    btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-red-50 text-[#1f1f1f] border border-[#c4c7c5] font-semibold transition';
-                    btn.innerHTML = `<span class="ms-icon ms-icon-sm text-red-600">edit_note</span><span>変更履歴の記録: OFF</span>`;
+                    btn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-red-50 text-[#1f1f1f] border border-[#c4c7c5] font-semibold transition';
+                    btn.innerHTML = `<span class="ms-icon ms-icon-sm text-red-600">edit_note</span><span>変更履歴: OFF</span>`;
                 }
                 if (inspBtn) {
                     inspBtn.className = 'w-full py-2 px-3 rounded-xl bg-white hover:bg-red-50 text-[#1f1f1f] border border-[#c4c7c5] text-xs font-semibold flex items-center justify-between transition shadow-sm';

@@ -193,7 +193,7 @@
             background-color: #edf2fa;
         }
 
-        /* A4物理シート（mm実寸・独立マルチページカード・twips整合レンダリング） */
+        /* A4物理シート（1頁縦並び ＆ 見開き2頁横並び切替対応・twips整合レンダリング） */
         .pages-stack {
             display: flex;
             flex-direction: column;
@@ -201,6 +201,14 @@
             gap: 24px;
             transform-origin: top center;
             transform: scale(var(--zoom-scale));
+        }
+        .pages-stack.spread-two-up {
+            display: grid;
+            grid-template-columns: repeat(2, max-content);
+            justify-content: center;
+            align-items: start;
+            column-gap: 22px;
+            row-gap: 24px;
         }
 
         .a4-sheet {
@@ -1286,9 +1294,42 @@
             z-index: 9;
             box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
         }
-        .ooxml-textbox.selected-tbx {
+        .ooxml-textbox.selected-tbx,
+        .ooxml-autoshape.selected-tbx {
             outline: 2px solid #0b57d0;
             outline-offset: 2px;
+        }
+        /* OOXML オートシェイプ（丸囲み・角丸四角・中括弧・直線等：背面文字を隠さずドラッグ移動可能） */
+        .ooxml-autoshape {
+            display: inline-block;
+            position: relative;
+            z-index: 9;
+            background: transparent;
+            cursor: move;
+            user-select: none;
+            box-sizing: border-box;
+        }
+        .ooxml-autoshape.ooxml-anchor-overlay {
+            position: absolute;
+            margin: 0 !important;
+        }
+        .ooxml-autoshape > svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            overflow: visible;
+            pointer-events: stroke;
+        }
+        .ooxml-autoshape[data-has-fill="1"] > svg {
+            pointer-events: auto;
+        }
+        .pdf-exporting .ooxml-autoshape.selected-tbx {
+            outline: none !important;
+        }
+        @media print {
+            .ooxml-autoshape.selected-tbx {
+                outline: none !important;
+            }
         }
         .ooxml-textbox.ooxml-tbx-borderless {
             border: 1px dashed rgba(148, 163, 184, 0.55);
@@ -2424,6 +2465,30 @@
                     <span>テキスト枠</span>
                 </button>
 
+                <!-- オートシェイプ（丸囲み・角丸枠・四角枠・片括弧）挿入サブメニュー -->
+                <div class="relative submenu-wrapper shrink-0">
+                    <button type="button" onclick="toggleSubmenu('shapeInsertSubmenu', event)" class="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-white hover:bg-slate-50 text-[#1f1f1f] border border-[#c4c7c5] font-medium" title="出席・受領可などを囲むオートシェイプ図形（丸・角丸四角・片括弧）を挿入">
+                        <span class="ms-icon ms-icon-sm text-[#0b57d0]">shapes</span>
+                        <span>図形</span>
+                        <span class="ms-icon ms-icon-sm">arrow_drop_down</span>
+                    </button>
+                    <div id="shapeInsertSubmenu" class="submenu-popover hidden absolute left-0 top-full mt-1 w-60 bg-white rounded-2xl shadow-2xl border border-[#e1e3e1] py-1.5 z-50 text-xs">
+                        <div class="px-3.5 py-1 text-[10px] font-bold text-[#0b57d0]">公文書・様式用オートシェイプ（自由移動）</div>
+                        <button type="button" onclick="closeAllSubmenus(); insertAutoShapeElement('ellipse')" class="w-full px-3.5 py-1.5 text-left hover:bg-[#edf2fa] flex items-center justify-between font-medium">
+                            <span>◯ 楕円・丸囲み（出欠選択用）</span><span class="text-[10px] text-[#444746]">ellipse</span>
+                        </button>
+                        <button type="button" onclick="closeAllSubmenus(); insertAutoShapeElement('roundRect')" class="w-full px-3.5 py-1.5 text-left hover:bg-[#edf2fa] flex items-center justify-between font-medium">
+                            <span>▢ 角丸四角囲み（受領可否等）</span><span class="text-[10px] text-[#444746]">roundRect</span>
+                        </button>
+                        <button type="button" onclick="closeAllSubmenus(); insertAutoShapeElement('rect')" class="w-full px-3.5 py-1.5 text-left hover:bg-[#edf2fa] flex items-center justify-between font-medium">
+                            <span>□ 四角枠（枠囲み・印枠）</span><span class="text-[10px] text-[#444746]">rect</span>
+                        </button>
+                        <button type="button" onclick="closeAllSubmenus(); insertAutoShapeElement('rightBrace')" class="w-full px-3.5 py-1.5 text-left hover:bg-[#edf2fa] flex items-center justify-between font-medium">
+                            <span>｝ 右片括弧（複数行まとめ）</span><span class="text-[10px] text-[#444746]">rightBrace</span>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- 表の挿入サブメニュー -->
                 <div class="relative submenu-wrapper shrink-0">
                     <button type="button" onclick="toggleSubmenu('tableInsertSubmenu', event); buildTableGridPicker()" class="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-white hover:bg-slate-50 text-[#1f1f1f] border border-[#c4c7c5] font-medium">
@@ -2772,6 +2837,9 @@
                     <input id="zoomRangeInput" type="range" min="35" max="140" value="100" oninput="setZoomPercent(this.value)" class="w-16 accent-[#0b57d0] cursor-pointer">
                     <span id="zoomPercentLabel" class="font-mono font-semibold text-[#1f1f1f] w-9 text-[11px]">100%</span>
                     <button type="button" onclick="fitSheetToViewport()" class="px-1.5 py-0.5 rounded bg-[#edf2fa] hover:bg-[#dde3ea] text-[10px] font-medium">フィット</button>
+                    <button type="button" id="spreadViewRibbonBtn" onclick="toggleSpreadTwoPageView()" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#edf2fa] hover:bg-[#c2e7ff] text-[#001d35] text-[10px] font-semibold transition" title="2ページ見開き表示（横2列並び）の ON / OFF">
+                        <span class="ms-icon" style="font-size:13px;">auto_stories</span><span>見開き</span>
+                    </button>
                 </div>
             </div>
 
@@ -3766,6 +3834,10 @@
         </div>
         <div class="flex items-center gap-2.5 shrink-0">
             <span id="autoSaveStatusLabel" class="hidden sm:inline-flex items-center gap-1 text-[10.5px] text-[#444746]" title="このChromebook/PC内のブラウザ領域(IndexedDB)へのみ自動退避されます（外部送信なし）"><span class="ms-icon text-[13px] text-[#137333]">shield_lock</span><span>端末内保護: 待機中</span></span>
+            <button type="button" id="spreadViewFooterBtn" onclick="toggleSpreadTwoPageView()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded hover:bg-[#edf2fa] text-[10px] font-semibold text-[#0b57d0] transition" title="1ページ表示 ⇄ 2ページ見開き表示を切り替え">
+                <span class="ms-icon text-[14px]">auto_stories</span>
+                <span id="spreadViewFooterLabel">見開き表示</span>
+            </button>
             <button type="button" onclick="fitSheetToViewport()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded hover:bg-[#edf2fa] text-[10px] font-medium text-[#1f1f1f]">
                 <span class="ms-icon text-[14px]">fit_screen</span>
                 <span>画面フィット</span>
@@ -16022,6 +16094,117 @@ ${appStylesText}
             reader.readAsDataURL(file);
         }
 
+        // OOXML プリセット図形 (rect / roundRect / ellipse / rightBrace / leftBrace / line) の高精細ベクターSVG構築
+        function renderAutoShapeInnerSvg(shapeEl) {
+            if (!shapeEl) return;
+            const geom = shapeEl.dataset.shapeGeom || 'roundRect';
+            const wMm = Math.max(2, parseFloat(shapeEl.dataset.widthMm || shapeEl.style.width) || 24);
+            const hMm = Math.max(2, parseFloat(shapeEl.dataset.heightMm || shapeEl.style.height) || 10);
+            const strokePt = parseFloat(shapeEl.dataset.strokePt ?? '0.75');
+            const strokeHex = shapeEl.dataset.strokeHex || '000000';
+            const fillHex = shapeEl.dataset.fillHex || '';
+            const strokeStyle = shapeEl.dataset.strokeDash || 'solid';
+
+            const vbW = Math.max(10, Math.round(wMm * 10));
+            const vbH = Math.max(10, Math.round(hMm * 10));
+            const sw = strokePt > 0 ? Math.max(1.2, +(strokePt * 3.527).toFixed(2)) : 0; // 1pt = 0.3527mm (*10単位)
+            const half = sw / 2;
+            const strokeAttr = sw > 0 ? `#${strokeHex}` : 'none';
+            const fillAttr = fillHex ? `#${fillHex}` : 'none';
+            shapeEl.dataset.hasFill = fillHex ? '1' : '0';
+            const dashAttr = strokeStyle === 'dashed' ? ' stroke-dasharray="18,12"' : (strokeStyle === 'dotted' ? ' stroke-dasharray="6,8"' : '');
+
+            let shapeTag = '';
+            if (geom === 'ellipse' || geom === 'oval') {
+                shapeTag = `<ellipse cx="${(vbW / 2).toFixed(1)}" cy="${(vbH / 2).toFixed(1)}" rx="${Math.max(1, vbW / 2 - half).toFixed(1)}" ry="${Math.max(1, vbH / 2 - half).toFixed(1)}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}"${dashAttr}/>`;
+            } else if (geom === 'roundRect') {
+                const adjRatio = parseFloat(shapeEl.dataset.roundAdj || '0.22') || 0.22;
+                const r = Math.max(6, Math.min(vbW, vbH) * Math.min(0.48, adjRatio));
+                shapeTag = `<rect x="${half.toFixed(1)}" y="${half.toFixed(1)}" width="${Math.max(2, vbW - sw).toFixed(1)}" height="${Math.max(2, vbH - sw).toFixed(1)}" rx="${r.toFixed(1)}" ry="${r.toFixed(1)}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}"${dashAttr}/>`;
+            } else if (geom === 'rightBrace') {
+                // Wordの右片括弧 '}'（出欠〜代理出席の複数行まとめ記号等）：なめらかなベジェ曲線または弧で再現
+                const xL = half + 1;
+                const xR = Math.max(xL + 4, vbW - half - 1);
+                const xMid = xL + (xR - xL) * 0.55;
+                const yT = half + 1;
+                const yB = Math.max(yT + 8, vbH - half - 1);
+                const yM = (yT + yB) / 2;
+                const rY = Math.min(36, (yB - yT) * 0.22);
+                const hasCenterTip = (shapeEl.dataset.braceStyle !== 'arc');
+                const d = hasCenterTip
+                    ? `M ${xL},${yT} Q ${xMid},${yT} ${xMid},${yT + rY} L ${xMid},${yM - rY * 0.6} Q ${xMid},${yM} ${xR},${yM} Q ${xMid},${yM} ${xMid},${yM + rY * 0.6} L ${xMid},${yB - rY} Q ${xMid},${yB} ${xL},${yB}`
+                    : `M ${xL},${yT} C ${xR},${yT} ${xR},${yB} ${xL},${yB}`;
+                shapeTag = `<path d="${d}" fill="none" stroke="${strokeAttr}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${dashAttr}/>`;
+            } else if (geom === 'leftBrace') {
+                const xL = half + 1;
+                const xR = Math.max(xL + 4, vbW - half - 1);
+                const xMid = xR - (xR - xL) * 0.55;
+                const yT = half + 1;
+                const yB = Math.max(yT + 8, vbH - half - 1);
+                const yM = (yT + yB) / 2;
+                const rY = Math.min(36, (yB - yT) * 0.22);
+                const d = `M ${xR},${yT} Q ${xMid},${yT} ${xMid},${yT + rY} L ${xMid},${yM - rY * 0.6} Q ${xMid},${yM} ${xL},${yM} Q ${xMid},${yM} ${xMid},${yM + rY * 0.6} L ${xMid},${yB - rY} Q ${xMid},${yB} ${xR},${yB}`;
+                shapeTag = `<path d="${d}" fill="none" stroke="${strokeAttr}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${dashAttr}/>`;
+            } else if (geom === 'line' || geom === 'straightConnector1') {
+                const flipV = shapeEl.dataset.flipV === '1';
+                const y1 = flipV ? (vbH - half) : half;
+                const y2 = flipV ? half : (vbH - half);
+                shapeTag = `<line x1="${half}" y1="${y1}" x2="${vbW - half}" y2="${y2}" stroke="${strokeAttr}" stroke-width="${Math.max(1.5, sw)}"${dashAttr}/>`;
+            } else {
+                shapeTag = `<rect x="${half.toFixed(1)}" y="${half.toFixed(1)}" width="${Math.max(2, vbW - sw).toFixed(1)}" height="${Math.max(2, vbH - sw).toFixed(1)}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}"${dashAttr}/>`;
+            }
+
+            shapeEl.style.width = `${wMm}mm`;
+            shapeEl.style.height = `${hMm}mm`;
+            shapeEl.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW} ${vbH}" preserveAspectRatio="none">${shapeTag}</svg>`;
+        }
+
+        function insertAutoShapeElement(geom = 'roundRect') {
+            flushPendingHistoryBeforeCommand();
+            const specs = {
+                ellipse:    { w: 22, h: 9.5,  label: '丸囲み図形' },
+                roundRect:  { w: 22, h: 9.5,  label: '角丸四角形' },
+                rect:       { w: 24, h: 10,   label: '四角枠' },
+                rightBrace: { w: 7,  h: 26,   label: '右片括弧' }
+            };
+            const sp = specs[geom] || specs.roundRect;
+
+            const shapeEl = document.createElement('div');
+            shapeEl.className = 'ooxml-autoshape ooxml-anchor-overlay';
+            shapeEl.contentEditable = 'false';
+            shapeEl.dataset.anchorMode = 'overlay';
+            shapeEl.dataset.shapeGeom = geom;
+            shapeEl.dataset.widthMm = String(sp.w);
+            shapeEl.dataset.heightMm = String(sp.h);
+            shapeEl.dataset.strokePt = '0.75';
+            shapeEl.dataset.strokeHex = '000000';
+            shapeEl.dataset.fillHex = '';
+            renderAutoShapeInnerSvg(shapeEl);
+
+            const targetSheet = getActiveSheet() || getAllSheets()[0];
+            const baseP = state.activeParagraph && targetSheet?.contains(state.activeParagraph)
+                ? state.activeParagraph
+                : targetSheet?.querySelector('.a4-page-body p');
+
+            let initLeftMm = 28;
+            let initTopMm = 24;
+            if (baseP && targetSheet) {
+                const body = targetSheet.querySelector('.a4-page-body');
+                const scale = (state.zoomPercent || 100) / 100;
+                if (body) {
+                    const bRect = body.getBoundingClientRect();
+                    const pRect = baseP.getBoundingClientRect();
+                    initTopMm = Math.max(0, +(((pRect.top - bRect.top) / scale) / PX_PER_MM - 1).toFixed(1));
+                }
+            }
+
+            attachObjectToTargetSheetAtMm(shapeEl, targetSheet, initLeftMm, initTopMm);
+            selectVisualObject(shapeEl, true);
+            updateStatusBarStats();
+            commitHistorySnapshot();
+            showToast(`${sp.label}を挿入しました（ドラッグして「出席」「受領可」等の文字の上へ重ねられます）`, 'success');
+        }
+
         function ensureTextboxDragHandle(tbxEl) {
             if (!tbxEl || tbxEl.querySelector(':scope > .ooxml-tbx-drag-handle')) return;
             const handle = document.createElement('div');
@@ -16034,6 +16217,7 @@ ${appStylesText}
 
         function syncObjectToolbarUI(objEl) {
             if (!objEl) return;
+            const isShape = objEl.classList.contains('ooxml-autoshape');
             const isTbx = objEl.classList.contains('ooxml-textbox');
             const isOverlay = objEl.classList.contains('ooxml-anchor-overlay');
             const scale = (state.zoomPercent || 100) / 100;
@@ -16042,8 +16226,10 @@ ${appStylesText}
 
             const badge = document.getElementById('selectedObjBadge');
             const tabLbl = document.getElementById('objToolTabLabel');
-            if (badge) badge.innerHTML = `<span class="ms-icon text-[15px]">${isTbx ? 'text_fields_alt' : 'image'}</span><span>${isTbx ? 'テキストボックス' : '画像'}</span>`;
-            if (tabLbl) tabLbl.textContent = isTbx ? 'ボックス調整' : '画像ツール';
+            const iconName = isShape ? 'shapes' : (isTbx ? 'text_fields_alt' : 'image');
+            const typeName = isShape ? '図形シェイプ' : (isTbx ? 'テキストボックス' : '画像');
+            if (badge) badge.innerHTML = `<span class="ms-icon text-[15px]">${iconName}</span><span>${typeName}</span>`;
+            if (tabLbl) tabLbl.textContent = isShape ? '図形調整' : (isTbx ? 'ボックス調整' : '画像ツール');
 
             const slider = document.getElementById('imgWidthSlider');
             const label = document.getElementById('imgWidthLabel');
@@ -16073,6 +16259,8 @@ ${appStylesText}
             } else if (objEl.classList.contains('ooxml-textbox')) {
                 ensureTextboxDragHandle(objEl);
                 objEl.classList.add('selected-tbx');
+            } else if (objEl.classList.contains('ooxml-autoshape')) {
+                objEl.classList.add('selected-tbx');
             }
             syncObjectToolbarUI(objEl);
 
@@ -16090,7 +16278,7 @@ ${appStylesText}
 
         function clearSelectedImage() {
             document.querySelectorAll('#editorContent img.selected-img').forEach(el => el.classList.remove('selected-img'));
-            document.querySelectorAll('#editorContent .ooxml-textbox.selected-tbx').forEach(el => el.classList.remove('selected-tbx'));
+            document.querySelectorAll('#editorContent .ooxml-textbox.selected-tbx, #editorContent .ooxml-autoshape.selected-tbx').forEach(el => el.classList.remove('selected-tbx'));
             state.selectedImage = null;
             const imgTabBtn = document.getElementById('ribbonTabBtn-image');
             if (imgTabBtn) {
@@ -16220,9 +16408,10 @@ ${appStylesText}
                 const p = obj.closest('.a4-page-body > p');
                 if (p) recordParagraphsFormatBeforeChange([p], 'ボックス幅の変更');
             }
-            const w = Math.max(12, Math.min(175, parseFloat(mmVal) || 60));
+            const w = Math.max(4, Math.min(175, parseFloat(mmVal) || 24));
             obj.style.width = `${w}mm`;
             obj.dataset.widthMm = String(w);
+            if (obj.classList.contains('ooxml-autoshape')) renderAutoShapeInnerSvg(obj);
             const slider = document.getElementById('imgWidthSlider');
             const label = document.getElementById('imgWidthLabel');
             if (slider) slider.value = w;
@@ -16511,6 +16700,7 @@ ${appStylesText}
             objEl.style.top = `${cssTopMm}mm`;
             objEl.dataset.posLeftMm = String(+leftMm.toFixed(1));
             objEl.dataset.posTopMm = String(+cssTopMm.toFixed(1));
+            if (objEl.classList.contains('ooxml-autoshape')) objEl.dataset.shapeMovedByUser = '1';
         }
 
         function moveSelectedObjectToAdjacentPage(delta) {
@@ -16681,6 +16871,11 @@ ${appStylesText}
 
             editor.addEventListener('mousedown', (e) => {
                 if (e.button !== 0) return;
+                const hitShape = e.target.closest('.ooxml-autoshape');
+                if (hitShape) {
+                    beginOverlayDrag(hitShape, e.clientX, e.clientY, e);
+                    return;
+                }
                 const handle = e.target.closest('.ooxml-tbx-drag-handle');
                 if (handle) {
                     const tbx = handle.closest('.ooxml-textbox');
@@ -17845,6 +18040,11 @@ ${appStylesText}
                 selectVisualObject(evt.target);
                 const parentP = evt.target.closest('.a4-page-body p');
                 if (parentP) setActiveParagraph(parentP, false);
+                return;
+            }
+            const clickedShape = evt?.target?.closest?.('.ooxml-autoshape');
+            if (clickedShape) {
+                selectVisualObject(clickedShape, true);
                 return;
             }
             const clickedTbx = evt?.target?.closest?.('.ooxml-textbox');
@@ -20608,15 +20808,55 @@ ${appStylesText}
             syncRulerHorizontalPosition();
         }
 
+        state.spreadTwoPageView = false;
+
+        function toggleSpreadTwoPageView(forceState = null) {
+            const editor = document.getElementById('editorContent');
+            if (!editor) return;
+            state.spreadTwoPageView = (forceState !== null) ? Boolean(forceState) : !state.spreadTwoPageView;
+            editor.classList.toggle('spread-two-up', state.spreadTwoPageView);
+
+            const ribBtn = document.getElementById('spreadViewRibbonBtn');
+            const ftrBtn = document.getElementById('spreadViewFooterBtn');
+            const ftrLbl = document.getElementById('spreadViewFooterLabel');
+            if (ribBtn) {
+                ribBtn.className = state.spreadTwoPageView
+                    ? 'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#0b57d0] text-white text-[10px] font-semibold shadow-sm transition'
+                    : 'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#edf2fa] hover:bg-[#c2e7ff] text-[#001d35] text-[10px] font-semibold transition';
+            }
+            if (ftrBtn) {
+                ftrBtn.classList.toggle('bg-[#c2e7ff]', state.spreadTwoPageView);
+                ftrBtn.classList.toggle('text-[#001d35]', state.spreadTwoPageView);
+            }
+            if (ftrLbl) {
+                ftrLbl.textContent = state.spreadTwoPageView ? '見開き: ON' : '見開き表示';
+            }
+
+            if (state.spreadTwoPageView) {
+                fitSheetToViewport(false);
+                showToast('見開き2ページ表示に切り替えました（そのまま直接編集できます）', 'info');
+            } else {
+                setZoomPercent(100);
+                showToast('1ページ標準表示に戻しました', 'info');
+            }
+            requestAnimationFrame(() => {
+                updateZoomLayoutBox();
+                syncRulerHorizontalPosition();
+            });
+        }
+
         function fitSheetToViewport(notify = true) {
             const viewport = document.getElementById('canvasViewport');
             if (!viewport || viewport.clientWidth < 200) {
                 setZoomPercent(100);
                 return;
             }
-            const availW = viewport.clientWidth - 36;
-            const sheetPxW = state.sheetWidthMm * PX_PER_MM;
-            const fitPct = Math.max(50, Math.min(115, Math.floor((availW / sheetPxW) * 100)));
+            const availW = viewport.clientWidth - 40;
+            const singlePxW = state.sheetWidthMm * PX_PER_MM;
+            const totalTargetPxW = (state.spreadTwoPageView && getAllSheets().length >= 2)
+                ? (singlePxW * 2 + 24)
+                : singlePxW;
+            const fitPct = Math.max(38, Math.min(115, Math.floor((availW / totalTargetPxW) * 100)));
             setZoomPercent(fitPct);
             if (notify) showToast(`画面幅に合わせて ${fitPct}% にフィット表示しました`, 'info');
         }
@@ -20627,7 +20867,9 @@ ${appStylesText}
             if (!container || !editor) return;
             const scale = state.zoomPercent / 100;
             const rawH = editor.offsetHeight + 48;
+            const rawW = editor.offsetWidth;
             container.style.height = `${Math.ceil(rawH * scale)}px`;
+            container.style.width = state.spreadTwoPageView ? `${Math.ceil(rawW * scale)}px` : '';
         }
 
         function renderRuler() {
@@ -21292,7 +21534,7 @@ ${appStylesText}
             while ((tn = walker.nextNode())) {
                 const parent = tn.parentElement;
                 if (!parent) continue;
-                if (parent.closest('.no-print, .a4-page-chip, .ooxml-page-break, .ooxml-list-marker, .ooxml-tab, sup.ooxml-footnote-ref, del.ooxml-del, rt, .ooxml-tbx-drag-handle')) {
+                if (parent.closest('.no-print, .a4-page-chip, .ooxml-page-break, .ooxml-list-marker, .ooxml-tab, sup.ooxml-footnote-ref, del.ooxml-del, rt, .ooxml-tbx-drag-handle, .ooxml-autoshape')) {
                     continue;
                 }
                 // 親段落自身のテキストだけを取得し、中にぶら下がっているテキストボックス (.ooxml-textbox) の文字は絶対に混ぜない！
@@ -23543,6 +23785,42 @@ ${appStylesText}
             return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${docPrId}" name="Picture ${docPrId}"/>${graphicXml}</wp:inline></w:drawing>`;
         }
 
+        function buildAutoShapeDrawingXml(shapeEl, docPrId) {
+            const wMm = Math.max(2, parseFloat(shapeEl.dataset.widthMm || shapeEl.style.width) || 22);
+            const hMm = Math.max(2, parseFloat(shapeEl.dataset.heightMm || shapeEl.style.height) || 10);
+            const cx = Math.round(wMm * PT_PER_MM * EMU_PER_PT);
+            const cy = Math.round(hMm * PT_PER_MM * EMU_PER_PT);
+            const posXMm = parseFloat(shapeEl.dataset.posLeftMm ?? shapeEl.style.left ?? '0') || 0;
+            const posYMm = parseFloat(shapeEl.dataset.posTopMm ?? shapeEl.style.top ?? '0') || 0;
+            const posXEmu = Math.round(posXMm * PT_PER_MM * EMU_PER_PT);
+            const posYEmu = Math.round(posYMm * PT_PER_MM * EMU_PER_PT);
+
+            // 元 .docx 由来の DrawingML XML が保持されている場合は、座標・サイズのみ最新値へ非破壊パッチして完全往復保持する
+            const vaultId = shapeEl.dataset.origShapeKey;
+            if (vaultId && state.loadedDrawingXmlByRelId[vaultId]) {
+                let rawXml = state.loadedDrawingXmlByRelId[vaultId];
+                if (shapeEl.dataset.shapeMovedByUser === '1') {
+                    rawXml = rawXml
+                        .replace(/(<wp:positionH\b[^>]*>[\s\S]*?<wp:posOffset>)-?\d+(<\/wp:posOffset>)/, `$1${posXEmu}$2`)
+                        .replace(/(<wp:positionV\b[^>]*>[\s\S]*?<wp:posOffset>)-?\d+(<\/wp:posOffset>)/, `$1${posYEmu}$2`)
+                        .replace(/(<wp:extent\s+cx=")\d+("\s+cy=")\d+(")/, `$1${cx}$2${cy}$3`);
+                }
+                return rawXml;
+            }
+
+            const geomMap = { oval: 'ellipse', ellipse: 'ellipse', roundRect: 'roundRect', rightBrace: 'rightBrace', leftBrace: 'leftBrace', line: 'line', rect: 'rect' };
+            const prst = geomMap[shapeEl.dataset.shapeGeom] || 'roundRect';
+            const strokePt = parseFloat(shapeEl.dataset.strokePt ?? '0.75');
+            const wEmu = Math.max(6350, Math.round(strokePt * EMU_PER_PT));
+            const sHex = escapeXml((shapeEl.dataset.strokeHex || '000000').toUpperCase());
+            const fHex = shapeEl.dataset.fillHex ? escapeXml(shapeEl.dataset.fillHex.toUpperCase()) : '';
+            const fillXml = fHex ? `<a:solidFill><a:srgbClr val="${fHex}"/></a:solidFill>` : `<a:noFill/>`;
+            const lnXml = strokePt > 0 ? `<a:ln w="${wEmu}"><a:solidFill><a:srgbClr val="${sHex}"/></a:solidFill></a:ln>` : `<a:ln><a:noFill/></a:ln>`;
+
+            const graphicXml = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>${fillXml}${lnXml}</wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic>`;
+            return `<w:drawing><wp:anchor distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="251661312" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>${posXEmu}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${posYEmu}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${docPrId}" name="AutoShape ${docPrId}"/><wp:cNvGraphicFramePr/>${graphicXml}</wp:anchor></w:drawing>`;
+        }
+
         function buildTextBoxDrawingXml(tbxEl, exportMediaCtx, docPrId) {
             const scale = (state.zoomPercent || 100) / 100;
             const rect = tbxEl.getBoundingClientRect();
@@ -23674,6 +23952,15 @@ ${appStylesText}
                     if (st.trackDel) runsXml += `<w:del w:id="${nextRevId()}" w:author="${rAuthor}"><w:r><w:tab/></w:r></w:del>`;
                     else if (st.trackIns) runsXml += `<w:ins w:id="${nextRevId()}" w:author="${rAuthor}"><w:r><w:tab/></w:r></w:ins>`;
                     else runsXml += `<w:r><w:tab/></w:r>`;
+                    return;
+                }
+                if (node.classList?.contains('ooxml-autoshape')) {
+                    exportMediaCtx.tbxCounter = (exportMediaCtx.tbxCounter || 500) + 1;
+                    const shpRun = `<w:r>${buildAutoShapeDrawingXml(node, exportMediaCtx.tbxCounter)}</w:r>`;
+                    const rAuthor = escapeXml(st.trackAuthor || 'DocxBridge');
+                    if (st.trackDel) runsXml += `<w:del w:id="${nextRevId()}" w:author="${rAuthor}">${shpRun}</w:del>`;
+                    else if (st.trackIns) runsXml += `<w:ins w:id="${nextRevId()}" w:author="${rAuthor}">${shpRun}</w:ins>`;
+                    else runsXml += shpRun;
                     return;
                 }
                 if (node.classList?.contains('ooxml-textbox')) {
@@ -25673,24 +25960,35 @@ ${appStylesText}
                     const gridType = getAttrLocal(docGrid, 'type') || 'default';
                     const linePitchTw = parseInt(getAttrLocal(docGrid, 'linePitch') || '360', 10);
                     const charSpaceDxt = parseInt(getAttrLocal(docGrid, 'charSpace') || '0', 10);
+                    const exactLinePitchPt = +(linePitchTw / TWIPS_PER_PT).toFixed(2);
                     const printableW = (state.sheetWidthMm - state.marginsMm.left - state.marginsMm.right) * PT_PER_MM;
                     const printableH = (state.sheetHeightMm - state.marginsMm.top - state.marginsMm.bottom) * TWIPS_PER_MM;
-                    const estLines = Math.max(12, Math.min(65, Math.round(printableH / Math.max(180, linePitchTw))));
+                    const estLines = Math.max(12, Math.min(65, Math.floor((printableH + 20) / Math.max(180, linePitchTw))));
 
                     if (gridType === 'linesAndChars') {
                         state.docGridType = 'linesAndChars';
                         const exactCharPitchPt = state.defaultFontSizePt + (charSpaceDxt / 4096);
                         const estChars = Math.max(15, Math.min(80, Math.round(printableW / Math.max(6, exactCharPitchPt))));
                         applyDocGrid(estChars, estLines, false, false);
+                        // 丸め誤差で1行ピッチが膨張しないよう Word XML の実寸 linePitch(twips) で厳密上書きする！
+                        state.defaultLineHeightPt = exactLinePitchPt;
+                        state.charPitchPt = +exactCharPitchPt.toFixed(2);
+                        state.letterSpacingPt = +(charSpaceDxt / 4096).toFixed(2);
+                        document.documentElement.style.setProperty('--doc-line-pitch-pt', state.defaultLineHeightPt);
+                        document.documentElement.style.setProperty('--doc-char-pitch-pt', state.charPitchPt);
+                        document.documentElement.style.setProperty('--doc-letter-spacing-pt', state.letterSpacingPt);
                     } else if (gridType === 'lines' || gridType === 'snapToChars') {
-                        // Wordの標準白紙は type="lines"（字間拡大なし・行送りのみグリッド固定）
                         state.docGridType = 'lines';
                         applyDocGrid(Math.round(printableW / state.defaultFontSizePt), estLines, false, false);
-                        state.defaultLineHeightPt = +(linePitchTw / TWIPS_PER_PT).toFixed(2);
+                        state.defaultLineHeightPt = exactLinePitchPt;
                         document.documentElement.style.setProperty('--doc-line-pitch-pt', state.defaultLineHeightPt);
                     } else {
                         state.docGridType = 'default';
                         applyDocGrid(40, estLines, false, false);
+                        if (linePitchTw > 0) {
+                            state.defaultLineHeightPt = exactLinePitchPt;
+                            document.documentElement.style.setProperty('--doc-line-pitch-pt', state.defaultLineHeightPt);
+                        }
                     }
                 } else {
                     state.docGridType = 'lines';
@@ -25741,7 +26039,7 @@ ${appStylesText}
                 let explicitLineRule = 'auto';
                 let explicitLineVal = 0;
                 let snapToGridOff = false;
-                let linePt = inTableCell ? +(fontPt * 1.35).toFixed(2) : state.defaultLineHeightPt;
+                let linePt = inTableCell ? +(fontPt * 1.22).toFixed(2) : state.defaultLineHeightPt;
                 let spaceBeforePt = 0;
                 let spaceAfterPt = inTableCell ? 0 : +(stylesMeta.defaultAfterTwips / TWIPS_PER_PT).toFixed(2);
                 let leftChars = 0;
@@ -26256,13 +26554,14 @@ ${appStylesText}
                                 } else if (wrapSq && !wrapNone) {
                                     if (pl.alignH === 'right' || pl.leftMm > pl.printableW * 0.48) tbxDiv.classList.add('ooxml-float-right');
                                     else tbxDiv.classList.add('ooxml-float-left');
-                                } else if (wrapNone && !pl.isPageRelV) {
+                                } else if (wrapNone) {
                                     tbxDiv.classList.add('ooxml-anchor-overlay');
                                     tbxDiv.dataset.anchorMode = 'overlay';
-                                    tbxDiv.style.left = `${Math.max(-10, Math.min(maxAllowedLeftMm, pl.leftMm))}mm`;
-                                    tbxDiv.style.top = `${Math.max(-20, Math.min(260, pl.topMm))}mm`;
+                                    tbxDiv.style.left = `${Math.max(-15, Math.min(maxAllowedLeftMm, pl.leftMm))}mm`;
+                                    tbxDiv.style.top = `${Math.max(-22, Math.min(260, pl.topMm))}mm`;
                                     tbxDiv.dataset.posLeftMm = String(pl.leftMm);
                                     tbxDiv.dataset.posTopMm = String(pl.topMm);
+                                    pEl.classList.remove('ooxml-has-inline-object');
                                 } else {
                                     pEl.classList.add('ooxml-has-inline-object');
                                     if (pl.alignH === 'center') pEl.style.textAlign = 'center';
@@ -26270,7 +26569,27 @@ ${appStylesText}
                                     else if (pl.leftMm > 3) tbxDiv.style.marginLeft = `${Math.min(maxAllowedLeftMm - 20, pl.leftMm)}mm`;
                                 }
                             } else {
-                                pEl.classList.add('ooxml-has-inline-object');
+                                const vShp = visContainer.getElementsByTagNameNS('*', 'shape')[0] || visContainer.getElementsByTagNameNS('*', 'rect')[0] || visContainer.getElementsByTagNameNS('*', 'roundrect')[0];
+                                const vSt = vShp ? (vShp.getAttribute('style') || '') : '';
+                                if (/position\s*:\s*absolute/i.test(vSt)) {
+                                    const toMm = (val, u) => u === 'mm' ? val : (u === 'cm' ? val * 10 : (u === 'in' ? val * 25.4 : (u === 'px' ? (val / 96) * 25.4 : val / PT_PER_MM)));
+                                    const ml = vSt.match(/margin-left\s*:\s*(-?[\d.]+)(pt|mm|cm|in|px)/i);
+                                    const mt = vSt.match(/margin-top\s*:\s*(-?[\d.]+)(pt|mm|cm|in|px)/i);
+                                    let lMm = ml ? +toMm(parseFloat(ml[1]), ml[2].toLowerCase()).toFixed(1) : 0;
+                                    let tMm = mt ? +toMm(parseFloat(mt[1]), mt[2].toLowerCase()).toFixed(1) : 0;
+                                    const printableW = state.sheetWidthMm - state.marginsMm.left - state.marginsMm.right;
+                                    if (/horizontal-relative\s*:\s*page/i.test(vSt)) lMm = +(lMm - state.marginsMm.left).toFixed(1);
+                                    if (/position-horizontal\s*:\s*right/i.test(vSt)) lMm = Math.max(0, +(printableW - tbxW).toFixed(1));
+                                    if (/vertical-relative\s*:\s*page/i.test(vSt)) tMm = +(tMm - state.marginsMm.top).toFixed(1);
+                                    tbxDiv.classList.add('ooxml-anchor-overlay');
+                                    tbxDiv.dataset.anchorMode = 'overlay';
+                                    tbxDiv.style.left = `${lMm}mm`;
+                                    tbxDiv.style.top = `${tMm}mm`;
+                                    tbxDiv.dataset.posLeftMm = String(lMm);
+                                    tbxDiv.dataset.posTopMm = String(tMm);
+                                } else {
+                                    pEl.classList.add('ooxml-has-inline-object');
+                                }
                             }
 
                             Array.from(txbxContent.children).forEach(tbChild => {
@@ -26414,10 +26733,194 @@ ${appStylesText}
                                     else if (pl.alignH === 'right') pEl.style.textAlign = 'right';
                                 }
                             } else {
-                                pEl.classList.add('ooxml-has-inline-object');
+                                const vShp = visContainer.getElementsByTagNameNS('*', 'shape')[0] || visContainer.getElementsByTagNameNS('*', 'rect')[0] || visContainer.getElementsByTagNameNS('*', 'roundrect')[0];
+                                const vSt = vShp ? (vShp.getAttribute('style') || '') : '';
+                                if (/position\s*:\s*absolute/i.test(vSt)) {
+                                    const toMm = (val, u) => u === 'mm' ? val : (u === 'cm' ? val * 10 : (u === 'in' ? val * 25.4 : (u === 'px' ? (val / 96) * 25.4 : val / PT_PER_MM)));
+                                    const ml = vSt.match(/margin-left\s*:\s*(-?[\d.]+)(pt|mm|cm|in|px)/i);
+                                    const mt = vSt.match(/margin-top\s*:\s*(-?[\d.]+)(pt|mm|cm|in|px)/i);
+                                    let lMm = ml ? +toMm(parseFloat(ml[1]), ml[2].toLowerCase()).toFixed(1) : 0;
+                                    let tMm = mt ? +toMm(parseFloat(mt[1]), mt[2].toLowerCase()).toFixed(1) : 0;
+                                    const printableW = state.sheetWidthMm - state.marginsMm.left - state.marginsMm.right;
+                                    if (/horizontal-relative\s*:\s*page/i.test(vSt)) lMm = +(lMm - state.marginsMm.left).toFixed(1);
+                                    if (/position-horizontal\s*:\s*right/i.test(vSt)) lMm = Math.max(0, +(printableW - tbxW).toFixed(1));
+                                    if (/vertical-relative\s*:\s*page/i.test(vSt)) tMm = +(tMm - state.marginsMm.top).toFixed(1);
+                                    tbxDiv.classList.add('ooxml-anchor-overlay');
+                                    tbxDiv.dataset.anchorMode = 'overlay';
+                                    tbxDiv.style.left = `${lMm}mm`;
+                                    tbxDiv.style.top = `${tMm}mm`;
+                                    tbxDiv.dataset.posLeftMm = String(lMm);
+                                    tbxDiv.dataset.posTopMm = String(tMm);
+                                } else {
+                                    pEl.classList.add('ooxml-has-inline-object');
+                                }
                             }
 
                             appendParsedVisualNode(img);
+                            return;
+                        }
+
+                        // C. テキストを持たない純粋なオートシェイプ（角丸四角・丸囲み・右片括弧・直線等：DrawingML ＆ VML 両対応）
+                        const prstGeomNode = visContainer.getElementsByTagNameNS('*', 'prstGeom')[0];
+                        const vShapeNode = !prstGeomNode
+                            ? (visContainer.getElementsByTagNameNS('*', 'roundrect')[0] ||
+                               visContainer.getElementsByTagNameNS('*', 'oval')[0] ||
+                               visContainer.getElementsByTagNameNS('*', 'rect')[0] ||
+                               visContainer.getElementsByTagNameNS('*', 'line')[0] ||
+                               visContainer.getElementsByTagNameNS('*', 'shape')[0])
+                            : null;
+
+                        if (prstGeomNode || vShapeNode) {
+                            const shapeEl = document.createElement('div');
+                            shapeEl.className = 'ooxml-autoshape';
+                            shapeEl.contentEditable = 'false';
+
+                            if (visContainer.localName === 'drawing') {
+                                state.shapeVaultSeq = (state.shapeVaultSeq || 0) + 1;
+                                const sKey = `origShp_${state.shapeVaultSeq}`;
+                                state.loadedDrawingXmlByRelId[sKey] = xmlSerializer.serializeToString(visContainer);
+                                shapeEl.dataset.origShapeKey = sKey;
+                            }
+
+                            let geom = 'rect';
+                            if (prstGeomNode) {
+                                const rawPrst = getAttrLocal(prstGeomNode, 'prst') || 'rect';
+                                if (rawPrst === 'roundRect' || rawPrst === 'snipRoundRect') {
+                                    geom = 'roundRect';
+                                    const gd = prstGeomNode.getElementsByTagNameNS('*', 'gd')[0];
+                                    const fmla = gd ? (getAttrLocal(gd, 'fmla') || '') : '';
+                                    const fm = fmla.match(/val\s+(\d+)/);
+                                    if (fm) shapeEl.dataset.roundAdj = String(Math.min(0.5, parseInt(fm[1], 10) / 100000));
+                                } else if (rawPrst === 'ellipse') {
+                                    geom = 'ellipse';
+                                } else if (rawPrst === 'rightBrace' || rawPrst === 'rightBracket') {
+                                    geom = 'rightBrace';
+                                    if (rawPrst === 'rightBracket') shapeEl.dataset.braceStyle = 'arc';
+                                } else if (rawPrst === 'leftBrace' || rawPrst === 'leftBracket') {
+                                    geom = 'leftBrace';
+                                } else if (rawPrst === 'line' || rawPrst.includes('Connector')) {
+                                    geom = 'line';
+                                }
+                            } else if (vShapeNode) {
+                                const vTag = vShapeNode.localName.toLowerCase();
+                                const vType = (vShapeNode.getAttribute('type') || '').toLowerCase();
+                                const vPath = vShapeNode.getAttribute('path') || '';
+                                if (vTag === 'roundrect') geom = 'roundRect';
+                                else if (vTag === 'oval') geom = 'ellipse';
+                                else if (vTag === 'line') geom = 'line';
+                                else if (vType.includes('m88') || vType.includes('brace') || /qx.*qy/i.test(vPath)) geom = 'rightBrace';
+                            }
+                            shapeEl.dataset.shapeGeom = geom;
+
+                            // 寸法取得 (wp:extent または VML style width/height)
+                            let wMm = 20, hMm = 9;
+                            const extent = visContainer.getElementsByTagNameNS('*', 'extent')[0] || visContainer.getElementsByTagNameNS('*', 'ext')[0];
+                            if (extent) {
+                                const cx = parseInt(getAttrLocal(extent, 'cx') || '0', 10);
+                                const cy = parseInt(getAttrLocal(extent, 'cy') || '0', 10);
+                                if (cx >= 0) wMm = Math.max(1.5, +((cx / EMU_PER_PT) / PT_PER_MM).toFixed(2));
+                                if (cy >= 0) hMm = Math.max(1.5, +((cy / EMU_PER_PT) / PT_PER_MM).toFixed(2));
+                            } else if (vShapeNode) {
+                                const stStr = vShapeNode.getAttribute('style') || '';
+                                const toMm = (val, u) => u === 'mm' ? val : (u === 'cm' ? val * 10 : (u === 'in' ? val * 25.4 : (u === 'px' ? (val / 96) * 25.4 : val / PT_PER_MM)));
+                                const wm = stStr.match(/(?:^|;|\s)width\s*:\s*([\d.]+)(pt|mm|cm|in|px)/i);
+                                const hm = stStr.match(/(?:^|;|\s)height\s*:\s*([\d.]+)(pt|mm|cm|in|px)/i);
+                                if (wm) wMm = Math.max(1.5, +toMm(parseFloat(wm[1]), wm[2].toLowerCase()).toFixed(2));
+                                if (hm) hMm = Math.max(1.5, +toMm(parseFloat(hm[1]), hm[2].toLowerCase()).toFixed(2));
+                            }
+                            shapeEl.dataset.widthMm = String(wMm);
+                            shapeEl.dataset.heightMm = String(hMm);
+
+                            // 線幅・線色・塗りつぶし色の抽出
+                            let strokePt = 0.75;
+                            let strokeHex = '000000';
+                            let fillHex = '';
+                            const spPr = visContainer.getElementsByTagNameNS('*', 'spPr')[0];
+                            if (spPr) {
+                                const xfrm = findFirstChildByLocal(spPr, 'xfrm');
+                                if (xfrm && getAttrLocal(xfrm, 'flipV') === '1') shapeEl.dataset.flipV = '1';
+                                const rot = xfrm ? parseInt(getAttrLocal(xfrm, 'rot') || '0', 10) : 0;
+                                if (rot) {
+                                    const deg = Math.round(rot / 60000);
+                                    if (deg % 360 !== 0) shapeEl.style.transform = `rotate(${deg}deg)`;
+                                }
+
+                                const sFill = findFirstChildByLocal(spPr, 'solidFill');
+                                const noFill = findFirstChildByLocal(spPr, 'noFill');
+                                if (!noFill && sFill) {
+                                    const srgb = findFirstChildByLocal(sFill, 'srgbClr');
+                                    const schm = findFirstChildByLocal(sFill, 'schemeClr');
+                                    const hx = (srgb && getAttrLocal(srgb, 'val')) || (schm && themeColors[getAttrLocal(schm, 'val')]);
+                                    if (hx) fillHex = hx.toUpperCase();
+                                }
+                                const lnNode = findFirstChildByLocal(spPr, 'ln');
+                                if (lnNode) {
+                                    if (findFirstChildByLocal(lnNode, 'noFill')) {
+                                        strokePt = 0;
+                                    } else {
+                                        const wEmu = parseInt(getAttrLocal(lnNode, 'w') || '9525', 10);
+                                        strokePt = Math.max(0.5, +(wEmu / EMU_PER_PT).toFixed(2));
+                                        const lSrgb = lnNode.getElementsByTagNameNS('*', 'srgbClr')[0];
+                                        const lSchm = lnNode.getElementsByTagNameNS('*', 'schemeClr')[0];
+                                        const lHx = (lSrgb && getAttrLocal(lSrgb, 'val')) || (lSchm && themeColors[getAttrLocal(lSchm, 'val')]);
+                                        if (lHx) strokeHex = lHx.toUpperCase();
+                                        const prstDash = findFirstChildByLocal(lnNode, 'prstDash');
+                                        const dv = prstDash ? (getAttrLocal(prstDash, 'val') || '') : '';
+                                        if (dv.includes('dash')) shapeEl.dataset.strokeDash = 'dashed';
+                                        else if (dv.includes('dot')) shapeEl.dataset.strokeDash = 'dotted';
+                                    }
+                                }
+                            } else if (vShapeNode) {
+                                if (vShapeNode.getAttribute('stroked') === 'f') strokePt = 0;
+                                const sc = vShapeNode.getAttribute('strokecolor');
+                                if (sc) strokeHex = rgbOrHexToOoxmlHex(sc) || '000000';
+                                const swAttr = vShapeNode.getAttribute('strokeweight');
+                                if (swAttr) strokePt = Math.max(0.5, parseFloat(swAttr) || 0.75);
+                                const filledAttr = vShapeNode.getAttribute('filled');
+                                const fc = vShapeNode.getAttribute('fillcolor');
+                                // VMLの囲み枠は filled="f" が無指定でも nofill 子要素を持つ場合があるため厳密判定
+                                const vFillChild = findFirstChildByLocal(vShapeNode, 'fill');
+                                const vFillOn = vFillChild ? getAttrLocal(vFillChild, 'on') : null;
+                                if (filledAttr !== 'f' && vFillOn !== 'f' && fc && geom !== 'rightBrace' && geom !== 'leftBrace' && geom !== 'line') {
+                                    const fHx = rgbOrHexToOoxmlHex(fc);
+                                    if (fHx && fHx !== 'FFFFFF') fillHex = fHx;
+                                }
+                            }
+                            shapeEl.dataset.strokePt = String(strokePt);
+                            shapeEl.dataset.strokeHex = strokeHex;
+                            shapeEl.dataset.fillHex = fillHex;
+
+                            // 座標配置（DrawingML wp:anchor または VML absolute margin-left / margin-top）
+                            const anchorNode = findFirstChildByLocal(visContainer, 'anchor');
+                            if (anchorNode) {
+                                const pl = resolveAnchorPlacement(anchorNode, wMm);
+                                shapeEl.classList.add('ooxml-anchor-overlay');
+                                shapeEl.dataset.anchorMode = 'overlay';
+                                shapeEl.style.left = `${pl.leftMm}mm`;
+                                shapeEl.style.top = `${pl.topMm}mm`;
+                                shapeEl.dataset.posLeftMm = String(pl.leftMm);
+                                shapeEl.dataset.posTopMm = String(pl.topMm);
+                            } else if (vShapeNode) {
+                                const stStr = vShapeNode.getAttribute('style') || '';
+                                if (/position\s*:\s*absolute/i.test(stStr)) {
+                                    const toMm = (val, u) => u === 'mm' ? val : (u === 'cm' ? val * 10 : (u === 'in' ? val * 25.4 : (u === 'px' ? (val / 96) * 25.4 : val / PT_PER_MM)));
+                                    const ml = stStr.match(/margin-left\s*:\s*(-?[\d.]+)(pt|mm|cm|in|px)/i);
+                                    const mt = stStr.match(/margin-top\s*:\s*(-?[\d.]+)(pt|mm|cm|in|px)/i);
+                                    let lMm = ml ? +toMm(parseFloat(ml[1]), ml[2].toLowerCase()).toFixed(1) : 0;
+                                    let tMm = mt ? +toMm(parseFloat(mt[1]), mt[2].toLowerCase()).toFixed(1) : 0;
+                                    if (/horizontal-relative\s*:\s*page/i.test(stStr)) lMm = +(lMm - state.marginsMm.left).toFixed(1);
+                                    if (/vertical-relative\s*:\s*page/i.test(stStr)) tMm = +(tMm - state.marginsMm.top).toFixed(1);
+                                    shapeEl.classList.add('ooxml-anchor-overlay');
+                                    shapeEl.dataset.anchorMode = 'overlay';
+                                    shapeEl.style.left = `${lMm}mm`;
+                                    shapeEl.style.top = `${tMm}mm`;
+                                    shapeEl.dataset.posLeftMm = String(lMm);
+                                    shapeEl.dataset.posTopMm = String(tMm);
+                                }
+                            }
+
+                            renderAutoShapeInnerSvg(shapeEl);
+                            appendParsedVisualNode(shapeEl);
                         }
                     };
 
@@ -26707,15 +27210,14 @@ ${appStylesText}
                 // グリッド有効時は行グリッドピッチの整数倍（または1.35倍）へ正確に拡張して縦位置の圧縮を防ぐ
                 const effectiveMaxFontPt = Math.max(fontPt, maxRunFontPt);
                 const calcGridSnappedLinePt = (baseFontPt) => {
-                    const minNeededPt = baseFontPt * 1.28;
+                    const minNeededPt = baseFontPt * 1.18;
                     if (!inTableCell && !snapToGridOff && state.docGridType !== 'default' && state.defaultLineHeightPt > 0) {
                         const gridPitch = state.defaultLineHeightPt;
-                        if (minNeededPt <= gridPitch * 1.06) return gridPitch;
-                        // Wordは1グリッドに収まらない大文字のとき 0.5行または1行単位のグリッド倍数へスナップする
+                        if (minNeededPt <= gridPitch * 1.08) return gridPitch;
                         const halfSteps = Math.ceil((minNeededPt / gridPitch) * 2) / 2;
                         return +(halfSteps * gridPitch).toFixed(2);
                     }
-                    return +(baseFontPt * (inTableCell ? 1.32 : 1.42)).toFixed(2);
+                    return +(baseFontPt * (inTableCell ? 1.22 : 1.35)).toFixed(2);
                 };
 
                 if (hasExplicitLinePt) {

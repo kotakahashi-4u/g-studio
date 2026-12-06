@@ -1,18 +1,27 @@
 {
-  "name": "Re:Docx",
+  "name": "Re:Docx — 公文書・OOXMLブラウザ完結エディタ",
   "short_name": "Re:Docx",
-  "description": "Google Workspace 移行環境のための .docx Webエディタ — Provided by 4U Inc.",
+  "description": "Google Workspace 移行環境・Chromebook・PCのブラウザだけで公文書 (.docx) を崩さず編集・直接上書き保存。外部サーバー送信ゼロ。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f8fafd",
+  "orientation": "any",
+  "background_color": "#f0f4f9",
   "theme_color": "#0b57d0",
+  "lang": "ja",
+  "categories": ["productivity", "business", "utilities"],
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b57d0'/%3E%3Cpath d='M144 112h160l80 80v208a32 32 0 0 1-32 32H144a32 32 0 0 1-32-32V144a32 32 0 0 1 32-32z' fill='%23ffffff'/%3E%3Cpath d='M304 112v80h80z' fill='%23c2e7ff'/%3E%3Crect x='168' y='240' width='176' height='26' rx='13' fill='%230b57d0'/%3E%3Crect x='168' y='296' width='176' height='26' rx='13' fill='%230b57d0'/%3E%3Crect x='168' y='352' width='112' height='26' rx='13' fill='%23137333'/%3E%3C/svg%3E",
-      "sizes": "any",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230b57d0'/%3E%3Cpath d='M54 40h60l30 30v82a12 12 0 0 1-12 12H54a12 12 0 0 1-12-12V52a12 12 0 0 1 12-12z' fill='%23ffffff'/%3E%3Cpath d='M114 40v30h30z' fill='%23c2e7ff'/%3E%3Crect x='64' y='90' width='64' height='10' rx='5' fill='%230b57d0'/%3E%3Crect x='64' y='112' width='64' height='10' rx='5' fill='%230b57d0'/%3E%3Crect x='64' y='134' width='42' height='10' rx='5' fill='%23137333'/%3E%3C/svg%3E",
+      "sizes": "192x192",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='116' fill='%230b57d0'/%3E%3Cpath d='M144 106h160l80 80v218a32 32 0 0 1-32 32H144a32 32 0 0 1-32-32V138a32 32 0 0 1 32-32z' fill='%23ffffff'/%3E%3Cpath d='M304 106v80h80z' fill='%23c2e7ff'/%3E%3Crect x='170' y='240' width='172' height='26' rx='13' fill='%230b57d0'/%3E%3Crect x='170' y='298' width='172' height='26' rx='13' fill='%230b57d0'/%3E%3Crect x='170' y='356' width='112' height='26' rx='13' fill='%23137333'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ],
   "file_handlers": [
@@ -20,7 +29,8 @@
       "action": "./index.html",
       "accept": {
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"]
-      }
+      },
+      "launch_type": "single-client"
     }
   ]
 }

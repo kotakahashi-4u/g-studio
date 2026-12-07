@@ -676,7 +676,7 @@
         .a4-page-body {
             outline: none;
             position: relative;
-            z-index: auto;
+            z-index: 5;
             height: calc((var(--sheet-height-mm) - var(--margin-top-mm) - var(--margin-bottom-mm)) * 1mm);
             overflow: visible;
             letter-spacing: calc(var(--doc-letter-spacing-pt) * 1pt);
@@ -1461,30 +1461,50 @@
             font-family: 'BIZ UDPGothic', 'Noto Sans JP', sans-serif;
         }
 
-        /* ヘッダー・フッター実寸編集領域 */
+        /* ヘッダー・フッター実寸編集領域（sectPr の w:header / w:footer 距離を反映し、page基準アンカー画像にも対応） */
         .a4-header-zone {
             position: absolute;
-            top: 8mm;
+            top: calc(var(--header-dist-mm, 8) * 1mm);
             left: calc(var(--margin-left-mm) * 1mm);
             right: calc(var(--margin-right-mm) * 1mm);
-            min-height: 8mm;
+            min-height: 7mm;
             font-size: 9pt;
             color: #475569;
             border-bottom: 1px dashed transparent;
             outline: none;
-            z-index: 4;
+            overflow: visible;
+            z-index: 3;
         }
         .a4-footer-zone {
             position: absolute;
-            bottom: 8mm;
+            bottom: calc(var(--footer-dist-mm, 8) * 1mm);
             left: calc(var(--margin-left-mm) * 1mm);
             right: calc(var(--margin-right-mm) * 1mm);
-            min-height: 8mm;
+            min-height: 7mm;
             font-size: 9.5pt;
             color: #334155;
             border-top: 1px dashed transparent;
             outline: none;
-            z-index: 4;
+            overflow: visible;
+            z-index: 3;
+        }
+        /* Word互換：本文編集中はヘッダー画像を控えめに表示し、ヘッダー選択時・印刷時は鮮明表示 */
+        .a4-header-zone img.hf-anchored-img,
+        .a4-footer-zone img.hf-anchored-img {
+            opacity: 0.62;
+            pointer-events: none;
+            user-select: none;
+        }
+        .a4-header-zone:focus-within img.hf-anchored-img,
+        .pdf-exporting .a4-header-zone img.hf-anchored-img,
+        .pdf-exporting .a4-footer-zone img.hf-anchored-img {
+            opacity: 0.85;
+        }
+        @media print {
+            .a4-header-zone img.hf-anchored-img,
+            .a4-footer-zone img.hf-anchored-img {
+                opacity: 0.85 !important;
+            }
         }
         .a4-header-zone:focus-within,
         .a4-footer-zone:focus-within {
@@ -25972,20 +25992,52 @@ ${appStylesText}
                         const rId = blip ? getAttrLocal(blip, 'embed') : (vIm ? (getAttrLocal(vIm, 'id') || vIm.getAttribute('o:relid')) : null);
                         const dataUrl = rId ? (hfMediaByRelId[rId] || state.loadedMediaByRelId[rId]) : null;
                         if (!dataUrl) return '';
+
                         let wMm = 36;
+                        let hMm = 0;
                         const ext = visNode.getElementsByTagNameNS('*', 'extent')[0];
                         if (ext) {
                             const cx = parseInt(getAttrLocal(ext, 'cx') || '0', 10);
-                            if (cx > 0) wMm = Math.max(8, Math.min(160, +((cx / EMU_PER_PT) / PT_PER_MM).toFixed(1)));
+                            const cy = parseInt(getAttrLocal(ext, 'cy') || '0', 10);
+                            if (cx > 0) wMm = Math.max(6, Math.min(210, +((cx / EMU_PER_PT) / PT_PER_MM).toFixed(2)));
+                            if (cy > 0) hMm = Math.max(4, Math.min(297, +((cy / EMU_PER_PT) / PT_PER_MM).toFixed(2)));
                         }
+
                         const anchor = findFirstChildByLocal(visNode, 'anchor');
                         if (anchor) {
                             const posH = findFirstChildByLocal(anchor, 'positionH');
-                            const aln = posH ? (findFirstChildByLocal(posH, 'align')?.textContent?.trim() || '') : '';
-                            const floatDir = aln === 'right' ? 'right' : 'left';
-                            return `<img src="${dataUrl}" style="width:${wMm}mm; height:auto; float:${floatDir}; margin:0 4pt 2pt 0;" alt="">`;
+                            const posV = findFirstChildByLocal(anchor, 'positionV');
+                            const relH = posH ? (getAttrLocal(posH, 'relativeFrom') || 'column') : 'column';
+                            const relV = posV ? (getAttrLocal(posV, 'relativeFrom') || 'paragraph') : 'paragraph';
+                            const alignH = posH ? (findFirstChildByLocal(posH, 'align')?.textContent?.trim() || '') : '';
+                            const offHEmu = posH ? parseInt(findFirstChildByLocal(posH, 'posOffset')?.textContent || '0', 10) : 0;
+                            const offVEmu = posV ? parseInt(findFirstChildByLocal(posV, 'posOffset')?.textContent || '0', 10) : 0;
+
+                            let leftMm = +((offHEmu / EMU_PER_PT) / PT_PER_MM).toFixed(2);
+                            let topMm = +((offVEmu / EMU_PER_PT) / PT_PER_MM).toFixed(2);
+                            const printableW = state.sheetWidthMm - state.marginsMm.left - state.marginsMm.right;
+                            const hdrTopDistMm = state.headerDistMm || 8;
+
+                            // .a4-header-zone は left: margin-left, top: header-dist-mm に居るため、page基準(0,0)ならその分を負方向へ相殺する！
+                            if (relH === 'page' || relH === 'leftMargin') {
+                                leftMm = +(leftMm - state.marginsMm.left).toFixed(2);
+                            } else if (relH === 'rightMargin') {
+                                leftMm = +(printableW + leftMm).toFixed(2);
+                            }
+                            if (alignH === 'center') {
+                                leftMm = +((printableW - wMm) / 2).toFixed(2);
+                            } else if (alignH === 'right') {
+                                leftMm = +(printableW - wMm).toFixed(2);
+                            }
+
+                            if (relV === 'page' || relV === 'topMargin') {
+                                topMm = +(topMm - hdrTopDistMm).toFixed(2);
+                            }
+
+                            const hStyle = hMm > 0 ? `height:${hMm}mm;` : 'height:auto;';
+                            return `<img src="${dataUrl}" class="hf-anchored-img" style="position:absolute; left:${leftMm}mm; top:${topMm}mm; width:${wMm}mm; ${hStyle} max-width:none;" alt="">`;
                         }
-                        return `<img src="${dataUrl}" style="width:${wMm}mm; height:auto; vertical-align:middle;" alt="">`;
+                        return `<img src="${dataUrl}" class="hf-anchored-img" style="width:${wMm}mm; height:auto; vertical-align:middle;" alt="">`;
                     };
 
                     const walkHfInline = (container) => {
@@ -26047,7 +26099,7 @@ ${appStylesText}
                     };
                     walkHfInline(pN);
                     const hasContent = lineHtml.replace(/<[^>]*>/g, '').trim() || lineHtml.includes('<img ');
-                    return hasContent ? `<p style="text-align:${align}; overflow:hidden;">${lineHtml}</p>` : '';
+                    return hasContent ? `<p style="text-align:${align}; overflow:visible; position:relative; min-height:1px;">${lineHtml}</p>` : '';
                 }).filter(Boolean);
                 return htmlLines.join('');
             };
@@ -26071,6 +26123,8 @@ ${appStylesText}
                 }
 
                 let secMargins = { ...state.marginsMm };
+                let headerDistMm = 8;
+                let footerDistMm = 8;
                 const spPgMar = findFirstChildByLocal(sp, 'pgMar');
                 if (spPgMar) {
                     secMargins = {
@@ -26079,6 +26133,14 @@ ${appStylesText}
                         left: Math.max(5, Math.min(75, +(parseInt(getAttrLocal(spPgMar, 'left') || '1701', 10) / TWIPS_PER_MM).toFixed(1))),
                         right: Math.max(5, Math.min(75, +(parseInt(getAttrLocal(spPgMar, 'right') || '1701', 10) / TWIPS_PER_MM).toFixed(1)))
                     };
+                    if (getAttrLocal(spPgMar, 'header') !== null) {
+                        headerDistMm = Math.max(2, +(parseInt(getAttrLocal(spPgMar, 'header'), 10) / TWIPS_PER_MM).toFixed(2));
+                    }
+                    if (getAttrLocal(spPgMar, 'footer') !== null) {
+                        footerDistMm = Math.max(2, +(parseInt(getAttrLocal(spPgMar, 'footer'), 10) / TWIPS_PER_MM).toFixed(2));
+                    }
+                    document.documentElement.style.setProperty('--header-dist-mm', String(headerDistMm));
+                    document.documentElement.style.setProperty('--footer-dist-mm', String(footerDistMm));
                 }
 
                 const spColsNode = findFirstChildByLocal(sp, 'cols');
@@ -26170,6 +26232,12 @@ ${appStylesText}
                         +(parseInt(getAttrLocal(pgMar, 'right') || '1701', 10) / TWIPS_PER_MM).toFixed(1),
                         false
                     );
+                    const hdMm = getAttrLocal(pgMar, 'header') !== null ? Math.max(2, +(parseInt(getAttrLocal(pgMar, 'header'), 10) / TWIPS_PER_MM).toFixed(2)) : 8;
+                    const ftMm = getAttrLocal(pgMar, 'footer') !== null ? Math.max(2, +(parseInt(getAttrLocal(pgMar, 'footer'), 10) / TWIPS_PER_MM).toFixed(2)) : 8;
+                    state.headerDistMm = hdMm;
+                    state.footerDistMm = ftMm;
+                    document.documentElement.style.setProperty('--header-dist-mm', String(hdMm));
+                    document.documentElement.style.setProperty('--footer-dist-mm', String(ftMm));
                 }
                 const docGrid = findFirstChildByLocal(sectPr, 'docGrid');
                 if (docGrid) {

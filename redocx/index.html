@@ -3617,7 +3617,7 @@
                                         <option value="continue">前の続き</option>
                                         <option value="restart">指定番号から</option>
                                     </select>
-                                    <input id="hfPageNumStartInput" type="number" min="1" max="999" value="1" oninput="onHfManagerOptionChange()" class="w-12 border border-[#c4c7c5] rounded-md px-1.5 py-0.5 font-mono text-center text-[11px] bg-white">
+                                    <input id="hfPageNumStartInput" type="number" min="0" max="999" value="1" oninput="onHfManagerOptionChange()" class="w-12 border border-[#c4c7c5] rounded-md px-1.5 py-0.5 font-mono text-center text-[11px] bg-white">
                                 </div>
                             </div>
                         </div>
@@ -6121,6 +6121,12 @@
             sheet.style.setProperty('--margin-bottom-mm', secLay.marginsMm.bottom);
             sheet.style.setProperty('--margin-left-mm', secLay.marginsMm.left);
             sheet.style.setProperty('--margin-right-mm', secLay.marginsMm.right);
+            const secObj = state.sections[Math.max(0, Math.min(state.sections.length - 1, sectionIdx))];
+            if (secObj?.docGrid) {
+                sheet.style.setProperty('--doc-line-pitch-pt', secObj.docGrid.linePitchPt);
+                sheet.style.setProperty('--doc-char-pitch-pt', secObj.docGrid.charPitchPt);
+                sheet.style.setProperty('--doc-letter-spacing-pt', secObj.docGrid.letterSpacingPt);
+            }
             sheet.dataset.paperSize = secLay.paperSize || 'A4';
             sheet.dataset.orientation = secLay.orientation;
 
@@ -6223,7 +6229,7 @@
                 const isSecFirst = (s.dataset.sectionFirstPage === '1');
                 const eff = getEffectiveSectionTemplates(sIdx);
 
-                if (isSecFirst && eff.pageNumStart !== null && eff.pageNumStart !== undefined && eff.pageNumStart > 0) {
+                if (isSecFirst && eff.pageNumStart !== null && eff.pageNumStart !== undefined && eff.pageNumStart >= 0) {
                     logicalPageCounter = parseInt(eff.pageNumStart, 10);
                 } else {
                     logicalPageCounter += 1;
@@ -18519,7 +18525,7 @@ ${appStylesText}
             } else {
                 state.letterSpacingPt = 0;
                 state.charPitchPt = state.defaultFontSizePt;
-                state.defaultLineHeightPt = +(state.defaultFontSizePt * 1.65).toFixed(2);
+                state.defaultLineHeightPt = +(state.defaultFontSizePt * 1.295).toFixed(2);
             }
 
             const root = document.documentElement;
@@ -20563,7 +20569,7 @@ ${appStylesText}
 
             const pgModeSel = document.getElementById('hfPageNumModeSelect');
             const pgStartInp = document.getElementById('hfPageNumStartInput');
-            const hasRestart = (sec.pageNumStart !== null && sec.pageNumStart !== undefined && sec.pageNumStart > 0);
+            const hasRestart = (sec.pageNumStart !== null && sec.pageNumStart !== undefined && sec.pageNumStart >= 0);
             if (pgModeSel) pgModeSel.value = hasRestart ? 'restart' : 'continue';
             if (pgStartInp) {
                 pgStartInp.disabled = !hasRestart;
@@ -20636,7 +20642,8 @@ ${appStylesText}
             if (titlePgChk) sec.titlePg = Boolean(titlePgChk.checked);
 
             const pgMode = document.getElementById('hfPageNumModeSelect')?.value || 'continue';
-            const pgStart = Math.max(1, parseInt(document.getElementById('hfPageNumStartInput')?.value || '1', 10) || 1);
+            const rawPgStart = parseInt(document.getElementById('hfPageNumStartInput')?.value ?? '1', 10);
+            const pgStart = Number.isNaN(rawPgStart) ? 1 : Math.max(0, rawPgStart);
             sec.pageNumStart = (pgMode === 'restart') ? pgStart : null;
 
             state.headerModifiedByUser = true;
@@ -23117,23 +23124,7 @@ ${appStylesText}
                         const wMm = oldBlk.widthMm || 85;
                         tbxDiv.style.width = wMm + 'mm';
                         tbxDiv.dataset.widthMm = String(wMm);
-                        // Wordテキストボックス固有の内部余白 (wps:bodyPr lIns/tIns/rIns/bIns または v:textbox inset) を実寸ptで適用
-                            const bodyPrNode = visContainer.getElementsByTagNameNS('*', 'bodyPr')[0];
-                            const vTbxNode = visContainer.getElementsByTagNameNS('*', 'textbox')[0];
-                            if (bodyPrNode) {
-                                const lIns = +(parseInt(getAttrLocal(bodyPrNode, 'lIns') ?? '91440', 10) / EMU_PER_PT).toFixed(2);
-                                const tIns = +(parseInt(getAttrLocal(bodyPrNode, 'tIns') ?? '45720', 10) / EMU_PER_PT).toFixed(2);
-                                const rIns = +(parseInt(getAttrLocal(bodyPrNode, 'rIns') ?? '91440', 10) / EMU_PER_PT).toFixed(2);
-                                const bIns = +(parseInt(getAttrLocal(bodyPrNode, 'bIns') ?? '45720', 10) / EMU_PER_PT).toFixed(2);
-                                tbxDiv.style.padding = `${tIns}pt ${Math.max(1, rIns - 1)}pt ${bIns}pt ${Math.max(1, lIns - 1)}pt`;
-                            } else if (vTbxNode && vTbxNode.getAttribute('inset')) {
-                                const parts = vTbxNode.getAttribute('inset').split(',').map(s => parseFloat(s) || 0);
-                                if (parts.length === 4) {
-                                    tbxDiv.style.padding = `${parts[1]}pt ${Math.max(1, parts[2] - 1)}pt ${parts[3]}pt ${Math.max(1, parts[0] - 1)}pt`;
-                                }
-                            }
-
-                            ensureTextboxDragHandle(tbxDiv);
+                        ensureTextboxDragHandle(tbxDiv);
                         (oldBlk.paras || [oldBlk.text || '']).forEach(line => {
                             const tp = document.createElement('p');
                             tp.style.fontSize = '10pt';
@@ -24881,7 +24872,7 @@ ${appStylesText}
                     ? `<w:docGrid w:type="linesAndChars" w:linePitch="${linePitchTw}" w:charSpace="${charSpaceVal}"/>`
                     : (state.docGridType === 'lines'
                         ? `<w:docGrid w:type="lines" w:linePitch="${linePitchTw}"/>`
-                        : `<w:docGrid w:linePitch="${linePitchTw}"/>`);
+                        : '');
 
                 const curDocDims = getPaperDimensionsMm(state.paperSize || 'A4', state.orientation);
                 const docPgWTW = Math.round(curDocDims.widthMm * TWIPS_PER_MM);
@@ -25153,7 +25144,7 @@ ${appStylesText}
                         ? `<w:textDirection w:val="tbRl"/>`
                         : '';
                     const tPg = sec.titlePg ? `<w:titlePg/>` : '';
-                    const pgNum = (sec.pageNumStart !== null && sec.pageNumStart !== undefined && sec.pageNumStart > 0)
+                    const pgNum = (sec.pageNumStart !== null && sec.pageNumStart !== undefined && sec.pageNumStart >= 0)
                         ? `<w:pgNumType w:start="${parseInt(sec.pageNumStart, 10)}"/>`
                         : '';
                     const vAln = sec.vAlign === 'center' ? `<w:vAlign w:val="center"/>` : '';
@@ -25172,7 +25163,9 @@ ${appStylesText}
                     finalSectPrXml = `<w:sectPr>${finalInner}</w:sectPr>`;
                 } else {
                     const s0 = state.sections[0];
-                    const pgNum0 = (s0?.pageNumStart > 0) ? `<w:pgNumType w:start="${parseInt(s0.pageNumStart, 10)}"/>` : '';
+                    const pgNum0 = (s0?.pageNumStart !== null && s0?.pageNumStart !== undefined && s0.pageNumStart >= 0)
+                        ? `<w:pgNumType w:start="${parseInt(s0.pageNumStart, 10)}"/>`
+                        : '';
                     const vAlign0 = (s0?.vAlign === 'center') ? `<w:vAlign w:val="center"/>` : '';
                     // ISO/IEC 29500 CT_SectPr 厳密シーケンス順序
                     finalSectPrXml = `<w:sectPr>${sectRefsXml}${pgSzXml}<w:pgMar w:top="${topTw}" w:right="${rightTw}" w:bottom="${bottomTw}" w:left="${leftTw}" w:header="${hdrDistTw}" w:footer="${ftrDistTw}" w:gutter="0"/>${pgNum0}${colsXml}${vAlign0}${titlePgXml}${textDirXml}${docGridXml}</w:sectPr>`;
@@ -25353,6 +25346,14 @@ ${appStylesText}
                 if (parent.children[i].localName === localName) return parent.children[i];
             }
             return null;
+        }
+
+        // ISO/IEC 29500 ST_OnOff 汎用真偽判定（タグ不在はfalse、w:val 省略時はtrue、"0"/"false"/"off" はfalse）
+        function isOoxmlOn(node) {
+            if (!node) return false;
+            const v = getAttrLocal(node, 'val');
+            if (v === null || v === '') return true;
+            return !['0', 'false', 'off'].includes(String(v).trim().toLowerCase());
         }
 
         function registerDynamicFontOptionIfNeeded(rawName, cssStack) {
@@ -26092,7 +26093,31 @@ ${appStylesText}
                 }
 
                 const pDoc = parseSafeXmlDocument(await zip.file(zipPath).async('string'), zipPath);
-                const pNodes = Array.from(pDoc.documentElement.children).filter(n => n.localName === 'p');
+                // <w:sdt><w:sdtContent> や <w:tbl>、<mc:Choice> 内テキストボックスに包まれたページ番号段落も重複なく収集
+                const pNodes = [];
+                const collectHfParas = (container) => {
+                    Array.from(container.children || []).forEach(ch => {
+                        if (ch.localName === 'AlternateContent') {
+                            const branch = findFirstChildByLocal(ch, 'Choice') || findFirstChildByLocal(ch, 'Fallback');
+                            if (branch) collectHfParas(branch);
+                            return;
+                        }
+                        if (ch.localName === 'p') {
+                            pNodes.push(ch);
+                            // 段落自体に文字が無く内部にページ番号用テキストボックスを持つケースも回収
+                            Array.from(ch.children).forEach(rc => {
+                                if (rc.localName === 'r') collectHfParas(rc);
+                                else if (rc.localName === 'AlternateContent') {
+                                    const br = findFirstChildByLocal(rc, 'Choice') || findFirstChildByLocal(rc, 'Fallback');
+                                    if (br) collectHfParas(br);
+                                }
+                            });
+                            return;
+                        }
+                        collectHfParas(ch);
+                    });
+                };
+                collectHfParas(pDoc.documentElement);
                 if (pNodes.length === 0) return '';
                 const htmlLines = pNodes.map(pN => {
                     const pPr = findFirstChildByLocal(pN, 'pPr');
@@ -26304,10 +26329,26 @@ ${appStylesText}
                     }
                 }
 
+                const spDocGrid = findFirstChildByLocal(sp, 'docGrid');
+                const spGridType = spDocGrid ? (getAttrLocal(spDocGrid, 'type') || 'default') : 'default';
+                const spPitchAttr = spDocGrid ? getAttrLocal(spDocGrid, 'linePitch') : null;
+                const spPitchTw = spPitchAttr !== null ? parseInt(spPitchAttr, 10) : 0;
+                const spCharSpace = spDocGrid ? parseInt(getAttrLocal(spDocGrid, 'charSpace') || '0', 10) : 0;
+                const spHasGrid = (spGridType === 'linesAndChars' || spGridType === 'lines' || spGridType === 'snapToChars') && spPitchTw > 0;
+                const spLinePitchPt = spHasGrid ? +(spPitchTw / TWIPS_PER_PT).toFixed(2) : +(state.defaultFontSizePt * 1.295).toFixed(2);
+                const spLetterSpPt = (spGridType === 'linesAndChars') ? +(spCharSpace / 4096).toFixed(2) : 0;
+                const spCharPitchPt = +(state.defaultFontSizePt + spLetterSpPt).toFixed(2);
+
                 return createDefaultSectionObj({
                     paperSize: secPaperSize,
                     orientation: secOrient,
                     marginsMm: secMargins,
+                    docGrid: {
+                        type: spHasGrid ? (spGridType === 'linesAndChars' ? 'linesAndChars' : 'lines') : 'default',
+                        linePitchPt: spLinePitchPt,
+                        charPitchPt: spCharPitchPt,
+                        letterSpacingPt: spLetterSpPt
+                    },
                     columnCount: secColCount,
                     verticalWriting: secVert,
                     titlePg: hasTitlePg,
@@ -26360,43 +26401,48 @@ ${appStylesText}
                     document.documentElement.style.setProperty('--footer-dist-mm', String(ftMm));
                 }
                 const docGrid = findFirstChildByLocal(sectPr, 'docGrid');
+                const printableW = (state.sheetWidthMm - state.marginsMm.left - state.marginsMm.right) * PT_PER_MM;
+                const printableH = (state.sheetHeightMm - state.marginsMm.top - state.marginsMm.bottom) * TWIPS_PER_MM;
                 if (docGrid) {
                     const gridType = getAttrLocal(docGrid, 'type') || 'default';
-                    const linePitchTw = parseInt(getAttrLocal(docGrid, 'linePitch') || '360', 10);
+                    const rawPitchAttr = getAttrLocal(docGrid, 'linePitch');
+                    const linePitchTw = rawPitchAttr !== null ? parseInt(rawPitchAttr, 10) : 0;
                     const charSpaceDxt = parseInt(getAttrLocal(docGrid, 'charSpace') || '0', 10);
-                    const exactLinePitchPt = +(linePitchTw / TWIPS_PER_PT).toFixed(2);
-                    const printableW = (state.sheetWidthMm - state.marginsMm.left - state.marginsMm.right) * PT_PER_MM;
-                    const printableH = (state.sheetHeightMm - state.marginsMm.top - state.marginsMm.bottom) * TWIPS_PER_MM;
-                    const estLines = Math.max(12, Math.min(65, Math.floor((printableH + 20) / Math.max(180, linePitchTw))));
+                    const exactLinePitchPt = linePitchTw > 0 ? +(linePitchTw / TWIPS_PER_PT).toFixed(2) : +(state.defaultFontSizePt * 1.295).toFixed(2);
+                    const estLines = linePitchTw > 0
+                        ? Math.max(12, Math.min(65, Math.floor((printableH + 20) / Math.max(180, linePitchTw))))
+                        : Math.max(12, Math.min(65, Math.round((printableH / TWIPS_PER_PT) / exactLinePitchPt)));
 
-                    if (gridType === 'linesAndChars') {
+                    if (gridType === 'linesAndChars' && linePitchTw > 0) {
                         state.docGridType = 'linesAndChars';
                         const exactCharPitchPt = state.defaultFontSizePt + (charSpaceDxt / 4096);
                         const estChars = Math.max(15, Math.min(80, Math.round(printableW / Math.max(6, exactCharPitchPt))));
                         applyDocGrid(estChars, estLines, false, false);
-                        // 丸め誤差で1行ピッチが膨張しないよう Word XML の実寸 linePitch(twips) で厳密上書きする！
                         state.defaultLineHeightPt = exactLinePitchPt;
                         state.charPitchPt = +exactCharPitchPt.toFixed(2);
                         state.letterSpacingPt = +(charSpaceDxt / 4096).toFixed(2);
                         document.documentElement.style.setProperty('--doc-line-pitch-pt', state.defaultLineHeightPt);
                         document.documentElement.style.setProperty('--doc-char-pitch-pt', state.charPitchPt);
                         document.documentElement.style.setProperty('--doc-letter-spacing-pt', state.letterSpacingPt);
-                    } else if (gridType === 'lines' || gridType === 'snapToChars') {
+                    } else if ((gridType === 'lines' || gridType === 'snapToChars') && linePitchTw > 0) {
                         state.docGridType = 'lines';
                         applyDocGrid(Math.round(printableW / state.defaultFontSizePt), estLines, false, false);
                         state.defaultLineHeightPt = exactLinePitchPt;
                         document.documentElement.style.setProperty('--doc-line-pitch-pt', state.defaultLineHeightPt);
                     } else {
                         state.docGridType = 'default';
-                        applyDocGrid(40, estLines, false, false);
-                        if (linePitchTw > 0) {
-                            state.defaultLineHeightPt = exactLinePitchPt;
-                            document.documentElement.style.setProperty('--doc-line-pitch-pt', state.defaultLineHeightPt);
-                        }
+                        applyDocGrid(Math.round(printableW / state.defaultFontSizePt), estLines, false, false);
+                        state.defaultLineHeightPt = +(state.defaultFontSizePt * 1.295).toFixed(2);
+                        document.documentElement.style.setProperty('--doc-line-pitch-pt', state.defaultLineHeightPt);
                     }
                 } else {
-                    state.docGridType = 'lines';
-                    applyDocGrid(40, 36, false, false);
+                    // <w:docGrid> 不在文書（Googleドキュメント出力・システム生成文書等）はグリッド拘束なし (default) で単一行送り 1.295×fontPt を適用
+                    const naturalLinePt = +(state.defaultFontSizePt * 1.295).toFixed(2);
+                    const estLines = Math.max(12, Math.min(65, Math.round((printableH / TWIPS_PER_PT) / naturalLinePt)));
+                    state.docGridType = 'default';
+                    applyDocGrid(Math.round(printableW / state.defaultFontSizePt), estLines, false, false);
+                    state.defaultLineHeightPt = naturalLinePt;
+                    document.documentElement.style.setProperty('--doc-line-pitch-pt', state.defaultLineHeightPt);
                 }
             }
 
@@ -26466,11 +26512,11 @@ ${appStylesText}
                 const pEl = document.createElement('p');
                 let fontPt = state.defaultFontSizePt;
                 let maxRunFontPt = 0;
-                let hasExplicitLinePt = false;
-                let explicitLineRule = 'auto';
-                let explicitLineVal = 0;
+                let hasExplicitLinePt = (!inTableCell && stylesMeta.defaultLineTwips > 0);
+                let explicitLineRule = stylesMeta.defaultLineRule || 'auto';
+                let explicitLineVal = (!inTableCell && stylesMeta.defaultLineTwips > 0) ? stylesMeta.defaultLineTwips : 0;
                 let snapToGridOff = false;
-                let linePt = inTableCell ? +(fontPt * 1.22).toFixed(2) : state.defaultLineHeightPt;
+                let linePt = inTableCell ? +(fontPt * 1.295).toFixed(2) : state.defaultLineHeightPt;
                 let spaceBeforePt = 0;
                 let spaceAfterPt = inTableCell ? 0 : +(stylesMeta.defaultAfterTwips / TWIPS_PER_PT).toFixed(2);
                 let leftChars = 0;
@@ -26835,13 +26881,18 @@ ${appStylesText}
                         const rf = findFirstChildByLocal(rPr, 'rFonts');
                         if (rf) rFontCss = mapWordFontToCss(getAttrLocal(rf, 'eastAsia') || getAttrLocal(rf, 'ascii'));
                         const bNode = findFirstChildByLocal(rPr, 'b');
-                        if (bNode) isBold = getAttrLocal(bNode, 'val') !== '0';
-                        if (findFirstChildByLocal(rPr, 'i')) isItalic = true;
+                        if (bNode) isBold = isOoxmlOn(bNode);
+                        const iNode = findFirstChildByLocal(rPr, 'i');
+                        if (iNode) isItalic = isOoxmlOn(iNode);
                         const uNode = findFirstChildByLocal(rPr, 'u');
                         if (uNode) uVal = getAttrLocal(uNode, 'val') || 'single';
-                        if (findFirstChildByLocal(rPr, 'strike')) isStrike = true;
-                        if (findFirstChildByLocal(rPr, 'bdr')) hasCharBdr = true;
-                        if (findFirstChildByLocal(rPr, 'em')) hasEmDot = true;
+                        const stNode = findFirstChildByLocal(rPr, 'strike');
+                        const dstNode = findFirstChildByLocal(rPr, 'dstrike');
+                        if (stNode || dstNode) isStrike = isOoxmlOn(stNode) || isOoxmlOn(dstNode);
+                        const bdrNode = findFirstChildByLocal(rPr, 'bdr');
+                        if (bdrNode && !['none', 'nil'].includes((getAttrLocal(bdrNode, 'val') || '').toLowerCase())) hasCharBdr = true;
+                        const emNode = findFirstChildByLocal(rPr, 'em');
+                        if (emNode && !['none', '0', 'false'].includes((getAttrLocal(emNode, 'val') || '').toLowerCase())) hasEmDot = true;
                         const eaLayout = findFirstChildByLocal(rPr, 'eastAsianLayout');
                         if (eaLayout) {
                             const vertVal = getAttrLocal(eaLayout, 'vert');
@@ -27759,14 +27810,14 @@ ${appStylesText}
                 // 10.5pt(13.5pt)や12pt(15.5pt)は 18pt(360twips) の1グリッド内に収まり、14pt(18.1pt+)から1.5〜2グリッドへ拡張される。
                 const effectiveMaxFontPt = Math.max(fontPt, maxRunFontPt);
                 const calcGridSnappedLinePt = (baseFontPt) => {
-                    const fontBoxHeightPt = baseFontPt * 1.29;
+                    const fontBoxHeightPt = baseFontPt * 1.294;
                     if (!inTableCell && !snapToGridOff && state.docGridType !== 'default' && state.defaultLineHeightPt > 0) {
                         const gridPitch = state.defaultLineHeightPt;
                         if (fontBoxHeightPt <= gridPitch + 0.15) return gridPitch;
                         const halfSteps = Math.ceil((fontBoxHeightPt / gridPitch) * 2) / 2;
                         return +(halfSteps * gridPitch).toFixed(2);
                     }
-                    return +(baseFontPt * (inTableCell ? 1.18 : 1.32)).toFixed(2);
+                    return +(baseFontPt * 1.295).toFixed(2);
                 };
 
                 if (hasExplicitLinePt) {
@@ -27955,16 +28006,14 @@ ${appStylesText}
                     const tblW = findFirstChildByLocal(tblPr, 'tblW');
                     if (tblW) {
                         const wType = getAttrLocal(tblW, 'type') || 'auto';
-                        const wVal = parseInt(getAttrLocal(tblW, 'w') || '0', 10);
+                        const wVal = Math.round(parseFloat(getAttrLocal(tblW, 'w') || '0'));
                         tableEl.dataset.tblWType = wType;
                         tableEl.dataset.tblWVal = String(wVal);
                         if (wType === 'dxa' && wVal > 0) {
-                            const pct = Math.min(100, +((wVal / printableTw) * 100).toFixed(2));
-                            tableEl.style.width = `${pct}%`;
+                            // 左インデントと合わせて右余白へ少しせり出す表もWord実寸 (pt) のまま縮めず再現
+                            tableEl.style.width = `${+(wVal / TWIPS_PER_PT).toFixed(2)}pt`;
                         } else if (wType === 'pct' && wVal > 0) {
-                            tableEl.style.width = `${Math.min(100, +(wVal / 50).toFixed(2))}%`;
-                        } else if (wType === 'auto') {
-                            // tblGrid 合計幅から後段で補完
+                            tableEl.style.width = `${Math.min(105, +(wVal / 50).toFixed(2))}%`;
                         }
                     }
 
@@ -27972,7 +28021,7 @@ ${appStylesText}
                     const tblJc = findFirstChildByLocal(tblPr, 'jc');
                     const jcVal = tblJc ? getAttrLocal(tblJc, 'val') : null;
                     const tblInd = findFirstChildByLocal(tblPr, 'tblInd');
-                    const indTw = tblInd ? parseInt(getAttrLocal(tblInd, 'w') || '0', 10) : 0;
+                    const indTw = tblInd ? Math.round(parseFloat(getAttrLocal(tblInd, 'w') || '0')) : 0;
 
                     if (jcVal === 'center') {
                         tableEl.style.marginLeft = 'auto';

@@ -24097,6 +24097,25 @@ ${appStylesText}
                 }
                 if (node.nodeType !== 1) return;
                 if (node.tagName === 'BR') {
+                    // 重要：contenteditable が空段落や行末の高さ維持用に自動付与する末尾ダミー <br>（後続に可視コンテンツが無い <br>）は、
+                    // Word に出力すると余計な Shift+Enter (↓) になって空行が2倍に膨張するため出力しない！
+                    let hasFollowingFlowContent = false;
+                    let sib = node.nextSibling;
+                    while (sib) {
+                        if (sib.nodeType === 3 && (sib.nodeValue || '').replace(/\u200B/g, '').length > 0) {
+                            hasFollowingFlowContent = true;
+                            break;
+                        }
+                        if (sib.nodeType === 1 && !sib.classList?.contains('ooxml-anchor-overlay')) {
+                            hasFollowingFlowContent = true;
+                            break;
+                        }
+                        sib = sib.nextSibling;
+                    }
+                    if (!hasFollowingFlowContent && node.parentElement === containerNode) {
+                        return;
+                    }
+
                     const rAuthor = escapeXml(st.trackAuthor || 'DocxBridge');
                     if (st.trackIns) runsXml += `<w:ins w:id="${nextRevId()}" w:author="${rAuthor}"><w:r><w:br/></w:r></w:ins>`;
                     else runsXml += `<w:r><w:br/></w:r>`;

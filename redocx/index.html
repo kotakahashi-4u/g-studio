@@ -1079,13 +1079,24 @@
             text-align-last: justify !important;
         }
         .ooxml-fit-text {
-            display: inline-block;
-            text-align: justify;
-            text-align-last: justify;
+            display: inline-flex;
+            justify-content: space-between;
+            align-items: baseline;
             vertical-align: baseline;
+            white-space: nowrap !important;
+            text-indent: 0 !important;
             line-height: 1;
-            letter-spacing: 0;
+            letter-spacing: 0 !important;
             border-bottom: 1px dotted rgba(59, 130, 246, 0.45);
+        }
+        .ooxml-fit-text[data-single-char="1"] {
+            justify-content: center;
+        }
+        .ooxml-fit-text > .fit-glyph {
+            display: inline-block;
+            text-indent: 0 !important;
+            letter-spacing: 0 !important;
+            flex: 0 0 auto;
         }
 
         /* Word定番：水平罫線・切り取り線・囲み文字・段落囲み枠・下線種別 */
@@ -19159,25 +19170,66 @@ ${appStylesText}
             updateOOXMLInspector();
         }
 
+        // 均等割付 (.ooxml-fit-text) 内部を1書記素ずつの flex アイテムに分解し、どんなフォント・ブラウザでも折り返しゼロで両端ピタリ均等割付する
+        function populateFitTextSpanGlyphs(fitSpan, rawText, widthPt, fontPtHint = 10.5) {
+            if (!fitSpan) return;
+            const cleanChars = Array.from(String(rawText || '').replace(/[\r\n\u200B]+/g, '').trim());
+            fitSpan.innerHTML = '';
+            fitSpan.style.width = `${widthPt}pt`;
+            fitSpan.dataset.fitWidthPt = String(widthPt);
+
+            if (cleanChars.length <= 1) {
+                fitSpan.dataset.singleChar = '1';
+                const g = document.createElement('span');
+                g.className = 'fit-glyph';
+                g.textContent = cleanChars[0] || '';
+                fitSpan.appendChild(g);
+                return;
+            }
+            delete fitSpan.dataset.singleChar;
+
+            // 文字数×フォントサイズより指定幅の方が狭い場合（長体圧縮均等割付）は横倍率を自動計算して溢れを防ぐ
+            const estNaturalPt = cleanChars.reduce((sum, ch) => sum + (/[\u0020-\u007E]/.test(ch) ? fontPtHint * 0.55 : fontPtHint), 0);
+            const compressRatio = estNaturalPt > widthPt * 1.02 ? Math.max(0.5, +(widthPt / estNaturalPt).toFixed(3)) : 1;
+
+            cleanChars.forEach(ch => {
+                const g = document.createElement('span');
+                g.className = 'fit-glyph';
+                if (compressRatio < 1) {
+                    g.style.transform = `scaleX(${compressRatio})`;
+                    g.style.transformOrigin = 'center baseline';
+                }
+                g.textContent = ch === ' ' ? '\u00A0' : ch;
+                fitSpan.appendChild(g);
+            });
+        }
+
         function applyFitTextChars(charCount) {
             recordParagraphsFormatBeforeChange(getTargetIndentParagraphs(), `${charCount}字幅へ均等割付`);
             const sel = window.getSelection();
             const editor = document.getElementById('editorContent');
-            const widthPt = +(charCount * state.charPitchPt).toFixed(2);
+            const baseUnitPt = state.docGridType === 'linesAndChars' ? state.charPitchPt : (state.defaultFontSizePt || 10.5);
+            const widthPt = +(charCount * baseUnitPt).toFixed(2);
             if (sel && sel.rangeCount > 0 && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
                 const range = sel.getRangeAt(0);
+                const rawStr = range.toString().replace(/\s+/g, '');
+                if (!rawStr) return;
                 const span = document.createElement('span');
                 span.className = 'ooxml-fit-text';
                 span.dataset.fitChars = String(charCount);
-                span.style.width = `${widthPt}pt`;
-                span.textContent = range.toString().replace(/\s+/g, '');
+                populateFitTextSpanGlyphs(span, rawStr, widthPt, baseUnitPt);
                 range.deleteContents();
                 range.insertNode(span);
                 showToast(`${charCount}字幅 (${Math.round(widthPt * TWIPS_PER_PT)} twips) に均等割付しました`, 'success');
             } else if (state.activeParagraph) {
-                const txt = (state.activeParagraph.textContent || '').trim();
+                const txt = (state.activeParagraph.textContent || '').replace(/\s+/g, '');
                 if (!txt) return;
-                state.activeParagraph.innerHTML = `<span class="ooxml-fit-text" data-fit-chars="${charCount}" style="width:${widthPt}pt">${escapeXml(txt.replace(/\s+/g, ''))}</span>`;
+                const span = document.createElement('span');
+                span.className = 'ooxml-fit-text';
+                span.dataset.fitChars = String(charCount);
+                populateFitTextSpanGlyphs(span, txt, widthPt, baseUnitPt);
+                state.activeParagraph.innerHTML = '';
+                state.activeParagraph.appendChild(span);
                 showToast(`段落文字列を${charCount}字幅に均等割付しました`, 'success');
             }
             updateStatusBarStats();
@@ -24148,13 +24200,15 @@ ${appStylesText}
                 if (bgH && bgH !== 'FFFFFF') next.bgHex = bgH;
 
                 if (node.classList.contains('ooxml-fit-text')) {
-                    const widthPt = parseFloat(node.style.width) || ((parseFloat(node.dataset.fitChars) || 4) * state.charPitchPt);
+                    const widthPt = parseFloat(node.dataset.fitWidthPt || node.style.width) || ((parseFloat(node.dataset.fitChars) || 4) * state.charPitchPt);
                     const fitTwips = Math.round(widthPt * TWIPS_PER_PT);
-                    const txt = node.textContent || '';
+                    const txt = (node.textContent || '').replace(/\u00A0/g, ' ');
                     if (txt) {
+                        if (exportMediaCtx) exportMediaCtx.fitSeq = (exportMediaCtx.fitSeq || 100) + 1;
+                        const fitId = exportMediaCtx ? exportMediaCtx.fitSeq : 101;
                         const halfPt = Math.round((next.fontPt || defaultFontPt) * 2);
                         const fName = escapeXml(next.fontName || state.docRawFontEastAsia || 'BIZ UDPMincho');
-                        let rPr = `<w:rFonts w:ascii="${fName}" w:hAnsi="${fName}" w:eastAsia="${fName}"/><w:sz w:val="${halfPt}"/><w:szCs w:val="${halfPt}"/><w:fitText w:val="${fitTwips}"/>`;
+                        let rPr = `<w:rFonts w:ascii="${fName}" w:hAnsi="${fName}" w:eastAsia="${fName}"/><w:sz w:val="${halfPt}"/><w:szCs w:val="${halfPt}"/><w:fitText w:val="${fitTwips}" w:id="${fitId}"/>`;
                         if (next.bold) rPr += `<w:b/>`;
                         runsXml += `<w:r><w:rPr>${rPr}</w:rPr><w:t xml:space="preserve">${escapeXml(txt)}</w:t></w:r>`;
                     }
@@ -25865,7 +25919,33 @@ ${appStylesText}
 
             const parseHdrFtrPartToHtml = async (zipPath, defaultAlign) => {
                 if (!zipPath || !zip.file(zipPath)) return '';
-                const pDoc = new DOMParser().parseFromString(await zip.file(zipPath).async('string'), 'application/xml');
+
+                // ヘッダー・フッター専用のリレーションシップ (word/_rels/header1.xml.rels 等) からロゴ画像等を読み込む
+                const hfMediaByRelId = {};
+                const slashIdx = zipPath.lastIndexOf('/');
+                const dirPrefix = slashIdx >= 0 ? zipPath.slice(0, slashIdx + 1) : '';
+                const baseFileName = slashIdx >= 0 ? zipPath.slice(slashIdx + 1) : zipPath;
+                const hfRelsPath = `${dirPrefix}_rels/${baseFileName}.rels`;
+                if (zip.file(hfRelsPath)) {
+                    const rDoc = parseSafeXmlDocument(await zip.file(hfRelsPath).async('string'), hfRelsPath);
+                    for (const rel of Array.from(rDoc.getElementsByTagName('Relationship'))) {
+                        const rId = rel.getAttribute('Id');
+                        const rType = rel.getAttribute('Type') || '';
+                        const rawTgt = rel.getAttribute('Target') || '';
+                        if (!rId || !rType.includes('/image') || rawTgt.includes('..') || /^https?:/i.test(rawTgt)) continue;
+                        const cleanTgt = rawTgt.replace(/^\//, '');
+                        const imgPath = cleanTgt.startsWith('word/') ? cleanTgt : `word/${cleanTgt}`;
+                        if (zip.file(imgPath)) {
+                            const ext = imgPath.split('.').pop().toLowerCase();
+                            if (!['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) continue;
+                            const b64 = await zip.file(imgPath).async('base64');
+                            const mime = ext === 'png' ? 'image/png' : (ext === 'gif' ? 'image/gif' : (ext === 'webp' ? 'image/webp' : 'image/jpeg'));
+                            hfMediaByRelId[rId] = `data:${mime};base64,${b64}`;
+                        }
+                    }
+                }
+
+                const pDoc = parseSafeXmlDocument(await zip.file(zipPath).async('string'), zipPath);
                 const pNodes = Array.from(pDoc.documentElement.children).filter(n => n.localName === 'p');
                 if (pNodes.length === 0) return '';
                 const htmlLines = pNodes.map(pN => {
@@ -25874,18 +25954,40 @@ ${appStylesText}
                     const jcVal = jc ? getAttrLocal(jc, 'val') : defaultAlign;
                     const align = jcVal === 'center' ? 'center' : ((jcVal === 'right' || jcVal === 'end') ? 'right' : 'left');
 
-                    // fldSimple および 複合フィールド (fldChar begin〜separate〜end) の PAGE / NUMPAGES と周囲文字列を順番通り復元
-                    let lineStr = '';
+                    let lineHtml = '';
                     let inComplexField = false;
                     let complexInstr = '';
                     let emittedComplexToken = false;
+
+                    const extractHfImageHtml = (visNode) => {
+                        if (!visNode) return '';
+                        const blip = visNode.getElementsByTagNameNS('*', 'blip')[0];
+                        const vIm = !blip ? visNode.getElementsByTagNameNS('*', 'imagedata')[0] : null;
+                        const rId = blip ? getAttrLocal(blip, 'embed') : (vIm ? (getAttrLocal(vIm, 'id') || vIm.getAttribute('o:relid')) : null);
+                        const dataUrl = rId ? (hfMediaByRelId[rId] || state.loadedMediaByRelId[rId]) : null;
+                        if (!dataUrl) return '';
+                        let wMm = 36;
+                        const ext = visNode.getElementsByTagNameNS('*', 'extent')[0];
+                        if (ext) {
+                            const cx = parseInt(getAttrLocal(ext, 'cx') || '0', 10);
+                            if (cx > 0) wMm = Math.max(8, Math.min(160, +((cx / EMU_PER_PT) / PT_PER_MM).toFixed(1)));
+                        }
+                        const anchor = findFirstChildByLocal(visNode, 'anchor');
+                        if (anchor) {
+                            const posH = findFirstChildByLocal(anchor, 'positionH');
+                            const aln = posH ? (findFirstChildByLocal(posH, 'align')?.textContent?.trim() || '') : '';
+                            const floatDir = aln === 'right' ? 'right' : 'left';
+                            return `<img src="${dataUrl}" style="width:${wMm}mm; height:auto; float:${floatDir}; margin:0 4pt 2pt 0;" alt="">`;
+                        }
+                        return `<img src="${dataUrl}" style="width:${wMm}mm; height:auto; vertical-align:middle;" alt="">`;
+                    };
 
                     const walkHfInline = (container) => {
                         Array.from(container.children || []).forEach(ch => {
                             if (ch.localName === 'fldSimple') {
                                 const instr = (getAttrLocal(ch, 'instr') || '').toUpperCase();
-                                if (instr.includes('NUMPAGES')) lineStr += '{NUMPAGES}';
-                                else if (instr.includes('PAGE')) lineStr += '{PAGE}';
+                                if (instr.includes('NUMPAGES')) lineHtml += '{NUMPAGES}';
+                                else if (instr.includes('PAGE')) lineHtml += '{PAGE}';
                                 else walkHfInline(ch);
                                 return;
                             }
@@ -25896,13 +25998,13 @@ ${appStylesText}
                                     if (fct === 'begin') { inComplexField = true; complexInstr = ''; emittedComplexToken = false; }
                                     else if (fct === 'separate') {
                                         const up = complexInstr.toUpperCase();
-                                        if (up.includes('NUMPAGES')) { lineStr += '{NUMPAGES}'; emittedComplexToken = true; }
-                                        else if (up.includes('PAGE')) { lineStr += '{PAGE}'; emittedComplexToken = true; }
+                                        if (up.includes('NUMPAGES')) { lineHtml += '{NUMPAGES}'; emittedComplexToken = true; }
+                                        else if (up.includes('PAGE')) { lineHtml += '{PAGE}'; emittedComplexToken = true; }
                                     } else if (fct === 'end') {
                                         if (!emittedComplexToken) {
                                             const up = complexInstr.toUpperCase();
-                                            if (up.includes('NUMPAGES')) lineStr += '{NUMPAGES}';
-                                            else if (up.includes('PAGE')) lineStr += '{PAGE}';
+                                            if (up.includes('NUMPAGES')) lineHtml += '{NUMPAGES}';
+                                            else if (up.includes('PAGE')) lineHtml += '{PAGE}';
                                         }
                                         inComplexField = false; complexInstr = ''; emittedComplexToken = false;
                                     }
@@ -25913,10 +26015,19 @@ ${appStylesText}
                                     complexInstr += ' ' + (instrNode.textContent || '');
                                     return;
                                 }
-                                if (inComplexField && emittedComplexToken) return; // キャッシュ済みの古いページ数字はスキップ
+                                if (inComplexField && emittedComplexToken) return;
                                 Array.from(ch.children).forEach(rc => {
-                                    if (rc.localName === 't') lineStr += (rc.textContent || '');
-                                    else if (rc.localName === 'tab' || rc.localName === 'ptab') lineStr += ' ';
+                                    if (rc.localName === 't') lineHtml += escapeXml(rc.textContent || '');
+                                    else if (rc.localName === 'tab' || rc.localName === 'ptab') lineHtml += ' ';
+                                    else if (rc.localName === 'drawing' || rc.localName === 'pict') lineHtml += extractHfImageHtml(rc);
+                                    else if (rc.localName === 'AlternateContent') {
+                                        const branch = findFirstChildByLocal(rc, 'Choice') || findFirstChildByLocal(rc, 'Fallback');
+                                        if (branch) {
+                                            Array.from(branch.children).forEach(bc => {
+                                                if (bc.localName === 'drawing' || bc.localName === 'pict') lineHtml += extractHfImageHtml(bc);
+                                            });
+                                        }
+                                    }
                                 });
                                 return;
                             }
@@ -25929,8 +26040,8 @@ ${appStylesText}
                         });
                     };
                     walkHfInline(pN);
-                    const trimmed = lineStr.trim();
-                    return trimmed ? `<p style="text-align:${align};">${escapeXml(trimmed)}</p>` : '';
+                    const hasContent = lineHtml.replace(/<[^>]*>/g, '').trim() || lineHtml.includes('<img ');
+                    return hasContent ? `<p style="text-align:${align}; overflow:hidden;">${lineHtml}</p>` : '';
                 }).filter(Boolean);
                 return htmlLines.join('');
             };
@@ -26507,7 +26618,7 @@ ${appStylesText}
                     }
                     if (child.localName !== 'r') return;
                     const rPr = findFirstChildByLocal(child, 'rPr');
-                    let rFontPt = null, rFontCss = null, isBold = styleBold, isItalic = false, uVal = null, isStrike = false, hasCharBdr = false, hasEmDot = false, hasTcy = false, tcyGroupId = '', colorHex = null, hlVal = null, shdHex = null, vertAlign = null, fitTwips = 0;
+                    let rFontPt = null, rFontCss = null, isBold = styleBold, isItalic = false, uVal = null, isStrike = false, hasCharBdr = false, hasEmDot = false, hasTcy = false, tcyGroupId = '', colorHex = null, hlVal = null, shdHex = null, vertAlign = null, fitTwips = 0, fitTextId = '';
 
                     if (rPr) {
                         const sz = findFirstChildByLocal(rPr, 'sz');
@@ -26551,7 +26662,10 @@ ${appStylesText}
                         const va = findFirstChildByLocal(rPr, 'vertAlign');
                         if (va) vertAlign = getAttrLocal(va, 'val');
                         const ft = findFirstChildByLocal(rPr, 'fitText');
-                        if (ft) fitTwips = parseInt(getAttrLocal(ft, 'val') || '0', 10);
+                        if (ft) {
+                            fitTwips = parseInt(getAttrLocal(ft, 'val') || '0', 10);
+                            fitTextId = getAttrLocal(ft, 'id') || `val_${fitTwips}`;
+                        }
                     }
 
                     const rubyChild = findFirstChildByLocal(child, 'ruby');
@@ -27175,6 +27289,9 @@ ${appStylesText}
                                 fitSpan.className = 'ooxml-fit-text';
                                 const wPt = +(fitTwips / TWIPS_PER_PT).toFixed(2);
                                 fitSpan.style.width = `${wPt}pt`;
+                                fitSpan.dataset.fitWidthPt = String(wPt);
+                                fitSpan.dataset.fitGid = fitTextId;
+                                fitSpan.dataset.fitFontPt = String(rFontPt || fontPt || 10.5);
                                 fitSpan.appendChild(nodeToAppend);
                                 nodeToAppend = fitSpan;
                             }
@@ -27375,6 +27492,37 @@ ${appStylesText}
                     }
                 }
                 pEl.querySelectorAll('.ooxml-tcy[data-tcy-gid]').forEach(el => delete el.dataset.tcyGid);
+
+                // Wordのrsid分割等で同一 w:fitText (@w:id または同一幅の連続Run) が複数Runに分断されていた場合、1つの .ooxml-fit-text へ統合してから1文字ずつ等間隔配置する！
+                const fitSpans = Array.from(pEl.querySelectorAll('.ooxml-fit-text[data-fit-gid]'));
+                for (let fi = 0; fi < fitSpans.length - 1; fi++) {
+                    const curFit = fitSpans[fi];
+                    const nextFit = fitSpans[fi + 1];
+                    if (!curFit.isConnected || !nextFit.isConnected) continue;
+                    if (curFit.dataset.fitGid && curFit.dataset.fitGid === nextFit.dataset.fitGid) {
+                        const betweenR = document.createRange();
+                        betweenR.setStartAfter(curFit);
+                        betweenR.setEndBefore(nextFit);
+                        if (betweenR.toString() === '') {
+                            curFit.textContent = (curFit.textContent || '') + (nextFit.textContent || '');
+                            const nextParent = nextFit.parentElement;
+                            nextFit.remove();
+                            if (nextParent && nextParent !== pEl && !nextParent.textContent && !nextParent.querySelector('img, br')) {
+                                nextParent.remove();
+                            }
+                            fitSpans.splice(fi + 1, 1);
+                            fi -= 1;
+                        }
+                    }
+                }
+                Array.from(pEl.querySelectorAll('.ooxml-fit-text')).forEach(fEl => {
+                    const wPt = parseFloat(fEl.dataset.fitWidthPt || fEl.style.width) || 42;
+                    const fPt = parseFloat(fEl.dataset.fitFontPt || fontPt) || 10.5;
+                    const mergedTxt = fEl.textContent || '';
+                    delete fEl.dataset.fitGid;
+                    delete fEl.dataset.fitFontPt;
+                    populateFitTextSpanGlyphs(fEl, mergedTxt, wPt, fPt);
+                });
 
                 if (pendingMarkerSpec) {
                     const markerSpan = document.createElement('span');

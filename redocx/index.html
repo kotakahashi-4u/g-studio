@@ -11617,6 +11617,7 @@
 
             closeFootnoteModal();
             flushPendingHistoryBeforeCommand();
+            state.footnotesModifiedByUser = true;
 
             if (editingId) {
                 const target = (state.footnotes || []).find(f => String(f.id) === String(editingId));
@@ -11678,6 +11679,7 @@
 
             closeFootnoteModal();
             flushPendingHistoryBeforeCommand();
+            state.footnotesModifiedByUser = true;
             state.footnotes = (state.footnotes || []).filter(f => String(f.id) !== String(targetId));
             document.querySelectorAll(`sup.ooxml-footnote-ref[data-footnote-id="${CSS.escape(String(targetId))}"]`).forEach(el => {
                 const parentIns = el.parentElement;
@@ -13463,6 +13465,7 @@
                 return;
             }
             flushPendingHistoryBeforeCommand();
+            state.commentsModifiedByUser = true;
 
             const cid = getNextNumericCommentId();
             const dateIso = new Date().toISOString();
@@ -13510,6 +13513,7 @@
 
         function resolveCommentById(cid) {
             flushPendingHistoryBeforeCommand();
+            state.commentsModifiedByUser = true;
             const targetId = String(cid);
             state.comments = state.comments.filter(c => String(c.id) !== targetId);
             document.querySelectorAll(`[data-comment-id="${CSS.escape(targetId)}"]`).forEach(el => {
@@ -14988,6 +14992,8 @@ ${appStylesText}
             state.docRevisions = [];
             state.comments = [];
             state.footnotes = [];
+            state.footnotesModifiedByUser = false;
+            state.commentsModifiedByUser = false;
             clearImageVaultMemory();
             state.loadedZipBuffer = null;
             state.loadedMediaByRelId = {};
@@ -21513,6 +21519,7 @@ ${appStylesText}
                     const sp = fn.text.split(query);
                     replaced += sp.length - 1;
                     fn.text = sp.join(rep);
+                    state.footnotesModifiedByUser = true;
                 }
             });
 
@@ -23878,6 +23885,7 @@ ${appStylesText}
          * ========================================================================= */
         function escapeXml(str) {
             return String(str)
+                .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -24065,17 +24073,18 @@ ${appStylesText}
                     if (!text) return;
                     const halfPt = Math.round((st.fontPt || defaultFontPt) * 2);
                     const fName = escapeXml(st.fontName || 'BIZ UDPMincho');
-                    let rPr = `<w:rFonts w:ascii="${fName}" w:hAnsi="${fName}" w:eastAsia="${fName}"/><w:sz w:val="${halfPt}"/><w:szCs w:val="${halfPt}"/>`;
+                    let rPr = `<w:rFonts w:ascii="${fName}" w:hAnsi="${fName}" w:eastAsia="${fName}"/>`;
                     if (st.bold) rPr += `<w:b/>`;
                     if (st.italic) rPr += `<w:i/>`;
-                    if (st.underline) rPr += `<w:u w:val="${st.underline}"/>`;
                     if (st.strike) rPr += `<w:strike/>`;
-                    if (st.emDot) rPr += `<w:em w:val="dot"/>`;
-                    if (st.tcyId) rPr += `<w:eastAsianLayout w:id="${st.tcyId}" w:vert="1" w:vertCompress="1"/>`;
-                    if (st.charBorder) rPr += `<w:bdr w:val="single" w:sz="6" w:space="1" w:color="${st.colorHex || '000000'}"/>`;
                     if (st.colorHex) rPr += `<w:color w:val="${st.colorHex}"/>`;
+                    rPr += `<w:sz w:val="${halfPt}"/><w:szCs w:val="${halfPt}"/>`;
+                    if (st.underline) rPr += `<w:u w:val="${st.underline}"/>`;
+                    if (st.charBorder) rPr += `<w:bdr w:val="single" w:sz="6" w:space="1" w:color="${st.colorHex || '000000'}"/>`;
                     if (st.bgHex) rPr += `<w:shd w:val="clear" w:color="auto" w:fill="${st.bgHex}"/>`;
                     if (st.vertAlign) rPr += `<w:vertAlign w:val="${st.vertAlign}"/>`;
+                    if (st.emDot) rPr += `<w:em w:val="dot"/>`;
+                    if (st.tcyId) rPr += `<w:eastAsianLayout w:id="${st.tcyId}" w:vert="1" w:vertCompress="1"/>`;
                     const rAuthor = escapeXml(st.trackAuthor || 'DocxBridge');
                     if (st.trackDel) {
                         runsXml += `<w:del w:id="${nextRevId()}" w:author="${rAuthor}"><w:r><w:rPr>${rPr}</w:rPr><w:delText xml:space="preserve">${escapeXml(text)}</w:delText></w:r></w:del>`;
@@ -24236,8 +24245,9 @@ ${appStylesText}
                         const fitId = exportMediaCtx ? exportMediaCtx.fitSeq : 101;
                         const halfPt = Math.round((next.fontPt || defaultFontPt) * 2);
                         const fName = escapeXml(next.fontName || state.docRawFontEastAsia || 'BIZ UDPMincho');
-                        let rPr = `<w:rFonts w:ascii="${fName}" w:hAnsi="${fName}" w:eastAsia="${fName}"/><w:sz w:val="${halfPt}"/><w:szCs w:val="${halfPt}"/><w:fitText w:val="${fitTwips}" w:id="${fitId}"/>`;
+                        let rPr = `<w:rFonts w:ascii="${fName}" w:hAnsi="${fName}" w:eastAsia="${fName}"/>`;
                         if (next.bold) rPr += `<w:b/>`;
+                        rPr += `<w:sz w:val="${halfPt}"/><w:szCs w:val="${halfPt}"/><w:fitText w:val="${fitTwips}" w:id="${fitId}"/>`;
                         runsXml += `<w:r><w:rPr>${rPr}</w:rPr><w:t xml:space="preserve">${escapeXml(txt)}</w:t></w:r>`;
                     }
                     return;
@@ -24332,22 +24342,25 @@ ${appStylesText}
             const specialChars = Math.max(0, parseFloat(pEl.dataset?.specialChars || '0') || 0);
 
             const indAttrs = [];
-            if (leftChars > 0) {
-                indAttrs.push(`w:leftChars="${Math.round(leftChars * 100)}"`);
-                indAttrs.push(`w:left="${Math.round(leftChars * charUnitPt * TWIPS_PER_PT)}"`);
+            if (specialType === 'hanging' && specialChars > 0) {
+                const hangTw = Math.round(specialChars * charUnitPt * TWIPS_PER_PT);
+                const totalLeftTw = Math.round((leftChars + specialChars) * charUnitPt * TWIPS_PER_PT);
+                indAttrs.push(`w:left="${totalLeftTw}"`);
+                indAttrs.push(`w:hangingChars="${Math.round(specialChars * 100)}"`);
+                indAttrs.push(`w:hanging="${hangTw}"`);
+            } else {
+                if (leftChars > 0) {
+                    indAttrs.push(`w:leftChars="${Math.round(leftChars * 100)}"`);
+                    indAttrs.push(`w:left="${Math.round(leftChars * charUnitPt * TWIPS_PER_PT)}"`);
+                }
+                if (specialType === 'firstLine' && specialChars > 0) {
+                    indAttrs.push(`w:firstLineChars="${Math.round(specialChars * 100)}"`);
+                    indAttrs.push(`w:firstLine="${Math.round(specialChars * charUnitPt * TWIPS_PER_PT)}"`);
+                }
             }
             if (rightChars > 0) {
                 indAttrs.push(`w:rightChars="${Math.round(rightChars * 100)}"`);
                 indAttrs.push(`w:right="${Math.round(rightChars * charUnitPt * TWIPS_PER_PT)}"`);
-            }
-            if (specialType === 'firstLine' && specialChars > 0) {
-                indAttrs.push(`w:firstLineChars="${Math.round(specialChars * 100)}"`);
-                indAttrs.push(`w:firstLine="${Math.round(specialChars * charUnitPt * TWIPS_PER_PT)}"`);
-            } else if (specialType === 'hanging' && specialChars > 0) {
-                const totalLeftTw = Math.round((leftChars + specialChars) * charUnitPt * TWIPS_PER_PT);
-                indAttrs.push(`w:hangingChars="${Math.round(specialChars * 100)}"`);
-                indAttrs.push(`w:hanging="${Math.round(specialChars * charUnitPt * TWIPS_PER_PT)}"`);
-                if (leftChars === 0) indAttrs.push(`w:left="${totalLeftTw}"`);
             }
             const indXml = indAttrs.length > 0 ? `<w:ind ${indAttrs.join(' ')}/>` : '';
 
@@ -24408,7 +24421,7 @@ ${appStylesText}
             let runsXml = prefixRunXml + serializeInlineRuns(pEl, fontPt, exportMediaCtx);
 
             // 目次エントリ行は Word でも Ctrl+クリック移動できるよう <w:hyperlink w:anchor="..."> で包む
-            if (pEl.dataset?.tocRole === 'entry' && pEl.dataset?.tocTargetAnchor && runsXml) {
+            if (pEl.dataset?.tocRole === 'entry' && pEl.dataset?.tocTargetAnchor && runsXml && !runsXml.includes('<w:hyperlink')) {
                 runsXml = `<w:hyperlink w:anchor="${escapeXml(pEl.dataset.tocTargetAnchor)}" w:history="1">${runsXml}</w:hyperlink>`;
             }
 
@@ -24700,16 +24713,17 @@ ${appStylesText}
             if (resolver) resolver(finalFileNameOrNull);
         }
 
-        function buildStandardRequiredStylesListXml() {
+        function buildStandardRequiredStylesListXml(baseNormalId = 'Normal') {
+            const bId = escapeXml(baseNormalId || 'Normal');
             return [
-                { id: 'Title', xml: `<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:jc w:val="center"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>` },
+                { id: 'Title', name: 'title', xml: `<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="${bId}"/><w:qFormat/><w:pPr><w:jc w:val="center"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>` },
                 ...[1, 2, 3, 4, 5].map(lv => {
                     const szMap = { 1: 26, 2: 24, 3: 22, 4: 21, 5: 21 };
-                    return { id: `Heading${lv}`, xml: `<w:style w:type="paragraph" w:styleId="Heading${lv}"><w:name w:val="heading ${lv}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:outlineLvl w:val="${lv - 1}"/></w:pPr><w:rPr><w:rFonts w:ascii="BIZ UDPGothic" w:hAnsi="BIZ UDPGothic" w:eastAsia="BIZ UDPGothic"/><w:b/><w:sz w:val="${szMap[lv]}"/><w:szCs w:val="${szMap[lv]}"/></w:rPr></w:style>` };
+                    return { id: `Heading${lv}`, name: `heading ${lv}`, xml: `<w:style w:type="paragraph" w:styleId="Heading${lv}"><w:name w:val="heading ${lv}"/><w:basedOn w:val="${bId}"/><w:next w:val="${bId}"/><w:qFormat/><w:pPr><w:keepNext/><w:outlineLvl w:val="${lv - 1}"/></w:pPr><w:rPr><w:rFonts w:ascii="BIZ UDPGothic" w:hAnsi="BIZ UDPGothic" w:eastAsia="BIZ UDPGothic"/><w:b/><w:sz w:val="${szMap[lv]}"/><w:szCs w:val="${szMap[lv]}"/></w:rPr></w:style>` };
                 }),
-                { id: 'TOCHeading', xml: `<w:style w:type="paragraph" w:styleId="TOCHeading"><w:name w:val="TOC Heading"/><w:basedOn w:val="Normal"/><w:pPr><w:outlineLvl w:val="9"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>` },
-                ...[1, 2, 3, 4, 5].map(lv => ({ id: `TOC${lv}`, xml: `<w:style w:type="paragraph" w:styleId="TOC${lv}"><w:name w:val="toc ${lv}"/><w:basedOn w:val="Normal"/></w:style>` })),
-                { id: 'CommentReference', xml: `<w:style w:type="character" w:styleId="CommentReference"><w:name w:val="annotation reference"/><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr></w:style>` }
+                { id: 'TOCHeading', name: 'toc heading', xml: `<w:style w:type="paragraph" w:styleId="TOCHeading"><w:name w:val="TOC Heading"/><w:basedOn w:val="${bId}"/><w:pPr><w:outlineLvl w:val="9"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>` },
+                ...[1, 2, 3, 4, 5].map(lv => ({ id: `TOC${lv}`, name: `toc ${lv}`, xml: `<w:style w:type="paragraph" w:styleId="TOC${lv}"><w:name w:val="toc ${lv}"/><w:basedOn w:val="${bId}"/></w:style>` })),
+                { id: 'CommentReference', name: 'annotation reference', xml: `<w:style w:type="character" w:styleId="CommentReference"><w:name w:val="annotation reference"/><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr></w:style>` }
             ];
         }
 
@@ -24930,12 +24944,40 @@ ${appStylesText}
 
                 if (state.loadedZipBuffer) {
                     zip = await JSZip.loadAsync(state.loadedZipBuffer);
+                    // 既存 styles.xml の検査：すでに同名 <w:name> を持つ日本語Word標準スタイル (例: styleId="1" が "heading 1") があれば
+                    // 重複定義を追加せず既存の styleId へ自動マッピングし、本当に未使用・未定義で本文から参照されているスタイルのみ安全に補完する！
                     if (zip.file('word/styles.xml')) {
                         let existingStylesXml = await zip.file('word/styles.xml').async('string');
+                        const sDoc = new DOMParser().parseFromString(existingStylesXml, 'application/xml');
+                        const existingIds = new Set();
+                        const nameToExistingId = new Map();
+                        let defaultParaStyleId = 'Normal';
+
+                        Array.from(sDoc.getElementsByTagNameNS('*', 'style')).forEach(stNode => {
+                            const sid = getAttrLocal(stNode, 'styleId');
+                            if (!sid) return;
+                            existingIds.add(sid);
+                            if (getAttrLocal(stNode, 'type') === 'paragraph' && getAttrLocal(stNode, 'default') === '1') {
+                                defaultParaStyleId = sid;
+                            }
+                            const nmNode = findFirstChildByLocal(stNode, 'name');
+                            const nmVal = nmNode ? (getAttrLocal(nmNode, 'val') || '').trim().toLowerCase() : '';
+                            if (nmVal) nameToExistingId.set(nmVal, sid);
+                        });
+
                         let appendedStyles = '';
-                        buildStandardRequiredStylesListXml().forEach(st => {
-                            const idRe = new RegExp(`styleId=["']${st.id}["']`, 'i');
-                            if (!idRe.test(existingStylesXml)) {
+                        buildStandardRequiredStylesListXml(defaultParaStyleId).forEach(st => {
+                            const usedRe = new RegExp(`w:(?:pStyle|rStyle)\\s+w:val=["']${st.id}["']`, 'g');
+                            if (!usedRe.test(bodyXml)) return; // 本文で一度も使われていないスタイルは一切追記しない
+                            if (existingIds.has(st.id)) return; // 既に同じ styleId が存在するならそのまま利用
+                            const matchedExistingId = nameToExistingId.get(st.name.toLowerCase());
+                            if (matchedExistingId) {
+                                // 既に同じ built-in 名 (例: "heading 1" -> "1") が存在する場合は重複追加せず既存IDへ置換！
+                                bodyXml = bodyXml.replace(
+                                    new RegExp(`(w:(?:pStyle|rStyle)\\s+w:val=["'])${st.id}(["'])`, 'g'),
+                                    `$1${escapeXml(matchedExistingId)}$2`
+                                );
+                            } else {
                                 appendedStyles += st.xml;
                             }
                         });
@@ -24959,26 +25001,29 @@ ${appStylesText}
                     });
                     const refMatches = Array.from(refMapByKindType.values());
 
-                    if (state.headerModifiedByUser || (!refMatches.some(r => r.includes('headerReference') && r.includes('default')) && hasHdrDefault)) {
+                    // ユーザーがヘッダー・フッターを編集した場合のみブリッジパートを更新（未編集なら元のロゴ付きheader1/header2等を100%非破壊維持）
+                    if (state.headerModifiedByUser) {
                         await ensurePartInZipAndRels(zip, 'rIdBridgeHdrDef', 'header', 'header_bridge_def.xml', 'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml', buildHeaderFooterXmlPart('hdr', state.headerHtml, 'right'));
                         const filtered = refMatches.filter(r => !(r.includes('headerReference') && r.includes('default')));
                         filtered.push(`<w:headerReference w:type="default" r:id="rIdBridgeHdrDef"/>`);
                         refMatches.splice(0, refMatches.length, ...filtered);
+                        if (state.differentFirstPage && (state.firstHeaderHtml || '').replace(/<[^>]*>/g, '').trim()) {
+                            await ensurePartInZipAndRels(zip, 'rIdBridgeHdrFirst', 'header', 'header_bridge_first.xml', 'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml', buildHeaderFooterXmlPart('hdr', state.firstHeaderHtml, 'right'));
+                            const f2 = refMatches.filter(r => !(r.includes('headerReference') && r.includes('first')));
+                            f2.push(`<w:headerReference w:type="first" r:id="rIdBridgeHdrFirst"/>`);
+                            refMatches.splice(0, refMatches.length, ...f2);
+                        }
                     }
-                    if (state.footerModifiedByUser || (!refMatches.some(r => r.includes('footerReference') && r.includes('default')) && hasFtrDefault)) {
+                    if (state.footerModifiedByUser) {
                         await ensurePartInZipAndRels(zip, 'rIdBridgeFtrDef', 'footer', 'footer_bridge_def.xml', 'application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml', buildHeaderFooterXmlPart('ftr', state.footerTemplateHtml, 'center'));
                         const filtered = refMatches.filter(r => !(r.includes('footerReference') && r.includes('default')));
                         filtered.push(`<w:footerReference w:type="default" r:id="rIdBridgeFtrDef"/>`);
                         refMatches.splice(0, refMatches.length, ...filtered);
-                    }
-                    if (state.differentFirstPage) {
-                        if (!refMatches.some(r => r.includes('headerReference') && r.includes('first'))) {
-                            await ensurePartInZipAndRels(zip, 'rIdBridgeHdrFirst', 'header', 'header_bridge_first.xml', 'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml', buildHeaderFooterXmlPart('hdr', state.firstHeaderHtml, 'right'));
-                            refMatches.push(`<w:headerReference w:type="first" r:id="rIdBridgeHdrFirst"/>`);
-                        }
-                        if (!refMatches.some(r => r.includes('footerReference') && r.includes('first'))) {
+                        if (state.differentFirstPage && (state.firstFooterHtml || '').replace(/<[^>]*>/g, '').trim()) {
                             await ensurePartInZipAndRels(zip, 'rIdBridgeFtrFirst', 'footer', 'footer_bridge_first.xml', 'application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml', buildHeaderFooterXmlPart('ftr', state.firstFooterHtml, 'center'));
-                            refMatches.push(`<w:footerReference w:type="first" r:id="rIdBridgeFtrFirst"/>`);
+                            const f2 = refMatches.filter(r => !(r.includes('footerReference') && r.includes('first')));
+                            f2.push(`<w:footerReference w:type="first" r:id="rIdBridgeFtrFirst"/>`);
+                            refMatches.splice(0, refMatches.length, ...f2);
                         }
                     }
                     sectRefsXml = refMatches.join('');
@@ -25134,8 +25179,8 @@ ${appStylesText}
                     zip.file(relsPath, relsStr);
                 }
 
-                // 2. 校閲コメント (word/comments.xml) の出力（既存リレーションがあればそのまま上書き利用し重複追加しない）
-                if ((state.comments && state.comments.length > 0) || zip.file('word/comments.xml')) {
+                // 2. 校閲コメント (word/comments.xml)：コメントが存在するか、ユーザーがコメントを追加・解決した場合のみ更新（未編集なら既存パート完全温存）
+                if ((state.comments && state.comments.length > 0) || state.commentsModifiedByUser) {
                     const commentItemsXml = (state.comments || []).map((c, idx) => {
                         const numId = validCommentIdMap.get(String(c.id)) || String(idx + 1);
                         const authorStr = escapeXml(c.author || '担当者');
@@ -25156,8 +25201,8 @@ ${appStylesText}
                     );
                 }
 
-                // 3. 脚注 (word/footnotes.xml) の出力（既存リレーションがあればそのまま上書き利用し重複追加しない）
-                if (activeFootnotes.length > 0 || zip.file('word/footnotes.xml')) {
+                // 3. 脚注 (word/footnotes.xml)：脚注が存在するか、ユーザーが脚注を編集した場合のみ更新（未編集なら元Wordのfootnotes.xmlを100%非破壊維持）
+                if (activeFootnotes.length > 0 || state.footnotesModifiedByUser) {
                     const sysSeparatorsXml = `<w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>`;
                     const fnItemsXml = activeFootnotes.map(fn => {
                         const fnLines = String(fn.text || '').split(/\r?\n/);
@@ -25180,9 +25225,19 @@ ${appStylesText}
                     );
                 }
 
+                // 出力直前に生成された document.xml のXML構文整合性をブラウザDOMParserで自己検証
+                const xmlCheckDoc = new DOMParser().parseFromString(documentXml, 'application/xml');
+                const xmlSyntaxErr = xmlCheckDoc.getElementsByTagName('parsererror')[0];
+                if (xmlSyntaxErr) {
+                    throw new Error(`OOXML構文検証エラー: ${(xmlSyntaxErr.textContent || '').slice(0, 120)}`);
+                }
+
                 zip.file('word/document.xml', documentXml);
+                // 標準 DEFLATE 圧縮を有効化（無圧縮 STORE による 64KB -> 287KB の肥大化を解消）
                 const outBlob = await zip.generateAsync({
                     type: 'blob',
+                    compression: 'DEFLATE',
+                    compressionOptions: { level: 6 },
                     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                 });
 
@@ -25860,6 +25915,8 @@ ${appStylesText}
             state.docFontFamily = stylesMeta.defaultFontCss;
             state.headerModifiedByUser = false;
             state.footerModifiedByUser = false;
+            state.footnotesModifiedByUser = false;
+            state.commentsModifiedByUser = false;
 
             state.defaultTabStopPt = +(state.defaultFontSizePt * 4).toFixed(2);
             const settingsFile = zip.file('word/settings.xml');

@@ -18565,13 +18565,13 @@ ${appStylesText}
             const markerEl = pEl.querySelector(':scope > .ooxml-list-marker');
             if (markerEl) {
                 const suff = markerEl.dataset.suff || 'tab';
-                if (specialType === 'hanging' && specialChars > 0 && suff !== 'nothing') {
+                if (specialType === 'hanging' && specialChars > 0 && suff === 'tab') {
                     const hangPt = +(specialChars * charUnitPt).toFixed(2);
                     markerEl.style.minWidth = `${hangPt}pt`;
-                    markerEl.style.paddingRight = '2pt';
+                    markerEl.style.paddingRight = '0pt';
                 } else {
                     markerEl.style.minWidth = '';
-                    markerEl.style.paddingRight = suff === 'nothing' ? '0pt' : (suff === 'space' ? '0.35em' : '1em');
+                    markerEl.style.paddingRight = suff === 'nothing' ? '0pt' : (suff === 'space' ? '0.35em' : '0.8em');
                 }
             }
             if (!state.isPaginating && pEl.isConnected && pEl.querySelector('.ooxml-tab')) {
@@ -19173,31 +19173,37 @@ ${appStylesText}
         // 均等割付 (.ooxml-fit-text) 内部を1書記素ずつの flex アイテムに分解し、どんなフォント・ブラウザでも折り返しゼロで両端ピタリ均等割付する
         function populateFitTextSpanGlyphs(fitSpan, rawText, widthPt, fontPtHint = 10.5) {
             if (!fitSpan) return;
-            const cleanChars = Array.from(String(rawText || '').replace(/[\r\n\u200B]+/g, '').trim());
+            // Wordでは「報  」＋「酬」のように中に全角空白を入れてfitTextをかけた場合、空白も等配分の構成要素になる（前後の改行・ゼロ幅のみ除去）
+            let cleanStr = String(rawText || '').replace(/[\r\n\u200B]+/g, '');
+            // 2文字以上の語句の中に全角スペースが挟まっている場合（「報  酬」）、そのまま4グリフとして扱うと中央が空きすぎることはなく、
+            // 「報」「 」「 」「酬」の4文字を 39.3pt(約3.9字幅) に収めるため Word と全く同じ「報□□酬」配置になる！
+            const cleanChars = Array.from(cleanStr);
             fitSpan.innerHTML = '';
             fitSpan.style.width = `${widthPt}pt`;
             fitSpan.dataset.fitWidthPt = String(widthPt);
 
-            if (cleanChars.length <= 1) {
+            if (cleanChars.length === 0) return;
+            if (cleanChars.length === 1) {
                 fitSpan.dataset.singleChar = '1';
                 const g = document.createElement('span');
                 g.className = 'fit-glyph';
-                g.textContent = cleanChars[0] || '';
+                g.textContent = cleanChars[0] === ' ' ? '\u00A0' : cleanChars[0];
                 fitSpan.appendChild(g);
                 return;
             }
             delete fitSpan.dataset.singleChar;
 
-            // 文字数×フォントサイズより指定幅の方が狭い場合（長体圧縮均等割付）は横倍率を自動計算して溢れを防ぐ
             const estNaturalPt = cleanChars.reduce((sum, ch) => sum + (/[\u0020-\u007E]/.test(ch) ? fontPtHint * 0.55 : fontPtHint), 0);
-            const compressRatio = estNaturalPt > widthPt * 1.02 ? Math.max(0.5, +(widthPt / estNaturalPt).toFixed(3)) : 1;
+            const compressRatio = estNaturalPt > widthPt * 1.01 ? Math.max(0.45, +(widthPt / estNaturalPt).toFixed(3)) : 1;
 
-            cleanChars.forEach(ch => {
+            cleanChars.forEach((ch, idx) => {
                 const g = document.createElement('span');
                 g.className = 'fit-glyph';
                 if (compressRatio < 1) {
                     g.style.transform = `scaleX(${compressRatio})`;
-                    g.style.transformOrigin = 'center baseline';
+                    // 左端文字は左基準、右端文字は右基準で縮小することでボックスの左右端に100%ピタリと揃える！
+                    const originX = idx === 0 ? 'left' : (idx === cleanChars.length - 1 ? 'right' : 'center');
+                    g.style.transformOrigin = `${originX} baseline`;
                 }
                 g.textContent = ch === ' ' ? '\u00A0' : ch;
                 fitSpan.appendChild(g);
@@ -26290,7 +26296,7 @@ ${appStylesText}
                 let styleFontCss = null;
                 const tabStopMap = new Map(); // posTwips -> { posPt, val, leader }
 
-                const applyIndFromNode = (indNode) => {
+                const applyIndFromNode = (indNode, isDirectParaPPr = false) => {
                     if (!indNode) return;
                     const charUnitPt = (!inTableCell && state.docGridType === 'linesAndChars') ? state.charPitchPt : fontPt;
                     const charTw = charUnitPt * TWIPS_PER_PT;
@@ -26303,51 +26309,63 @@ ${appStylesText}
                     const fTw = getAttrLocal(indNode, 'firstLine');
                     const hTw = getAttrLocal(indNode, 'hanging');
 
-                    if (rC !== null) {
-                        const rPt = +((parseInt(rC, 10) / 100) * charUnitPt).toFixed(2);
+                    const lCVal = lC !== null ? parseInt(lC, 10) : null;
+                    const rCVal = rC !== null ? parseInt(rC, 10) : null;
+                    const fCVal = fC !== null ? parseInt(fC, 10) : null;
+                    const hCVal = hC !== null ? parseInt(hC, 10) : null;
+
+                    if (rCVal !== null && (rCVal !== 0 || rTw === null)) {
+                        const rPt = +((rCVal / 100) * charUnitPt).toFixed(2);
                         pEl.style.paddingRight = `${Math.max(0, rPt)}pt`;
-                        pEl.dataset.rightChars = String(+(parseInt(rC, 10) / 100).toFixed(2));
+                        pEl.dataset.rightChars = String(+(rCVal / 100).toFixed(2));
                     } else if (rTw !== null) {
                         const rPt = +(parseInt(rTw, 10) / TWIPS_PER_PT).toFixed(2);
                         pEl.style.paddingRight = `${Math.max(0, rPt)}pt`;
                         pEl.dataset.rightChars = String(+(parseInt(rTw, 10) / charTw).toFixed(2));
                     }
 
-                    if (lC !== null) {
-                        leftChars = +(parseInt(lC, 10) / 100).toFixed(2);
-                        hasExplicitLeftInd = true;
+                    // OOXML重要仕様：w:leftChars="0" と w:left="1260" が同時指定されている場合、
+                    // leftChars="0" は親スタイルの文字単位指定の打ち消しであり、実寸は w:left="1260" が適用される！
+                    if (lCVal !== null && lCVal > 0) {
+                        leftChars = +(lCVal / 100).toFixed(2);
+                        if (isDirectParaPPr) hasExplicitLeftInd = true;
                     } else if (lTw !== null && hTw === null) {
                         leftChars = +(parseInt(lTw, 10) / charTw).toFixed(2);
-                        hasExplicitLeftInd = true;
+                        if (isDirectParaPPr) hasExplicitLeftInd = true;
+                    } else if (lCVal === 0 && lTw === null) {
+                        leftChars = 0;
+                        // 注：leftChars="0" 単独はスタイル側の leftChars 打ち消しなので、numbering.xml の w:left/w:hanging は妨げない！
                     }
 
-                    if (fC !== null && parseInt(fC, 10) >= 0) {
-                        const v = +(parseInt(fC, 10) / 100).toFixed(2);
-                        specialType = v > 0 ? 'firstLine' : 'none';
-                        specialChars = v;
-                        hasExplicitSpecialInd = true;
-                    } else if (hC !== null && parseInt(hC, 10) > 0) {
+                    if (fCVal !== null && fCVal > 0) {
+                        specialType = 'firstLine';
+                        specialChars = +(fCVal / 100).toFixed(2);
+                        if (isDirectParaPPr) hasExplicitSpecialInd = true;
+                    } else if (hCVal !== null && hCVal > 0) {
                         specialType = 'hanging';
-                        specialChars = +(parseInt(hC, 10) / 100).toFixed(2);
-                        hasExplicitSpecialInd = true;
+                        specialChars = +(hCVal / 100).toFixed(2);
+                        if (isDirectParaPPr) hasExplicitSpecialInd = true;
                     } else if (fTw !== null && parseInt(fTw, 10) >= 0) {
                         const v = +(parseInt(fTw, 10) / charTw).toFixed(2);
                         specialType = v > 0 ? 'firstLine' : 'none';
                         specialChars = v;
-                        hasExplicitSpecialInd = true;
+                        if (isDirectParaPPr) hasExplicitSpecialInd = true;
                     } else if (hTw !== null && parseInt(hTw, 10) > 0) {
                         specialType = 'hanging';
                         const hVal = parseInt(hTw, 10);
                         specialChars = +(hVal / charTw).toFixed(2);
-                        hasExplicitSpecialInd = true;
-                        if (lTw !== null && lC === null) {
+                        if (isDirectParaPPr) hasExplicitSpecialInd = true;
+                        if (lTw !== null && (lCVal === null || lCVal === 0)) {
                             leftChars = Math.max(0, +((parseInt(lTw, 10) - hVal) / charTw).toFixed(2));
-                            hasExplicitLeftInd = true;
+                            if (isDirectParaPPr) hasExplicitLeftInd = true;
                         }
+                    } else if (fCVal === 0 || hCVal === 0) {
+                        specialType = 'none';
+                        specialChars = 0;
                     }
                 };
 
-                const applyPPrFromNode = (pPrNode) => {
+                const applyPPrFromNode = (pPrNode, isDirectParaPPr = false) => {
                     if (!pPrNode) return;
                     const pbb = findFirstChildByLocal(pPrNode, 'pageBreakBefore');
                     if (pbb && getAttrLocal(pbb, 'val') !== '0' && getAttrLocal(pbb, 'val') !== 'false') {
@@ -26457,7 +26475,7 @@ ${appStylesText}
                     }
                     const ind = findFirstChildByLocal(pPrNode, 'ind');
                     if (ind) {
-                        applyIndFromNode(ind);
+                        applyIndFromNode(ind, isDirectParaPPr);
                     }
                     const ctxSpacing = findFirstChildByLocal(pPrNode, 'contextualSpacing');
                     if (ctxSpacing && getAttrLocal(ctxSpacing, 'val') !== '0' && getAttrLocal(ctxSpacing, 'val') !== 'false') {
@@ -26550,7 +26568,7 @@ ${appStylesText}
                         const sz = findFirstChildByLocal(paraRPr, 'sz');
                         if (sz && getAttrLocal(sz, 'val')) fontPt = parseInt(getAttrLocal(sz, 'val'), 10) / 2;
                     }
-                    applyPPrFromNode(pPr);
+                    applyPPrFromNode(pPr, true);
                 }
 
                 // 見出しスタイル等で styles.xml に numPr が無く numbering.xml の <w:lvl><w:pStyle> 逆引きのみで紐付くケースを解決
@@ -27493,28 +27511,24 @@ ${appStylesText}
                 }
                 pEl.querySelectorAll('.ooxml-tcy[data-tcy-gid]').forEach(el => delete el.dataset.tcyGid);
 
-                // Wordのrsid分割等で同一 w:fitText (@w:id または同一幅の連続Run) が複数Runに分断されていた場合、1つの .ooxml-fit-text へ統合してから1文字ずつ等間隔配置する！
-                const fitSpans = Array.from(pEl.querySelectorAll('.ooxml-fit-text[data-fit-gid]'));
-                for (let fi = 0; fi < fitSpans.length - 1; fi++) {
-                    const curFit = fitSpans[fi];
-                    const nextFit = fitSpans[fi + 1];
-                    if (!curFit.isConnected || !nextFit.isConnected) continue;
-                    if (curFit.dataset.fitGid && curFit.dataset.fitGid === nextFit.dataset.fitGid) {
-                        const betweenR = document.createRange();
-                        betweenR.setStartAfter(curFit);
-                        betweenR.setEndBefore(nextFit);
-                        if (betweenR.toString() === '') {
-                            curFit.textContent = (curFit.textContent || '') + (nextFit.textContent || '');
-                            const nextParent = nextFit.parentElement;
-                            nextFit.remove();
-                            if (nextParent && nextParent !== pEl && !nextParent.textContent && !nextParent.querySelector('img, br')) {
-                                nextParent.remove();
-                            }
-                            fitSpans.splice(fi + 1, 1);
-                            fi -= 1;
+                // 同一 w:fitText (@w:id) を持つ要素群を（別の装飾 <span> に包まれていても）確実に先頭要素へ1つに統合する！
+                const fitByGid = new Map();
+                Array.from(pEl.querySelectorAll('.ooxml-fit-text[data-fit-gid]')).forEach(fEl => {
+                    const gid = fEl.dataset.fitGid;
+                    if (!gid || gid.startsWith('val_')) return; // 明示 w:id があるものは同IDで確実に統合
+                    if (!fitByGid.has(gid)) {
+                        fitByGid.set(gid, fEl);
+                    } else {
+                        const master = fitByGid.get(gid);
+                        master.textContent = (master.textContent || '') + (fEl.textContent || '');
+                        let cur = fEl;
+                        const parent = cur.parentElement;
+                        cur.remove();
+                        if (parent && parent !== pEl && !parent.textContent && !parent.querySelector('img, br, .ooxml-fit-text')) {
+                            parent.remove();
                         }
                     }
-                }
+                });
                 Array.from(pEl.querySelectorAll('.ooxml-fit-text')).forEach(fEl => {
                     const wPt = parseFloat(fEl.dataset.fitWidthPt || fEl.style.width) || 42;
                     const fPt = parseFloat(fEl.dataset.fitFontPt || fontPt) || 10.5;

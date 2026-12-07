@@ -222,6 +222,7 @@
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 6px 20px rgba(15, 23, 42, 0.09);
             border: 1px solid #dadce0;
             position: relative;
+            z-index: 1;
             flex-shrink: 0;
             font-family: 'BIZ UDPMincho', 'Yu Mincho', 'MS Mincho', 'Noto Serif JP', serif;
             color: #000000;
@@ -644,7 +645,7 @@
             width: 5mm;
             height: 5mm;
             pointer-events: none;
-            z-index: 4;
+            z-index: 2;
         }
         .mg-tl {
             top: calc(var(--margin-top-mm) * 1mm - 5mm);
@@ -671,14 +672,13 @@
             border-top: 1px solid #94a3b8;
         }
 
-        /* 各ページ内の本文編集領域（左右余白へ広げた表の外枠も切れずに操作できるよう横方向可視化） */
+        /* 各ページ内の本文編集領域（上下左右の余白へ配置された枠・図形・公印も一切クリップせず表示） */
         .a4-page-body {
             outline: none;
             position: relative;
-            z-index: 5;
+            z-index: auto;
             height: calc((var(--sheet-height-mm) - var(--margin-top-mm) - var(--margin-bottom-mm)) * 1mm);
-            overflow-x: visible;
-            overflow-y: clip;
+            overflow: visible;
             letter-spacing: calc(var(--doc-letter-spacing-pt) * 1pt);
         }
 
@@ -1296,9 +1296,15 @@
             box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
         }
         .ooxml-textbox.selected-tbx,
-        .ooxml-autoshape.selected-tbx {
+        .ooxml-autoshape.selected-tbx,
+        .ooxml-inline-img.selected-img {
             outline: 2px solid #0b57d0;
             outline-offset: 2px;
+            z-index: 30 !important;
+        }
+        /* Wordの「テキストの背面 (behindDoc="1")」オブジェクト：白紙背景の上・本文文字の下に描画 */
+        .ooxml-behind-doc {
+            z-index: -1 !important;
         }
         /* OOXML オートシェイプ（丸囲み・角丸四角・中括弧・直線等：背面文字を隠さずドラッグ移動可能） */
         .ooxml-autoshape {
@@ -1455,7 +1461,7 @@
             color: #475569;
             border-bottom: 1px dashed transparent;
             outline: none;
-            z-index: 6;
+            z-index: 4;
         }
         .a4-footer-zone {
             position: absolute;
@@ -1467,7 +1473,11 @@
             color: #334155;
             border-top: 1px dashed transparent;
             outline: none;
-            z-index: 6;
+            z-index: 4;
+        }
+        .a4-header-zone:focus-within,
+        .a4-footer-zone:focus-within {
+            z-index: 20;
         }
         .a4-header-zone:hover,
         .a4-header-zone:focus-within,
@@ -3077,8 +3087,14 @@
                     <span class="text-[10.5px] text-[#444746] mr-0.5">配置:</span>
                     <button type="button" id="objWrapInlineBtn" onmousedown="event.preventDefault()" onclick="setSelectedObjectWrapMode('inline')" class="px-2 py-0.5 rounded hover:bg-[#edf2fa] text-[#444746] text-[11px] font-medium">行内(重ならない)</button>
                     <button type="button" id="objWrapFloatBtn" onmousedown="event.preventDefault()" onclick="setSelectedObjectWrapMode('overlay')" class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded bg-[#0b57d0] text-white text-[11px] font-semibold" title="マウスで好きな位置へドラッグ移動できます">
-                        <span class="ms-icon text-[14px]">drag_pan</span><span>自由移動(前面)</span>
+                        <span class="ms-icon text-[14px]">drag_pan</span><span>自由移動</span>
                     </button>
+                </div>
+
+                <!-- 重なり順（最前面へ ／ テキストの背面へ） -->
+                <div class="flex items-center gap-0.5 bg-white border border-[#c4c7c5] rounded-lg px-1.5 py-0.5 shrink-0" title="文字や他の図形との重なり順を切り替えます">
+                    <button type="button" id="objZFrontBtn" onmousedown="event.preventDefault()" onclick="setSelectedObjectLayerOrder('front')" class="px-1.5 py-0.5 rounded bg-[#c2e7ff] text-[#001d35] text-[10.5px] font-semibold" title="文字や他の図形の前面に表示します">前面</button>
+                    <button type="button" id="objZBehindBtn" onmousedown="event.preventDefault()" onclick="setSelectedObjectLayerOrder('behind')" class="px-1.5 py-0.5 rounded hover:bg-[#edf2fa] text-[#444746] text-[10.5px] font-medium" title="テキストの背面（公印・背景枠用）へ配置します">文字背面</button>
                 </div>
 
                 <!-- 実寸幅プリセット＆スライダー -->
@@ -6305,7 +6321,16 @@
             const isMultiCol = Boolean(sheet ? (sheet.classList.contains('two-columns') || sheet.classList.contains('three-columns')) : state.columnCount > 1);
 
             if (!isVert && !isMultiCol) {
-                return bodyEl.scrollHeight > printableHeightPx + 1.5;
+                if (!bodyEl.querySelector('.ooxml-anchor-overlay')) {
+                    return bodyEl.scrollHeight > printableHeightPx + 1.5;
+                }
+                let maxFlowBottom = 0;
+                Array.from(bodyEl.children).forEach(ch => {
+                    if (ch.classList?.contains('ooxml-page-break')) return;
+                    const bot = ch.offsetTop + ch.offsetHeight;
+                    if (bot > maxFlowBottom) maxFlowBottom = bot;
+                });
+                return maxFlowBottom > printableHeightPx + 1.5;
             }
             if (!bodyEl.firstElementChild) return false;
 
@@ -16248,7 +16273,51 @@ ${appStylesText}
                     : 'inline-flex items-center gap-0.5 px-2 py-0.5 rounded hover:bg-[#edf2fa] text-[#444746] text-[11px] font-medium';
             }
 
+            const isBehind = objEl.classList.contains('ooxml-behind-doc') || objEl.dataset.behindDoc === '1';
+            const fBtn = document.getElementById('objZFrontBtn');
+            const bBtn = document.getElementById('objZBehindBtn');
+            if (fBtn && bBtn) {
+                fBtn.className = !isBehind
+                    ? 'px-1.5 py-0.5 rounded bg-[#c2e7ff] text-[#001d35] text-[10.5px] font-semibold'
+                    : 'px-1.5 py-0.5 rounded hover:bg-[#edf2fa] text-[#444746] text-[10.5px] font-medium';
+                bBtn.className = isBehind
+                    ? 'px-1.5 py-0.5 rounded bg-[#c2e7ff] text-[#001d35] text-[10.5px] font-semibold'
+                    : 'px-1.5 py-0.5 rounded hover:bg-[#edf2fa] text-[#444746] text-[10.5px] font-medium';
+            }
+
             syncObjectBorderPopoverUI(objEl);
+        }
+
+        function setSelectedObjectLayerOrder(orderMode) {
+            const obj = state.selectedImage;
+            if (!obj) return;
+            flushPendingHistoryBeforeCommand();
+            if (!obj.classList.contains('ooxml-anchor-overlay')) {
+                convertObjectToOverlayAtCurrentPos(obj);
+            }
+            if (orderMode === 'behind') {
+                obj.classList.add('ooxml-behind-doc');
+                obj.dataset.behindDoc = '1';
+                obj.style.zIndex = '-1';
+                showToast('オブジェクトを「テキストの背面」へ移動しました', 'info');
+            } else {
+                obj.classList.remove('ooxml-behind-doc');
+                obj.dataset.behindDoc = '0';
+                // 同一ページ内の他の前面オブジェクトより1段上の z-index を付与して最前面へ出す
+                const sheet = obj.closest('.a4-sheet');
+                let maxZ = 12;
+                sheet?.querySelectorAll('.ooxml-anchor-overlay:not(.ooxml-behind-doc)').forEach(el => {
+                    if (el !== obj) {
+                        const z = parseInt(el.style.zIndex || '12', 10) || 12;
+                        if (z > maxZ && z < 28) maxZ = z;
+                    }
+                });
+                obj.style.zIndex = String(Math.min(25, maxZ + 1));
+                showToast('オブジェクトを最前面へ移動しました', 'info');
+            }
+            syncObjectToolbarUI(obj);
+            updateStatusBarStats();
+            commitHistorySnapshot();
         }
 
         function selectVisualObject(objEl, autoSwitchTab = true) {
@@ -16999,13 +17068,19 @@ ${appStylesText}
                 const bodyRect = targetBody.getBoundingClientRect();
                 const sIdx = parseInt(targetSheet.dataset.sectionIndex || '0', 10) || 0;
                 const secLay = getSectionLayoutMetrics(sIdx);
-                const maxW = Math.max(20, secLay.widthMm - secLay.marginsMm.left - secLay.marginsMm.right - 12);
-                const maxH = Math.max(20, secLay.heightMm - secLay.marginsMm.top - secLay.marginsMm.bottom - 10);
+                const objRect = dragTarget.getBoundingClientRect();
+                const objWMm = Math.max(4, ((objRect.width / scale) / PX_PER_MM) || 15);
+                const objHMm = Math.max(4, ((objRect.height / scale) / PX_PER_MM) || 10);
+                // 上下左右の余白領域（用紙物理端から2mm内側まで）全域へ自在に配置可能にする
+                const minLeftMm = -(secLay.marginsMm.left - 2);
+                const maxLeftMm = Math.max(10, secLay.widthMm - secLay.marginsMm.left - objWMm - 2);
+                const minTopMm = -(secLay.marginsMm.top - 2);
+                const maxTopMm = Math.max(10, secLay.heightMm - secLay.marginsMm.top - objHMm - 2);
 
                 let rawLeftMm = ((clientX - grabOffsetX - bodyRect.left) / scale) / PX_PER_MM;
                 let rawTopMm = ((clientY - grabOffsetY - bodyRect.top) / scale) / PX_PER_MM;
-                rawLeftMm = Math.max(-8, Math.min(maxW, rawLeftMm));
-                rawTopMm = Math.max(-10, Math.min(maxH, rawTopMm));
+                rawLeftMm = Math.max(minLeftMm, Math.min(maxLeftMm, rawLeftMm));
+                rawTopMm = Math.max(minTopMm, Math.min(maxTopMm, rawTopMm));
 
                 const snap = altKey ? 0.1 : 0.5;
                 const snappedLeft = +(Math.round(rawLeftMm / snap) * snap).toFixed(1);
@@ -26507,8 +26582,10 @@ ${appStylesText}
                     const processDrawingOrPictNode = (visContainer) => {
                         if (!visContainer) return;
 
-                        // <wp:anchor> 座標基準 (page / margin / column / paragraph) を本文領域内のmmへ変換する共通関数
+                        // <wp:anchor> 座標基準・重なり順 (relativeHeight)・背面フラグ (behindDoc) を厳密変換する共通関数
                         const resolveAnchorPlacement = (anchorEl, objWidthMm) => {
+                            const behindDoc = ['1', 'true'].includes((getAttrLocal(anchorEl, 'behindDoc') || '').toLowerCase());
+                            const relHeight = parseInt(getAttrLocal(anchorEl, 'relativeHeight') || '0', 10) || 0;
                             const posH = findFirstChildByLocal(anchorEl, 'positionH');
                             const posV = findFirstChildByLocal(anchorEl, 'positionV');
                             const relH = posH ? (getAttrLocal(posH, 'relativeFrom') || 'column') : 'column';
@@ -26517,24 +26594,40 @@ ${appStylesText}
                             const offHEmu = posH ? parseInt(findFirstChildByLocal(posH, 'posOffset')?.textContent || '0', 10) : 0;
                             const offVEmu = posV ? parseInt(findFirstChildByLocal(posV, 'posOffset')?.textContent || '0', 10) : 0;
 
-                            let leftMm = +((offHEmu / EMU_PER_PT) / PT_PER_MM).toFixed(1);
-                            let topMm = +((offVEmu / EMU_PER_PT) / PT_PER_MM).toFixed(1);
+                            let leftMm = +((offHEmu / EMU_PER_PT) / PT_PER_MM).toFixed(2);
+                            let topMm = +((offVEmu / EMU_PER_PT) / PT_PER_MM).toFixed(2);
                             const printableW = state.sheetWidthMm - state.marginsMm.left - state.marginsMm.right;
+                            const printableH = state.sheetHeightMm - state.marginsMm.top - state.marginsMm.bottom;
 
                             if (relH === 'page' || relH === 'leftMargin') {
-                                leftMm = +(leftMm - state.marginsMm.left).toFixed(1);
+                                leftMm = +(leftMm - state.marginsMm.left).toFixed(2);
+                            } else if (relH === 'rightMargin') {
+                                leftMm = +(printableW + leftMm).toFixed(2);
                             }
                             if (alignH === 'center') {
-                                leftMm = Math.max(0, +((printableW - objWidthMm) / 2).toFixed(1));
+                                leftMm = Math.max(0, +((printableW - objWidthMm) / 2).toFixed(2));
                             } else if (alignH === 'right') {
-                                leftMm = Math.max(0, +(printableW - objWidthMm).toFixed(1));
+                                leftMm = Math.max(0, +(printableW - objWidthMm).toFixed(2));
                             }
 
-                            const isPageRelV = (relV === 'page' || relV === 'margin' || relV === 'topMargin');
-                            if (relV === 'page') {
-                                topMm = +(topMm - state.marginsMm.top).toFixed(1);
+                            const isPageRelV = (relV === 'page' || relV === 'margin' || relV === 'topMargin' || relV === 'bottomMargin');
+                            if (relV === 'page' || relV === 'topMargin') {
+                                topMm = +(topMm - state.marginsMm.top).toFixed(2);
+                            } else if (relV === 'bottomMargin') {
+                                topMm = +(printableH + topMm).toFixed(2);
                             }
-                            return { alignH, relV, isPageRelV, leftMm, topMm, printableW };
+                            return { alignH, relV, isPageRelV, leftMm, topMm, printableW, behindDoc, relHeight };
+                        };
+
+                        const applyParsedLayerOrder = (el, behindDoc, relHeight) => {
+                            el.dataset.relZ = String(relHeight || 0);
+                            el.dataset.behindDoc = behindDoc ? '1' : '0';
+                            if (behindDoc) {
+                                el.classList.add('ooxml-behind-doc');
+                                el.style.zIndex = '-1';
+                            } else {
+                                el.style.zIndex = '12';
+                            }
                         };
 
                         // A. テキストボックス (<w:txbxContent>) の検出と構築（DrawingML wps:txbx ＆ VML v:textbox 共通）
@@ -26643,10 +26736,12 @@ ${appStylesText}
                                 } else if (wrapNone) {
                                     tbxDiv.classList.add('ooxml-anchor-overlay');
                                     tbxDiv.dataset.anchorMode = 'overlay';
-                                    tbxDiv.style.left = `${Math.max(-15, Math.min(maxAllowedLeftMm, pl.leftMm))}mm`;
-                                    tbxDiv.style.top = `${Math.max(-22, Math.min(260, pl.topMm))}mm`;
+                                    tbxDiv.style.left = `${pl.leftMm}mm`;
+                                    tbxDiv.style.top = `${pl.topMm}mm`;
                                     tbxDiv.dataset.posLeftMm = String(pl.leftMm);
                                     tbxDiv.dataset.posTopMm = String(pl.topMm);
+                                    if (pl.isPageRelV) tbxDiv.dataset.pageBodyTopMm = String(pl.topMm);
+                                    applyParsedLayerOrder(tbxDiv, pl.behindDoc, pl.relHeight);
                                     pEl.classList.remove('ooxml-has-inline-object');
                                 } else {
                                     pEl.classList.add('ooxml-has-inline-object');
@@ -26789,15 +26884,15 @@ ${appStylesText}
                                     }
                                 } else if (wrapNone) {
                                     const paraHasOwnText = Boolean(rawParaText);
-                                    if (paraHasOwnText && (!pl.isPageRelV || imgWidthMm <= 35 || behindDoc)) {
+                                    if (paraHasOwnText && (!pl.isPageRelV || imgWidthMm <= 45 || behindDoc)) {
                                         img.classList.add('ooxml-anchor-overlay');
                                         img.dataset.anchorMode = 'overlay';
-                                        img.dataset.behindDoc = behindDoc ? '1' : '0';
-                                        if (behindDoc) img.style.zIndex = '1';
-                                        img.style.left = `${Math.max(-10, Math.min(pl.printableW - 5, pl.leftMm))}mm`;
-                                        img.style.top = `${Math.max(-18, Math.min(245, pl.topMm))}mm`;
+                                        img.style.left = `${pl.leftMm}mm`;
+                                        img.style.top = `${pl.topMm}mm`;
                                         img.dataset.posLeftMm = String(pl.leftMm);
                                         img.dataset.posTopMm = String(pl.topMm);
+                                        if (pl.isPageRelV) img.dataset.pageBodyTopMm = String(pl.topMm);
+                                        applyParsedLayerOrder(img, behindDoc, pl.relHeight);
                                     } else {
                                         pEl.classList.add('ooxml-has-inline-object');
                                         img.classList.add('ooxml-wrap-tb');
@@ -26990,6 +27085,8 @@ ${appStylesText}
                                 shapeEl.style.top = `${pl.topMm}mm`;
                                 shapeEl.dataset.posLeftMm = String(pl.leftMm);
                                 shapeEl.dataset.posTopMm = String(pl.topMm);
+                                if (pl.isPageRelV) shapeEl.dataset.pageBodyTopMm = String(pl.topMm);
+                                applyParsedLayerOrder(shapeEl, pl.behindDoc, pl.relHeight);
                             } else if (vShapeNode) {
                                 const stStr = vShapeNode.getAttribute('style') || '';
                                 if (/position\s*:\s*absolute/i.test(stStr)) {
@@ -27885,6 +27982,26 @@ ${appStylesText}
             updateRoundTripVaultUI(file.name, Object.keys(state.loadedMediaByRelId).length);
 
             paginateDocument(false, staging);
+            // Wordの relativeHeight 順に前面オブジェクトの重なり順 (z-index: 10〜24) を整列し、ページ基準縦座標があれば親段落オフセット分を補正
+            getAllSheets().forEach(sh => {
+                const fgObjs = Array.from(sh.querySelectorAll('.ooxml-anchor-overlay:not(.ooxml-behind-doc)'));
+                fgObjs
+                    .sort((a, b) => (parseInt(a.dataset.relZ || '0', 10) || 0) - (parseInt(b.dataset.relZ || '0', 10) || 0))
+                    .forEach((el, idx) => {
+                        el.style.zIndex = String(Math.min(24, 10 + idx));
+                    });
+                sh.querySelectorAll('.ooxml-anchor-overlay[data-page-body-top-mm]').forEach(el => {
+                    const hostP = el.closest('.a4-page-body > p');
+                    const targetBodyTopMm = parseFloat(el.dataset.pageBodyTopMm || '0') || 0;
+                    if (hostP) {
+                        const pTopMm = hostP.offsetTop / PX_PER_MM;
+                        const relTopMm = +(targetBodyTopMm - pTopMm).toFixed(2);
+                        el.style.top = `${relTopMm}mm`;
+                        el.dataset.posTopMm = String(relTopMm);
+                    }
+                    delete el.dataset.pageBodyTopMm;
+                });
+            });
             recalculateAllTablesInDocument();
             // Base64画像のデコード完了後に実際の画像高さを反映して改ページ位置を最終確定する
             const loadedImgs = Array.from(document.querySelectorAll('#editorContent img'));

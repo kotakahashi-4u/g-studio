@@ -23987,8 +23987,9 @@ ${appStylesText}
             const fillXml = fHex ? `<a:solidFill><a:srgbClr val="${fHex}"/></a:solidFill>` : `<a:noFill/>`;
             const lnXml = strokePt > 0 ? `<a:ln w="${wEmu}"><a:solidFill><a:srgbClr val="${sHex}"/></a:solidFill></a:ln>` : `<a:ln><a:noFill/></a:ln>`;
 
-            const graphicXml = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>${fillXml}${lnXml}</wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic>`;
-            return `<w:drawing><wp:anchor distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="251661312" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>${posXEmu}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${posYEmu}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${docPrId}" name="AutoShape ${docPrId}"/><wp:cNvGraphicFramePr/>${graphicXml}</wp:anchor></w:drawing>`;
+            const behindDoc = (shapeEl.dataset.behindDoc === '1' || shapeEl.classList.contains('ooxml-behind-doc')) ? '1' : '0';
+            const graphicXml = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>${fillXml}${lnXml}</wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic>`;
+            return `<w:drawing><wp:anchor distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="251661312" behindDoc="${behindDoc}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>${posXEmu}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${posYEmu}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${docPrId}" name="AutoShape ${docPrId}"/><wp:cNvGraphicFramePr/>${graphicXml}</wp:anchor></w:drawing>`;
         }
 
         function buildTextBoxDrawingXml(tbxEl, exportMediaCtx, docPrId) {
@@ -24013,10 +24014,11 @@ ${appStylesText}
             });
             if (!innerContentXml) innerContentXml = `<w:p/>`;
 
-            const graphicXml = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr txBox="1"/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${fillXml}${lnXml}</wps:spPr><wps:txbx><w:txbxContent>${innerContentXml}</w:txbxContent></wps:txbx><wps:bodyPr lIns="91440" tIns="45720" rIns="91440" bIns="45720" autoFit="1"/></wps:wsp></a:graphicData></a:graphic>`;
+            const graphicXml = `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr txBox="1"/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${fillXml}${lnXml}</wps:spPr><wps:txbx><w:txbxContent>${innerContentXml}</w:txbxContent></wps:txbx><wps:bodyPr lIns="91440" tIns="45720" rIns="91440" bIns="45720"><a:spAutoFit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic>`;
 
             // 自由移動モード (ooxml-anchor-overlay) または左右回り込み指定時は <wp:anchor> で座標を正確に保存
             if (tbxEl.classList.contains('ooxml-anchor-overlay') || tbxEl.dataset.anchorMode || tbxEl.classList.contains('ooxml-float-left') || tbxEl.classList.contains('ooxml-float-right')) {
+                const behindDoc = (tbxEl.dataset.behindDoc === '1' || tbxEl.classList.contains('ooxml-behind-doc')) ? '1' : '0';
                 const posXMm = parseFloat(tbxEl.dataset.posLeftMm ?? tbxEl.style.left ?? '0') || 0;
                 const posYMm = parseFloat(tbxEl.dataset.posTopMm ?? tbxEl.style.top ?? '0') || 0;
                 const posXEmu = Math.round(posXMm * PT_PER_MM * EMU_PER_PT);
@@ -24030,7 +24032,7 @@ ${appStylesText}
                     posHXml = `<wp:positionH relativeFrom="column"><wp:align>left</wp:align></wp:positionH>`;
                     wrapXml = `<wp:wrapSquare wrapText="bothSides"/>`;
                 }
-                return `<w:drawing><wp:anchor distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="251660288" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>${posHXml}<wp:positionV relativeFrom="paragraph"><wp:posOffset>${posYEmu}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${wrapXml}<wp:docPr id="${docPrId}" name="TextBox ${docPrId}"/><wp:cNvGraphicFramePr/>${graphicXml}</wp:anchor></w:drawing>`;
+                return `<w:drawing><wp:anchor distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="251660288" behindDoc="${behindDoc}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>${posHXml}<wp:positionV relativeFrom="paragraph"><wp:posOffset>${posYEmu}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>${wrapXml}<wp:docPr id="${docPrId}" name="TextBox ${docPrId}"/><wp:cNvGraphicFramePr/>${graphicXml}</wp:anchor></w:drawing>`;
             }
 
             return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${docPrId}" name="TextBox ${docPrId}"/><wp:cNvGraphicFramePr/>${graphicXml}</wp:inline></w:drawing>`;
@@ -24053,8 +24055,8 @@ ${appStylesText}
         function serializeInlineRuns(containerNode, defaultFontPt, exportMediaCtx) {
             let runsXml = '';
             const nextRevId = () => {
-                if (!exportMediaCtx) return 1;
-                exportMediaCtx.revSeq = (exportMediaCtx.revSeq || 0) + 1;
+                if (!exportMediaCtx) return 30001;
+                exportMediaCtx.revSeq = (exportMediaCtx.revSeq || 30000) + 1;
                 return exportMediaCtx.revSeq;
             };
             const walk = (node, st) => {
@@ -24303,12 +24305,13 @@ ${appStylesText}
 
         function serializeParagraphToXml(pEl, fallbackLinePt, exportMediaCtx) {
             const linePt = parseFloat(pEl.dataset?.linePt || pEl.style?.lineHeight) || fallbackLinePt;
-            const lineRule = pEl.dataset?.lineRule || 'exact';
-            const lineTwips = lineRule === 'auto' && pEl.dataset?.lineMultiple
+            const rawLineRule = pEl.dataset?.lineRule || 'exact';
+            const lineRule = ['exact', 'atLeast', 'auto'].includes(rawLineRule) ? rawLineRule : 'exact';
+            const lineTwips = Math.max(20, lineRule === 'auto' && pEl.dataset?.lineMultiple
                 ? Math.round(parseFloat(pEl.dataset.lineMultiple) * 240)
-                : Math.round(linePt * TWIPS_PER_PT);
-            const beforePt = parseFloat(pEl.dataset?.spaceBeforePt || '0') || 0;
-            const afterPt = parseFloat(pEl.dataset?.spaceAfterPt || '0') || 0;
+                : Math.round(linePt * TWIPS_PER_PT));
+            const beforePt = Math.max(0, parseFloat(pEl.dataset?.spaceBeforePt || '0') || 0);
+            const afterPt = Math.max(0, parseFloat(pEl.dataset?.spaceAfterPt || '0') || 0);
             const beforeTw = Math.round(beforePt * TWIPS_PER_PT);
             const afterTw = Math.round(afterPt * TWIPS_PER_PT);
             const pStyleXml = pEl.dataset?.pStyleId ? `<w:pStyle w:val="${escapeXml(pEl.dataset.pStyleId)}"/>` : '';
@@ -24317,8 +24320,9 @@ ${appStylesText}
                 ? `<w:numPr><w:ilvl w:val="${parseInt(pEl.dataset.numIlvl || '0', 10)}"/><w:numId w:val="${escapeXml(pEl.dataset.numId)}"/></w:numPr>`
                 : '';
 
-            const alignCss = pEl.style?.textAlign || 'left';
-            const jcVal = pEl.dataset?.jcDistribute === 'true' ? 'distribute' : (alignCss === 'justify' ? 'both' : alignCss);
+            const rawAlign = (pEl.style?.textAlign || 'left').toLowerCase().trim();
+            const jcMap = { left: 'left', start: 'left', center: 'center', '-webkit-center': 'center', right: 'right', end: 'right', justify: 'both', both: 'both' };
+            const jcVal = pEl.dataset?.jcDistribute === 'true' ? 'distribute' : (jcMap[rawAlign] || 'left');
 
             const fontPt = parseFloat(pEl.style?.fontSize) || state.defaultFontSizePt;
             const charUnitPt = getParagraphCharAdvancePt(pEl);
@@ -24423,7 +24427,7 @@ ${appStylesText}
                 bmSet.forEach(bmName => {
                     if (exportMediaCtx.emittedBookmarks.has(bmName)) return;
                     exportMediaCtx.emittedBookmarks.add(bmName);
-                    exportMediaCtx.bookmarkSeq = (exportMediaCtx.bookmarkSeq || 0) + 1;
+                    exportMediaCtx.bookmarkSeq = (exportMediaCtx.bookmarkSeq || 10000) + 1;
                     const bmId = exportMediaCtx.bookmarkSeq;
                     bmStarts += `<w:bookmarkStart w:id="${bmId}" w:name="${escapeXml(bmName)}"/>`;
                     bmEnds += `<w:bookmarkEnd w:id="${bmId}"/>`;
@@ -24446,7 +24450,7 @@ ${appStylesText}
             if (hostFormulaTd?.dataset?.formula && pEl === hostFormulaTd.querySelector(':scope > p') && runsXml) {
                 runsXml = `<w:fldSimple w:instr=" =${escapeXml(hostFormulaTd.dataset.formula)} ">${runsXml}</w:fldSimple>`;
             }
-            return `<w:p><w:pPr>${pStyleXml}${numPrXml}<w:kinsoku/>${pBdrXml}${pShdXml}${tabsXml}<w:spacing w:before="${beforeTw}" w:after="${afterTw}" w:line="${lineTwips}" w:lineRule="${lineRule}"/>${indXml}<w:jc w:val="${jcVal}"/></w:pPr>${runsXml}</w:p>`;
+            return `<w:p><w:pPr>${pStyleXml}${numPrXml}${pBdrXml}${pShdXml}${tabsXml}<w:kinsoku/><w:spacing w:before="${beforeTw}" w:after="${afterTw}" w:line="${lineTwips}" w:lineRule="${lineRule}"/>${indXml}<w:jc w:val="${jcVal}"/></w:pPr>${runsXml}</w:p>`;
         }
 
         function ooxmlBorderNodeToCss(bNode) {
@@ -24575,7 +24579,7 @@ ${appStylesText}
                 const rowTrackMode = trDom?.dataset?.tcRow || (tblTrackMode === 'ins' ? 'ins' : (tblTrackMode === 'del' ? 'del' : ''));
                 const rowAuthor = escapeXml(trDom?.dataset?.tcAuthor || tableEl.dataset.tcAuthor || 'DocxBridge');
                 if (rowTrackMode === 'ins' || rowTrackMode === 'del') {
-                    exportMediaCtx.revSeq = (exportMediaCtx.revSeq || 0) + 1;
+                    exportMediaCtx.revSeq = (exportMediaCtx.revSeq || 30000) + 1;
                     const tag = rowTrackMode === 'ins' ? 'ins' : 'del';
                     trPrInner += `<w:${tag} w:id="${exportMediaCtx.revSeq}" w:author="${rowAuthor}"/>`;
                 }
@@ -24836,6 +24840,8 @@ ${appStylesText}
                 const bottomTw = Math.round(state.marginsMm.bottom * TWIPS_PER_MM);
                 const leftTw = Math.round(state.marginsMm.left * TWIPS_PER_MM);
                 const rightTw = Math.round(state.marginsMm.right * TWIPS_PER_MM);
+                const hdrDistTw = Math.round((state.headerDistMm || 8) * TWIPS_PER_MM);
+                const ftrDistTw = Math.round((state.footerDistMm || 8) * TWIPS_PER_MM);
                 const linePitchTw = Math.round(state.defaultLineHeightPt * TWIPS_PER_PT);
                 const charSpaceVal = Math.round(state.letterSpacingPt * 4096);
                 const docGridXml = state.docGridType === 'linesAndChars'
@@ -24885,22 +24891,38 @@ ${appStylesText}
                 let zip;
                 let sectRefsXml = '';
 
-                const ensurePartInZipAndRels = async (z, relId, relTypeSuffix, targetFile, contentType, xmlBody) => {
-                    z.file(`word/${targetFile}`, xmlBody);
+                // Singleton暗黙パート(comments/footnotes)の重複追加と、再保存時の重複rIdを100%防ぐ堅牢リレーション更新ヘルパー
+                const upsertRelTagInRelsStr = (relsStr, relId, fullTypeUri, targetFile, extraAttrs = '', isSingletonType = false) => {
+                    if (isSingletonType) {
+                        const existingTypeMatch = relsStr.match(new RegExp(`<Relationship\\b[^>]*Type=["']${fullTypeUri.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["'][^>]*\\/?>`, 'i'));
+                        if (existingTypeMatch) {
+                            const tgtMatch = existingTypeMatch[0].match(/Target=["']([^"']+)["']/i);
+                            const existingTarget = tgtMatch ? tgtMatch[1].replace(/^\/?word\//, '') : targetFile;
+                            return { relsStr, targetFile: existingTarget };
+                        }
+                    }
+                    const idRe = new RegExp(`<Relationship\\b[^>]*\\bId=["']${relId}["'][^>]*\\/?>`, 'gi');
+                    const cleaned = relsStr.replace(idRe, '');
+                    const relTag = `<Relationship Id="${relId}" Type="${fullTypeUri}" Target="${targetFile}"${extraAttrs}/>`;
+                    return { relsStr: cleaned.replace('</Relationships>', `${relTag}</Relationships>`), targetFile };
+                };
+
+                const ensurePartInZipAndRels = async (z, relId, relTypeSuffix, targetFile, contentType, xmlBody, isSingletonType = false) => {
                     const relsPath = 'word/_rels/document.xml.rels';
                     let relsStr = z.file(relsPath)
                         ? await z.file(relsPath).async('string')
                         : `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>`;
-                    if (!relsStr.includes(`Id="${relId}"`)) {
-                        const relTag = `<Relationship Id="${relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${relTypeSuffix}" Target="${targetFile}"/>`;
-                        relsStr = relsStr.replace('</Relationships>', `${relTag}</Relationships>`);
-                        z.file(relsPath, relsStr);
-                    }
+                    const fullType = `http://schemas.openxmlformats.org/officeDocument/2006/relationships/${relTypeSuffix}`;
+                    const upserted = upsertRelTagInRelsStr(relsStr, relId, fullType, targetFile, '', isSingletonType);
+                    const finalTarget = upserted.targetFile;
+                    z.file(relsPath, upserted.relsStr);
+                    z.file(`word/${finalTarget}`, xmlBody);
+
                     const ctPath = '[Content_Types].xml';
                     if (z.file(ctPath)) {
                         let ctStr = await z.file(ctPath).async('string');
-                        if (!ctStr.includes(`PartName="/word/${targetFile}"`)) {
-                            ctStr = ctStr.replace('</Types>', `<Override PartName="/word/${targetFile}" ContentType="${contentType}"/></Types>`);
+                        if (!ctStr.includes(`PartName="/word/${finalTarget}"`)) {
+                            ctStr = ctStr.replace('</Types>', `<Override PartName="/word/${finalTarget}" ContentType="${contentType}"/></Types>`);
                             z.file(ctPath, ctStr);
                         }
                     }
@@ -24908,7 +24930,6 @@ ${appStylesText}
 
                 if (state.loadedZipBuffer) {
                     zip = await JSZip.loadAsync(state.loadedZipBuffer);
-                    // 既存の styles.xml に新しく使った見出しスタイル (Heading1〜5) や目次スタイル (TOC1〜5) が無ければ非破壊で補完する
                     if (zip.file('word/styles.xml')) {
                         let existingStylesXml = await zip.file('word/styles.xml').async('string');
                         let appendedStyles = '';
@@ -24923,10 +24944,21 @@ ${appStylesText}
                             zip.file('word/styles.xml', existingStylesXml);
                         }
                     }
-                    const prevDocXml = zip.file('word/document.xml') ? await zip.file('word/document.xml').async('string') : '';
-                    const refMatches = prevDocXml.match(/<w:(headerReference|footerReference)[^>]*\/>/g) || [];
 
-                    // 既存ZIPのヘッダー・フッターが画面上で編集されていた場合は該当XMLを更新、新規追加されていた場合はパートを作成
+                    // 元の最終 sectPr から重複なく headerReference / footerReference を抽出
+                    const prevDocXml = zip.file('word/document.xml') ? await zip.file('word/document.xml').async('string') : '';
+                    const allSectBlocks = prevDocXml.match(/<w:sectPr\b[\s\S]*?<\/w:sectPr>/g) || [];
+                    const lastSectStr = allSectBlocks.length > 0 ? allSectBlocks[allSectBlocks.length - 1] : prevDocXml;
+                    const rawRefMatches = lastSectStr.match(/<w:(headerReference|footerReference)\b[^>]*\/>/g) || [];
+                    const refMapByKindType = new Map();
+                    rawRefMatches.forEach(tag => {
+                        const kind = tag.includes('headerReference') ? 'hdr' : 'ftr';
+                        const tm = tag.match(/w:type=["']([^"']+)["']/);
+                        const rType = tm ? tm[1] : 'default';
+                        refMapByKindType.set(`${kind}:${rType}`, tag);
+                    });
+                    const refMatches = Array.from(refMapByKindType.values());
+
                     if (state.headerModifiedByUser || (!refMatches.some(r => r.includes('headerReference') && r.includes('default')) && hasHdrDefault)) {
                         await ensurePartInZipAndRels(zip, 'rIdBridgeHdrDef', 'header', 'header_bridge_def.xml', 'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml', buildHeaderFooterXmlPart('hdr', state.headerHtml, 'right'));
                         const filtered = refMatches.filter(r => !(r.includes('headerReference') && r.includes('default')));
@@ -24952,16 +24984,27 @@ ${appStylesText}
                     sectRefsXml = refMatches.join('');
 
                     if (exportMediaCtx.items.length > 0) {
-                        for (const item of exportMediaCtx.items) {
-                            zip.file(`word/${item.fileName}`, item.base64, { base64: true });
-                        }
                         const relsPath = 'word/_rels/document.xml.rels';
                         let relsStr = zip.file(relsPath)
                             ? await zip.file(relsPath).async('string')
                             : `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>`;
-                        const addRels = exportMediaCtx.items.map(it => `<Relationship Id="${it.relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${it.fileName}"/>`).join('');
-                        relsStr = relsStr.replace('</Relationships>', `${addRels}</Relationships>`);
+                        for (const item of exportMediaCtx.items) {
+                            zip.file(`word/${item.fileName}`, item.base64, { base64: true });
+                            relsStr = upsertRelTagInRelsStr(relsStr, item.relId, 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image', item.fileName).relsStr;
+                        }
                         zip.file(relsPath, relsStr);
+
+                        const ctPath = '[Content_Types].xml';
+                        if (zip.file(ctPath)) {
+                            let ctStr = await zip.file(ctPath).async('string');
+                            const extMimeMap = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
+                            exportMediaCtx.items.forEach(it => {
+                                if (! new RegExp(`Extension=["']${it.ext}["']`, 'i').test(ctStr)) {
+                                    ctStr = ctStr.replace('</Types>', `<Default Extension="${it.ext}" ContentType="${extMimeMap[it.ext] || 'image/png'}"/></Types>`);
+                                }
+                            });
+                            zip.file(ctPath, ctStr);
+                        }
                     }
                 } else {
                     zip = new JSZip();
@@ -24995,7 +25038,7 @@ ${appStylesText}
 
                     const defFontName = escapeXml(state.docRawFontEastAsia || 'BIZ UDPMincho');
                     const defHalfPt = Math.round((state.defaultFontSizePt || 10.5) * 2);
-                    zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/>${ctOverrides}</Types>`);
+                    zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Default Extension="webp" ContentType="image/webp"/>${ctOverrides}</Types>`);
                     zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdDoc" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
                     zip.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${docRelsItems}</Relationships>`);
                     const newDocStandardStylesXml = `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>` +
@@ -25003,7 +25046,6 @@ ${appStylesText}
                     zip.file('word/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${defFontName}" w:hAnsi="${defFontName}" w:eastAsia="${defFontName}"/><w:sz w:val="${defHalfPt}"/><w:szCs w:val="${defHalfPt}"/></w:rPr></w:rPrDefault></w:docDefaults>${newDocStandardStylesXml}</w:styles>`);
                 }
 
-                // マルチセクション（2セクション以上）の場合、各セクション固有の header/footer パートと途中 <w:sectPr> を構築
                 ensureDefaultSectionModel();
                 const buildSectPrInnerForIndex = async (sIdx) => {
                     const sec = state.sections[Math.min(state.sections.length - 1, sIdx)];
@@ -25051,48 +25093,48 @@ ${appStylesText}
                         ? `<w:pgNumType w:start="${parseInt(sec.pageNumStart, 10)}"/>`
                         : '';
                     const vAln = sec.vAlign === 'center' ? `<w:vAlign w:val="center"/>` : '';
-                    return `${refs}${tPg}${pgNum}${secPgSzXml}<w:pgMar w:top="${sTopTw}" w:right="${sRightTw}" w:bottom="${sBottomTw}" w:left="${sLeftTw}" w:header="454" w:footer="454" w:gutter="0"/>${secColsXml}${secTextDirXml}${vAln}${docGridXml}`;
+                    // ISO/IEC 29500 CT_SectPr 厳密シーケンス順序：refs -> pgSz -> pgMar -> pgNumType -> cols -> vAlign -> titlePg -> textDirection -> docGrid
+                    return `${refs}${secPgSzXml}<w:pgMar w:top="${sTopTw}" w:right="${sRightTw}" w:bottom="${sBottomTw}" w:left="${sLeftTw}" w:header="${hdrDistTw}" w:footer="${ftrDistTw}" w:gutter="0"/>${pgNum}${secColsXml}${vAln}${tPg}${secTextDirXml}${docGridXml}`;
                 };
 
                 const breakCount = (exportMediaCtx.sectBreakPlaceholders || []).length;
+                let finalSectPrXml = '';
                 if (breakCount > 0 || state.sections.length > 1) {
                     for (let b = 0; b < breakCount; b++) {
                         const midInner = await buildSectPrInnerForIndex(b);
                         bodyXml = bodyXml.replace(`<!--__SECT_BREAK_${b}__-->`, `<w:p><w:pPr><w:sectPr>${midInner}</w:sectPr></w:pPr></w:p>`);
                     }
                     const finalInner = await buildSectPrInnerForIndex(breakCount);
-                    var finalSectPrXml = `<w:sectPr>${finalInner}</w:sectPr>`;
+                    finalSectPrXml = `<w:sectPr>${finalInner}</w:sectPr>`;
                 } else {
                     const s0 = state.sections[0];
                     const pgNum0 = (s0?.pageNumStart > 0) ? `<w:pgNumType w:start="${parseInt(s0.pageNumStart, 10)}"/>` : '';
-                    var finalSectPrXml = `<w:sectPr>${sectRefsXml}${titlePgXml}${pgNum0}${pgSzXml}<w:pgMar w:top="${topTw}" w:right="${rightTw}" w:bottom="${bottomTw}" w:left="${leftTw}" w:header="454" w:footer="454" w:gutter="0"/>${colsXml}${textDirXml}${docGridXml}</w:sectPr>`;
+                    const vAlign0 = (s0?.vAlign === 'center') ? `<w:vAlign w:val="center"/>` : '';
+                    // ISO/IEC 29500 CT_SectPr 厳密シーケンス順序
+                    finalSectPrXml = `<w:sectPr>${sectRefsXml}${pgSzXml}<w:pgMar w:top="${topTw}" w:right="${rightTw}" w:bottom="${bottomTw}" w:left="${leftTw}" w:header="${hdrDistTw}" w:footer="${ftrDistTw}" w:gutter="0"/>${pgNum0}${colsXml}${vAlign0}${titlePgXml}${textDirXml}${docGridXml}</w:sectPr>`;
                 }
 
                 const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+<w:document xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" mc:Ignorable="w14 w15 wp14">
   <w:body>
     ${bodyXml}
     ${finalSectPrXml}
   </w:body>
 </w:document>`;
 
-                // 1. 外部ハイパーリンクのリレーションシップ (TargetMode="External") を document.xml.rels に出力
+                // 1. 外部ハイパーリンクのリレーションシップを重複IDゼロで更新
                 if (exportMediaCtx.hyperlinks && exportMediaCtx.hyperlinks.length > 0) {
                     const relsPath = 'word/_rels/document.xml.rels';
                     let relsStr = zip.file(relsPath)
                         ? await zip.file(relsPath).async('string')
                         : `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>`;
-                    const linkRels = exportMediaCtx.hyperlinks
-                        .filter(hl => !relsStr.includes(`Id="${hl.relId}"`))
-                        .map(hl => `<Relationship Id="${hl.relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escapeXml(hl.url)}" TargetMode="External"/>`)
-                        .join('');
-                    if (linkRels) {
-                        relsStr = relsStr.replace('</Relationships>', `${linkRels}</Relationships>`);
-                        zip.file(relsPath, relsStr);
-                    }
+                    exportMediaCtx.hyperlinks.forEach(hl => {
+                        relsStr = upsertRelTagInRelsStr(relsStr, hl.relId, 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink', escapeXml(hl.url), ' TargetMode="External"').relsStr;
+                    });
+                    zip.file(relsPath, relsStr);
                 }
 
-                // 2. 校閲コメント (word/comments.xml) の出力（解決済みで0件になった場合は既存ZIP内の古いコメントを空にする）
+                // 2. 校閲コメント (word/comments.xml) の出力（既存リレーションがあればそのまま上書き利用し重複追加しない）
                 if ((state.comments && state.comments.length > 0) || zip.file('word/comments.xml')) {
                     const commentItemsXml = (state.comments || []).map((c, idx) => {
                         const numId = validCommentIdMap.get(String(c.id)) || String(idx + 1);
@@ -25109,11 +25151,12 @@ ${appStylesText}
                         'comments',
                         'comments.xml',
                         'application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml',
-                        commentsXmlFull
+                        commentsXmlFull,
+                        true
                     );
                 }
 
-                // 3. 脚注 (word/footnotes.xml) の出力（Word必須の separator id="-1" / continuationSeparator id="0" 完備）
+                // 3. 脚注 (word/footnotes.xml) の出力（既存リレーションがあればそのまま上書き利用し重複追加しない）
                 if (activeFootnotes.length > 0 || zip.file('word/footnotes.xml')) {
                     const sysSeparatorsXml = `<w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>`;
                     const fnItemsXml = activeFootnotes.map(fn => {
@@ -25132,7 +25175,8 @@ ${appStylesText}
                         'footnotes',
                         'footnotes.xml',
                         'application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml',
-                        footnotesXmlFull
+                        footnotesXmlFull,
+                        true
                     );
                 }
 

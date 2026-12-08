@@ -1953,8 +1953,25 @@
     <!-- ==================== 1. トップアプリバー（z-50：最上位固定） ==================== -->
     <header class="no-print relative bg-[#f8fafd] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 z-50 shrink-0">
         <div class="flex items-center gap-2 min-w-0">
-            <div class="w-8 h-8 rounded-xl bg-[#0b57d0] text-white flex items-center justify-center shadow-sm shrink-0">
-                <span class="ms-icon">description</span>
+            <div class="w-8 h-8 flex items-center justify-center shrink-0 select-none" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" class="w-8 h-8 drop-shadow-sm">
+                    <defs>
+                        <linearGradient id="appLogoGrad" x1="0.1" y1="0" x2="0.9" y2="1">
+                            <stop offset="0%" stop-color="#1d63ed"/>
+                            <stop offset="55%" stop-color="#0b43b8"/>
+                            <stop offset="100%" stop-color="#172554"/>
+                        </linearGradient>
+                        <linearGradient id="appLogoFold" x1="0" y1="1" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#38bdf8"/>
+                            <stop offset="100%" stop-color="#6ee7b7"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M50 18h62l42 42v98a16 16 0 0 1-16 16H50a16 16 0 0 1-16-16V34a16 16 0 0 1 16-16z" fill="url(#appLogoGrad)"/>
+                    <path d="M112 18l42 42h-28a14 14 0 0 1-14-14V18z" fill="url(#appLogoFold)"/>
+                    <path d="M63 142V82h23a15 15 0 0 1 0 30H63m21 0l18 30" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="125" cy="100" r="7.5" fill="#4ade80"/>
+                    <circle cx="125" cy="138" r="7.5" fill="#4ade80"/>
+                </svg>
             </div>
             <span class="font-bold text-sm tracking-tight text-[#1f1f1f] shrink-0 select-none">Re:Docx</span>
             <span class="h-4 w-px bg-[#dadce0] mx-0.5 shrink-0"></span>

@@ -1,0 +1,3064 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#f9fbfd">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="referrer" content="no-referrer">
+  <title>無題のCSV - CommaSheets</title>
+  <link rel="manifest" href="./manifest.json">
+  <!-- Googleスプレッドシートに着想を得たCommaSheets専用SVGファビコン -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Ccircle cx='96' cy='96' r='90' fill='%23ffffff' stroke='%23e1e3e1' stroke-width='4'/%3E%3Cdefs%3E%3ClinearGradient id='g' x1='34' y1='96' x2='148' y2='96' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%230fa958'/%3E%3Cstop offset='52%25' stop-color='%231eb980'/%3E%3Cstop offset='100%25' stop-color='%2352c7ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='136' y='63' width='22' height='66' rx='9' fill='%230d8a47'/%3E%3Crect x='34' y='50' width='112' height='92' rx='20' fill='url(%23g)' stroke='%230f9d58' stroke-width='8'/%3E%3Cpath d='M65 66V113M49 81H102' stroke='white' stroke-width='10.5' stroke-linecap='round'/%3E%3Ccircle cx='118' cy='103' r='8.5' fill='white'/%3E%3Cpath d='M123 106C123 116 116.5 123 109.5 126' stroke='white' stroke-width='9' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --gs-bg: #f9fbfd;
+      --gs-toolbar: #edf2fa;
+      --gs-border: #e1e3e1;
+      --gs-grid-border: #e2e3e3;
+      --gs-header-bg: #f8f9fa;
+      --gs-select-header: #d3e3fd;
+      --gs-primary: #1a73e8;
+      --gs-primary-dark: #0b57d0;
+      --gs-text: #1f1f1f;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+      color: var(--gs-text);
+      background-color: var(--gs-bg);
+      user-select: none;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      vertical-align: middle;
+    }
+    .material-symbols-outlined.filled-icon {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    .icon-sm { font-size: 16px !important; }
+    .icon-md { font-size: 18px !important; }
+    .icon-lg { font-size: 20px !important; }
+
+    /* ツールバーアイコン・テキストボタン */
+    .tb-btn {
+      height: 28px;
+      min-width: 28px;
+      padding: 0 6px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: #444746;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+      white-space: nowrap;
+      border: none;
+      background: transparent;
+    }
+    .tb-btn:hover {
+      background-color: rgba(68, 71, 70, 0.08);
+    }
+    .tb-btn.active {
+      background-color: #d3e3fd;
+      color: #041e49;
+    }
+    .tb-divider {
+      width: 1px;
+      height: 18px;
+      background-color: #c7c7c7;
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+
+    /* メニューバーボタン */
+    .menu-btn {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 13px;
+      line-height: 20px;
+      color: #1f1f1f;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: background-color 0.1s;
+    }
+    .menu-btn:hover, .menu-btn.open {
+      background-color: #e8ebee;
+    }
+
+    /* スクロールバー（Chromebook / Google Sheets 風スリムバー） */
+    .gs-scroll::-webkit-scrollbar {
+      width: 11px;
+      height: 11px;
+    }
+    .gs-scroll::-webkit-scrollbar-track {
+      background: #f8f9fa;
+      border-left: 1px solid #e1e3e1;
+      border-top: 1px solid #e1e3e1;
+    }
+    .gs-scroll::-webkit-scrollbar-thumb {
+      background: #dadce0;
+      border-radius: 6px;
+      border: 2px solid #f8f9fa;
+    }
+    .gs-scroll::-webkit-scrollbar-thumb:hover {
+      background: #bdc1c6;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 仮想グリッドセル */
+    .grid-cell {
+      position: absolute;
+      border-right: 1px solid var(--gs-grid-border);
+      border-bottom: 1px solid var(--gs-grid-border);
+      padding: 0 5px;
+      font-size: 13px;
+      line-height: 21px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background-color: #ffffff;
+      color: #1f1f1f;
+    }
+    .no-gridlines .grid-cell {
+      border-right-color: transparent;
+      border-bottom-color: transparent;
+    }
+    .monospace-cells .grid-cell {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+    .zebra-grid .grid-cell.even-row {
+      background-color: #f8fafd;
+    }
+    .grid-cell.frozen-header-cell {
+      background-color: #f3f6fc !important;
+      font-weight: 600;
+      border-bottom: 2px solid #c4c7c5;
+    }
+
+    /* 列ヘッダー・行ヘッダー */
+    .col-hdr {
+      position: absolute;
+      top: 0;
+      height: 24px;
+      background-color: var(--gs-header-bg);
+      border-right: 1px solid #c7c7c7;
+      border-bottom: 1px solid #c7c7c7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 500;
+      color: #444746;
+      cursor: pointer;
+    }
+    .col-hdr.selected {
+      background-color: var(--gs-select-header);
+      color: #0b57d0;
+      font-weight: 600;
+    }
+    .col-resizer {
+      position: absolute;
+      top: 0;
+      right: -3px;
+      width: 6px;
+      height: 100%;
+      cursor: col-resize;
+      z-index: 5;
+    }
+    .col-resizer:hover {
+      background-color: var(--gs-primary);
+    }
+
+    .row-hdr {
+      position: absolute;
+      left: 0;
+      width: 46px;
+      background-color: var(--gs-header-bg);
+      border-right: 1px solid #c7c7c7;
+      border-bottom: 1px solid #e1e3e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #444746;
+      cursor: pointer;
+    }
+    .row-hdr.selected {
+      background-color: var(--gs-select-header);
+      color: #0b57d0;
+      font-weight: 600;
+    }
+
+    /* 選択枠と本家同様の青い丸型フィルハンドル */
+    #activeCellBox {
+      position: absolute;
+      border: 2px solid var(--gs-primary);
+      pointer-events: none;
+      z-index: 15;
+    }
+    #fillHandleDot {
+      position: absolute;
+      right: -5px;
+      bottom: -5px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--gs-primary);
+      border: 1.5px solid #ffffff;
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+    #rangeSelectionBox {
+      position: absolute;
+      border: 1px solid var(--gs-primary);
+      background-color: rgba(26, 115, 232, 0.10);
+      pointer-events: none;
+      z-index: 14;
+    }
+    #fillPreviewBox {
+      position: absolute;
+      border: 1px dashed var(--gs-primary);
+      background-color: rgba(26, 115, 232, 0.05);
+      pointer-events: none;
+      z-index: 14;
+      display: none;
+    }
+
+    /* インラインセルエディタ */
+    #cellEditorInput {
+      position: absolute;
+      z-index: 25;
+      border: 2px solid var(--gs-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      background: #ffffff;
+      color: #1f1f1f;
+      font-size: 13px;
+      padding: 0 5px;
+      outline: none;
+      display: none;
+    }
+
+    /* ドロップダウンメニュー項目 */
+    .dropdown-item {
+      padding: 6px 14px;
+      font-size: 13px;
+      color: #1f1f1f;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      cursor: pointer;
+      transition: background-color 0.08s;
+    }
+    .dropdown-item:hover {
+      background-color: #edf2fa;
+    }
+    .dropdown-shortcut {
+      font-size: 11px;
+      color: #5f6368;
+      font-family: 'Inter', sans-serif;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden select-none">
+
+  <!-- 1. トップヘッダー（アイコン + タイトル + メニューバー + ミニマル右側余白） -->
+  <header id="topHeaderSection" class="flex items-center justify-between px-3 pt-1.5 pb-0.5 bg-[#f9fbfd] shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <!-- CommaSheets カスタムアイコン（白丸バッジ + 緑〜シアングラデーション + クロス線 + カンマ） -->
+      <button id="appLogoBtn" type="button" class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-black/5 transition shrink-0" title="CommaSheets">
+        <svg viewBox="0 0 192 192" class="w-9 h-9 drop-shadow-sm" aria-hidden="true">
+          <circle cx="96" cy="96" r="90" fill="#ffffff" stroke="#e1e3e1" stroke-width="4"/>
+          <defs>
+            <linearGradient id="csGrad" x1="34" y1="96" x2="148" y2="96" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0fa958"/>
+              <stop offset="52%" stop-color="#1eb980"/>
+              <stop offset="100%" stop-color="#52c7ff"/>
+            </linearGradient>
+          </defs>
+          <rect x="136" y="63" width="22" height="66" rx="9" fill="#0d8a47"/>
+          <rect x="34" y="50" width="112" height="92" rx="20" fill="url(#csGrad)" stroke="#0f9d58" stroke-width="8"/>
+          <path d="M65 66V113M49 81H102" stroke="#ffffff" stroke-width="10.5" stroke-linecap="round"/>
+          <circle cx="118" cy="103" r="8.5" fill="#ffffff"/>
+          <path d="M123 106C123 116 116.5 123 109.5 126" stroke="#ffffff" stroke-width="9" stroke-linecap="round" fill="none"/>
+        </svg>
+      </button>
+
+      <div class="flex flex-col min-w-0">
+        <!-- ファイル名 + スター + 保存ステータス -->
+        <div class="flex items-center gap-1.5">
+          <input
+            id="docTitleInput"
+            type="text"
+            value="無題のCSV"
+            aria-label="CSVファイル名"
+            class="text-[17px] leading-[22px] font-normal text-[#1f1f1f] bg-transparent border border-transparent hover:border-[#747775] focus:border-[#1a73e8] focus:bg-white rounded px-1.5 py-0.5 outline-none w-44 sm:w-64 truncate transition"
+          >
+          <button id="starBtn" type="button" class="w-7 h-7 rounded-full hover:bg-black/5 flex items-center justify-center text-[#444746]" title="スターを付ける">
+            <span id="starIcon" class="material-symbols-outlined icon-md">star</span>
+          </button>
+          <span id="saveStatusBadge" class="inline-flex items-center gap-1 text-[11px] text-[#5f6368] px-1.5 py-0.5 rounded">
+            <span id="saveStatusIcon" class="material-symbols-outlined icon-sm">cloud_done</span>
+            <span id="saveStatusText">準備完了</span>
+          </span>
+        </div>
+
+        <!-- メニューバー -->
+        <nav id="topMenuBar" class="flex items-center gap-0.5 -ml-1.5 flex-wrap" aria-label="メインメニュー">
+          <button type="button" class="menu-btn" data-top-menu="file">ファイル</button>
+          <button type="button" class="menu-btn" data-top-menu="edit">編集</button>
+          <button type="button" class="menu-btn" data-top-menu="view">表示</button>
+          <button type="button" class="menu-btn" data-top-menu="insert">挿入</button>
+          <button type="button" class="menu-btn" data-top-menu="data">データ</button>
+          <button type="button" class="menu-btn" data-top-menu="csv">CSV設定</button>
+          <button type="button" class="menu-btn" data-top-menu="help">ヘルプ</button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- 右側ミニマルヘッダー（通常は本家同様のクリーンな余白、PWAインストール可能時のみ表示） -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        id="installAppBtn"
+        type="button"
+        class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#edf2fa] hover:bg-[#d3e3fd] text-[#041e49] transition"
+        title="ChromebookにCommaSheetsをインストール"
+      >
+        <span class="material-symbols-outlined icon-sm">install_desktop</span>
+        <span>インストール</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. CSV機能特化 ピル型ツールバー（装飾ボタンを排除しCSV編集ツールを集約） -->
+  <div class="px-3 py-1 bg-[#f9fbfd] shrink-0">
+    <div class="h-[40px] bg-[#edf2fa] rounded-full px-2.5 flex items-center justify-between gap-1">
+      <div class="flex items-center gap-0.5 overflow-x-auto no-scrollbar py-0.5">
+        <!-- 本家同様の「メニュー」検索ピル -->
+        <button
+          id="menuSearchPillBtn"
+          type="button"
+          class="h-[28px] px-3 rounded-full bg-white hover:bg-[#e3e9f2] text-[#1f1f1f] text-[13px] font-medium inline-flex items-center gap-1.5 shadow-2xs transition shrink-0 mr-1"
+          title="メニューを検索 (Alt+/)"
+        >
+          <span class="material-symbols-outlined icon-md text-[#444746]">search</span>
+          <span>メニュー</span>
+        </button>
+
+        <button type="button" class="tb-btn" data-action="undo" title="元に戻す (Ctrl+Z)">
+          <span class="material-symbols-outlined">undo</span>
+        </button>
+        <button type="button" class="tb-btn" data-action="redo" title="やり直し (Ctrl+Y)">
+          <span class="material-symbols-outlined">redo</span>
+        </button>
+        <button type="button" class="tb-btn" data-action="print" title="印刷 (Ctrl+P)">
+          <span class="material-symbols-outlined">print</span>
+        </button>
+
+        <!-- ズーム選択 -->
+        <button type="button" id="zoomToolbarBtn" class="tb-btn px-2" title="表示倍率">
+          <span id="zoomLabelText">100%</span>
+          <span class="material-symbols-outlined icon-sm">arrow_drop_down</span>
+        </button>
+
+        <div class="tb-divider"></div>
+
+        <!-- CSVフォーマット直結コントロール（文字コード・区切り文字・改行コード） -->
+        <button type="button" id="encodingToolbarBtn" class="tb-btn px-2" title="保存時の文字コード切替">
+          <span class="material-symbols-outlined icon-sm">translate</span>
+          <span id="encodingLabelText">UTF-8 (BOM)</span>
+          <span class="material-symbols-outlined icon-sm">arrow_drop_down</span>
+        </button>
+
+        <button type="button" id="delimiterToolbarBtn" class="tb-btn px-2" title="区切り文字の切替">
+          <span class="material-symbols-outlined icon-sm">data_array</span>
+          <span id="delimiterLabelText">カンマ (,)</span>
+          <span class="material-symbols-outlined icon-sm">arrow_drop_down</span>
+        </button>
+
+        <button type="button" id="lineEndingToolbarBtn" class="tb-btn px-2" title="改行コードの切替">
+          <span id="lineEndingLabelText">CRLF</span>
+          <span class="material-symbols-outlined icon-sm">arrow_drop_down</span>
+        </button>
+
+        <div class="tb-divider"></div>
+
+        <!-- 行・列操作 -->
+        <button type="button" class="tb-btn" data-action="insert-row-below" title="下に行を挿入">
+          <span class="material-symbols-outlined">add_row_below</span>
+        </button>
+        <button type="button" class="tb-btn" data-action="insert-col-right" title="右に列を挿入">
+          <span class="material-symbols-outlined">add_column_right</span>
+        </button>
+        <button type="button" class="tb-btn" data-action="delete-row" title="選択行を削除">
+          <span class="material-symbols-outlined">delete_sweep</span>
+        </button>
+
+        <div class="tb-divider"></div>
+
+        <!-- CSVデータ整理・ソート・クリーニング -->
+        <button type="button" class="tb-btn" data-action="sort-asc" title="選択列を昇順ソート (A→Z)">
+          <span class="material-symbols-outlined">sort_by_alpha</span>
+        </button>
+        <button type="button" class="tb-btn" data-action="autofit-cols" title="全列の幅をデータに合わせて自動調整">
+          <span class="material-symbols-outlined">fit_width</span>
+        </button>
+        <button type="button" class="tb-btn" data-action="trim-cells" title="全セルの前後空白をトリム">
+          <span class="material-symbols-outlined">cleaning_services</span>
+        </button>
+        <button type="button" class="tb-btn" data-action="dedupe-rows" title="重複行を削除">
+          <span class="material-symbols-outlined">filter_alt_off</span>
+        </button>
+
+        <div class="tb-divider"></div>
+
+        <!-- CSV表示モード・検索・生テキスト確認 -->
+        <button type="button" id="freezeHeaderToolbarBtn" class="tb-btn" data-action="toggle-freeze" title="1行目をヘッダーとして強調表示">
+          <span class="material-symbols-outlined">dock_to_bottom</span>
+        </button>
+        <button type="button" id="monospaceToolbarBtn" class="tb-btn" data-action="toggle-monospace" title="等幅フォント表示切替">
+          <span class="material-symbols-outlined">terminal</span>
+        </button>
+        <button type="button" class="tb-btn" data-action="open-find" title="検索と置換 (Ctrl+F / Ctrl+H)">
+          <span class="material-symbols-outlined">manage_search</span>
+        </button>
+        <button type="button" class="tb-btn px-2" data-action="open-raw-csv" title="Raw CSVテキストを直接表示・編集">
+          <span class="material-symbols-outlined icon-sm">code</span>
+          <span>Raw</span>
+        </button>
+      </div>
+
+      <!-- 右端：ヘッダー折りたたみボタン -->
+      <button
+        id="collapseHeaderBtn"
+        type="button"
+        class="tb-btn shrink-0 rounded-full"
+        title="メニューを折りたたむ"
+      >
+        <span id="collapseHeaderIcon" class="material-symbols-outlined">keyboard_arrow_up</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 3. 名前ボックス (A1) & 値バー (fx) -->
+  <div class="h-[30px] bg-white border-b border-[#e1e3e1] flex items-center px-2 gap-1.5 shrink-0">
+    <!-- セル番地ボックス -->
+    <div class="flex items-center w-[92px] shrink-0">
+      <input
+        id="nameBoxInput"
+        type="text"
+        value="A1"
+        aria-label="セル番地"
+        class="w-full h-[22px] px-2 text-[13px] font-medium text-[#1f1f1f] rounded hover:bg-[#f1f3f4] focus:bg-white focus:outline focus:outline-2 focus:outline-[#1a73e8]"
+      >
+    </div>
+    <div class="w-[1px] h-[18px] bg-[#e1e3e1]"></div>
+    <!-- fx ラベル -->
+    <div class="w-6 flex items-center justify-center text-[#5f6368] select-none shrink-0" title="セルのプレーンテキスト値">
+      <span class="italic font-serif text-[15px] font-semibold tracking-tighter">fx</span>
+    </div>
+    <!-- セルテキスト入力バー -->
+    <input
+      id="formulaBarInput"
+      type="text"
+      placeholder=""
+      aria-label="セル値入力バー"
+      class="flex-1 h-[24px] px-2 text-[13px] text-[#1f1f1f] bg-transparent outline-none"
+    >
+  </div>
+
+  <!-- 4. メイン仮想スプレッドシートグリッド -->
+  <main id="spreadsheetWorkspace" class="flex-1 relative flex flex-col overflow-hidden bg-white">
+    <!-- 上部ヘッダー行（左上全選択コーナー + 列ヘッダー A, B, C...） -->
+    <div class="flex h-[24px] shrink-0 bg-[#f8f9fa]">
+      <div
+        id="selectAllCorner"
+        class="w-[46px] h-[24px] bg-[#f8f9fa] border-r border-b border-[#c7c7c7] shrink-0 cursor-pointer hover:bg-[#e8eaed]"
+        title="すべて選択 (Ctrl+A)"
+      ></div>
+      <div id="colHeaderViewport" class="flex-1 relative overflow-hidden">
+        <div id="colHeaderTrack" class="relative h-full"></div>
+      </div>
+    </div>
+
+    <!-- 下部本体（左端行番号 + スクロール可能な仮想セル領域） -->
+    <div class="flex-1 flex overflow-hidden relative">
+      <div id="rowHeaderViewport" class="w-[46px] shrink-0 relative overflow-hidden bg-[#f8f9fa]">
+        <div id="rowHeaderTrack" class="relative w-full"></div>
+      </div>
+
+      <div id="gridScrollContainer" class="flex-1 overflow-auto gs-scroll relative bg-white" tabindex="0">
+        <div id="gridCanvas" class="relative">
+          <div id="cellsLayer"></div>
+          <div id="rangeSelectionBox"></div>
+          <div id="fillPreviewBox"></div>
+          <div id="activeCellBox">
+            <div id="fillHandleDot" title="ドラッグして値をオートフィル"></div>
+          </div>
+          <input id="cellEditorInput" type="text" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+    </div>
+
+    <!-- ドラッグ＆ドロップ オーバーレイ -->
+    <div id="dropOverlay" class="hidden absolute inset-0 z-40 bg-[#1a73e8]/10 border-4 border-dashed border-[#1a73e8] rounded-lg m-2 flex items-center justify-center pointer-events-none">
+      <div class="bg-white px-6 py-4 rounded-2xl shadow-lg flex items-center gap-3 border border-[#d3e3fd]">
+        <span class="material-symbols-outlined text-[#1a73e8]" style="font-size:28px;">upload_file</span>
+        <div>
+          <p class="text-sm font-semibold text-[#1f1f1f]">CSV / TSV ファイルをドロップして開く</p>
+          <p class="text-xs text-[#5f6368]">UTF-8 / Shift_JIS 自動判別に対応</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 検索と置換 フローティングパネル -->
+    <div id="findReplacePanel" class="hidden absolute top-3 right-5 z-30 w-80 bg-white rounded-xl shadow-xl border border-[#dadce0] p-3.5">
+      <div class="flex items-center justify-between mb-2.5">
+        <div class="flex items-center gap-1.5 text-[13px] font-semibold text-[#1f1f1f]">
+          <span class="material-symbols-outlined icon-md text-[#5f6368]">manage_search</span>
+          <span>検索と置換</span>
+        </div>
+        <button type="button" id="closeFindPanelBtn" class="w-6 h-6 rounded-full hover:bg-black/5 flex items-center justify-center">
+          <span class="material-symbols-outlined icon-sm">close</span>
+        </button>
+      </div>
+      <div class="space-y-2">
+        <input
+          id="findQueryInput"
+          type="text"
+          placeholder="検索する文字列"
+          class="w-full h-8 px-2.5 text-xs border border-[#c7c7c7] rounded-md focus:border-[#1a73e8] outline-none"
+        >
+        <input
+          id="replaceQueryInput"
+          type="text"
+          placeholder="置換後の文字列"
+          class="w-full h-8 px-2.5 text-xs border border-[#c7c7c7] rounded-md focus:border-[#1a73e8] outline-none"
+        >
+        <div class="flex items-center justify-between pt-1">
+          <span id="findResultText" class="text-[11px] text-[#5f6368]"></span>
+          <div class="flex items-center gap-1">
+            <button type="button" id="findPrevBtn" class="px-2 py-1 text-xs rounded hover:bg-[#edf2fa] text-[#1f1f1f]" title="前を検索">前へ</button>
+            <button type="button" id="findNextBtn" class="px-2.5 py-1 text-xs rounded bg-[#edf2fa] hover:bg-[#d3e3fd] text-[#041e49] font-medium">次へ</button>
+            <button type="button" id="replaceOneBtn" class="px-2 py-1 text-xs rounded hover:bg-[#edf2fa] text-[#1f1f1f]">置換</button>
+            <button type="button" id="replaceAllBtn" class="px-2.5 py-1 text-xs rounded bg-[#1a73e8] hover:bg-[#1557b0] text-white font-medium">すべて置換</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 5. 下部シートタブバー & CSVステータス集計バー -->
+  <footer class="h-[36px] bg-[#f9fbfd] border-t border-[#e1e3e1] px-3 flex items-center justify-between shrink-0 text-xs">
+    <div class="flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar">
+      <button id="addSheetTabBtn" type="button" class="w-7 h-7 rounded-full hover:bg-black/5 flex items-center justify-center text-[#444746] shrink-0" title="新規CSVタブを追加">
+        <span class="material-symbols-outlined icon-md">add</span>
+      </button>
+      <button id="listSheetTabsBtn" type="button" class="w-7 h-7 rounded-full hover:bg-black/5 flex items-center justify-center text-[#444746] shrink-0 mr-1" title="すべてのタブ一覧">
+        <span class="material-symbols-outlined icon-md">menu</span>
+      </button>
+
+      <!-- タブ一覧コンテナ -->
+      <div id="sheetTabsContainer" class="flex items-end gap-1 h-[35px] pt-1"></div>
+    </div>
+
+    <!-- 右側ステータス情報（選択セル集計 + CSVメタデータ） -->
+    <div class="hidden sm:flex items-center gap-3 text-[11px] text-[#444746] shrink-0">
+      <span id="selectionStatsLabel" class="font-medium text-[#0b57d0] bg-[#edf2fa] px-2.5 py-0.5 rounded-full hidden"></span>
+      <span id="statusGridMeta" class="text-[#5f6368]">UTF-8 (BOM) | CSV (,) | CRLF</span>
+    </div>
+  </footer>
+
+  <!-- フローティングドロップダウンメニュー（上部メニュー・コンテキストメニュー共通） -->
+  <div
+    id="floatingDropdownMenu"
+    class="hidden fixed z-50 min-w-[240px] py-1.5 bg-white rounded-lg shadow-xl border border-[#dadce0]"
+  ></div>
+
+  <!-- コマンド検索パレット（メニュー検索ピル / Alt+/） -->
+  <div id="commandPaletteModal" class="hidden fixed inset-0 z-50 bg-black/25 flex items-start justify-center pt-16 px-4">
+    <div class="w-full max-w-md bg-white rounded-xl shadow-2xl border border-[#dadce0] overflow-hidden">
+      <div class="flex items-center gap-2 px-3.5 py-2.5 border-b border-[#e1e3e1]">
+        <span class="material-symbols-outlined text-[#5f6368]">search</span>
+        <input
+          id="commandSearchInput"
+          type="text"
+          placeholder="CSV編集メニューを検索（例: 重複, トリム, TSV, 保存）"
+          class="flex-1 text-sm outline-none text-[#1f1f1f]"
+        >
+      </div>
+      <div id="commandListContainer" class="max-h-72 overflow-y-auto py-1"></div>
+    </div>
+  </div>
+
+  <!-- Raw CSV ソース確認・直接編集モーダル -->
+  <div id="rawCsvModal" class="hidden fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-[#dadce0] flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#e1e3e1]">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#0f9d58]">code</span>
+          <h2 class="text-sm font-semibold text-[#1f1f1f]">Raw CSV / TSV ソースエディタ</h2>
+        </div>
+        <button type="button" id="closeRawModalBtn" class="w-7 h-7 rounded-full hover:bg-black/5 flex items-center justify-center">
+          <span class="material-symbols-outlined icon-md">close</span>
+        </button>
+      </div>
+      <div class="p-4 flex-1 flex flex-col gap-2 overflow-hidden">
+        <p class="text-xs text-[#5f6368]">現在のシートのプレーンなCSV/TSV出力結果です。直接テキストを書き換えてグリッドへ反映できます。</p>
+        <textarea
+          id="rawCsvTextarea"
+          spellcheck="false"
+          class="w-full h-80 flex-1 p-3 text-xs font-mono border border-[#c7c7c7] rounded-lg focus:border-[#1a73e8] outline-none resize-none bg-[#f8f9fa]"
+        ></textarea>
+      </div>
+      <div class="px-5 py-3 border-t border-[#e1e3e1] flex items-center justify-end gap-2">
+        <button type="button" id="copyRawCsvBtn" class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#edf2fa] hover:bg-[#d3e3fd] text-[#041e49] inline-flex items-center gap-1">
+          <span class="material-symbols-outlined icon-sm">content_copy</span>
+          <span>コピー</span>
+        </button>
+        <button type="button" id="applyRawCsvBtn" class="px-4 py-1.5 rounded-full text-xs font-medium bg-[#1a73e8] hover:bg-[#1557b0] text-white inline-flex items-center gap-1">
+          <span class="material-symbols-outlined icon-sm">check</span>
+          <span>シートに反映</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- タブ名変更・ショートカット一覧用 汎用ダイアログモーダル（alert/prompt不使用） -->
+  <div id="dialogModal" class="hidden fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-[#dadce0] p-5">
+      <h3 id="dialogTitle" class="text-base font-semibold text-[#1f1f1f] mb-2"></h3>
+      <div id="dialogBody" class="text-xs text-[#444746] mb-4"></div>
+      <input
+        id="dialogTextInput"
+        type="text"
+        class="hidden w-full h-9 px-3 text-sm border border-[#c7c7c7] rounded-lg focus:border-[#1a73e8] outline-none mb-4"
+      >
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="dialogCancelBtn" class="px-4 py-1.5 rounded-full text-xs font-medium hover:bg-[#f1f3f4] text-[#444746]">キャンセル</button>
+        <button type="button" id="dialogConfirmBtn" class="px-4 py-1.5 rounded-full text-xs font-medium bg-[#1a73e8] hover:bg-[#1557b0] text-white">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div
+    id="toastBanner"
+    class="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#323232] text-white text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"
+  ></div>
+
+  <!-- フォールバック用非表示ファイル入力 -->
+  <input id="fallbackFileInput" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" class="hidden">
+
+  <script>
+    'use strict';
+
+    /**
+     * RFC 4180 完全準拠 CSV / TSV パーサー & シリアライザー
+     * セル内改行・ダブルクォートエスケープ・区切り文字自動推定・数式インジェクション保護に対応
+     */
+    class CsvEngine {
+      static detectDelimiter(text) {
+        const sample = text.slice(0, 8192);
+        const firstLine = sample.split(/\r\n|\n|\r/)[0] || '';
+        const counts = {
+          ',': (firstLine.match(/,/g) || []).length,
+          '\t': (firstLine.match(/\t/g) || []).length,
+          ';': (firstLine.match(/;/g) || []).length
+        };
+        if (counts['\t'] > counts[','] && counts['\t'] >= counts[';']) return '\t';
+        if (counts[';'] > counts[','] && counts[';'] > counts['\t']) return ';';
+        return ',';
+      }
+
+      static detectLineEnding(text) {
+        return text.includes('\r\n') ? '\r\n' : '\n';
+      }
+
+      static parse(text, delimiter = ',') {
+        const cleaned = text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < cleaned.length; i++) {
+          const ch = cleaned[i];
+          const next = cleaned[i + 1];
+
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              field += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"' && field.length === 0) {
+              inQuotes = true;
+            } else if (ch === delimiter) {
+              row.push(field);
+              field = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += ch;
+            }
+          }
+        }
+
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      static serialize(dataMap, maxRow, maxCol, delimiter = ',', lineEnding = '\r\n', escapeFormulas = false) {
+        if (maxRow < 0 || maxCol < 0) return '';
+        const lines = [];
+        // CSV Formula Injection 危険先頭文字（負の数値は除外）
+        const riskyFormulaPattern = /^[=+@\t\r]|^-(?![0-9]+(\.[0-9]+)?$)/;
+
+        for (let r = 0; r <= maxRow; r++) {
+          const cols = [];
+          for (let c = 0; c <= maxCol; c++) {
+            let raw = String(dataMap.get(`${r},${c}`) ?? '');
+            if (escapeFormulas && raw.length > 0 && riskyFormulaPattern.test(raw)) {
+              raw = "'" + raw;
+            }
+            const needsQuote =
+              raw.includes(delimiter) ||
+              raw.includes('"') ||
+              raw.includes('\n') ||
+              raw.includes('\r');
+            cols.push(needsQuote ? '"' + raw.replace(/"/g, '""') + '"' : raw);
+          }
+          lines.push(cols.join(delimiter));
+        }
+        return lines.join(lineEnding);
+      }
+    }
+
+    /**
+     * CommaSheets アプリケーション本体
+     */
+    class CommaSheetsApp {
+      constructor() {
+        this.ROW_HEIGHT = 21;
+        this.DEFAULT_COL_WIDTH = 110;
+        this.MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50MB 上限 (DoS対策)
+        this.MAX_ROWS_LIMIT = 100000;
+        this.MAX_COLS_LIMIT = 1000;
+
+        this.tabs = [];
+        this.activeTabIndex = 0;
+
+        // 表示・セキュリティ設定
+        this.showGridlines = true;
+        this.zebraRows = false;
+        this.monospace = false;
+        this.freezeHeader = false;
+        this.escapeFormulasOnSave = false;
+        this.isStarred = false;
+        this.isHeaderCollapsed = false;
+        this.zoom = 1;
+
+        // UI / インタラクション状態
+        this.isSelecting = false;
+        this.isFilling = false;
+        this.fillTargetRange = null;
+        this.resizingCol = null;
+        this.isEditing = false;
+        this.isComposing = false;
+        this.currentMenuItems = [];
+        this.filteredCommands = [];
+        this.dialogConfirmHandler = null;
+        this.deferredInstallPrompt = null;
+        this.toastTimer = null;
+
+        // 主要DOM参照
+        this.gridScroll = document.getElementById('gridScrollContainer');
+        this.gridCanvas = document.getElementById('gridCanvas');
+        this.cellsLayer = document.getElementById('cellsLayer');
+        this.colHeaderTrack = document.getElementById('colHeaderTrack');
+        this.rowHeaderTrack = document.getElementById('rowHeaderTrack');
+        this.activeCellBox = document.getElementById('activeCellBox');
+        this.rangeSelectionBox = document.getElementById('rangeSelectionBox');
+        this.fillPreviewBox = document.getElementById('fillPreviewBox');
+        this.cellEditor = document.getElementById('cellEditorInput');
+        this.formulaBar = document.getElementById('formulaBarInput');
+        this.nameBox = document.getElementById('nameBoxInput');
+        this.floatingMenu = document.getElementById('floatingDropdownMenu');
+
+        this.init();
+      }
+
+      get tab() {
+        return this.tabs[this.activeTabIndex];
+      }
+
+      init() {
+        this.createNewTab('シート1');
+        this.bindEvents();
+        this.initPwaAndLaunchQueue();
+        this.renderTabs();
+        this.updateLayoutMetrics();
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      createNewTab(name) {
+        const cols = 26;
+        const rows = 200;
+        const colWidths = new Array(cols).fill(this.DEFAULT_COL_WIDTH);
+        const newTab = {
+          name: this.sanitizeFileName(name).slice(0, 24),
+          rows,
+          cols,
+          colWidths,
+          colOffsets: [],
+          totalWidth: 0,
+          data: new Map(),
+          sel: { r1: 0, c1: 0, r2: 0, c2: 0, ar: 0, ac: 0 },
+          encoding: 'UTF-8-BOM',
+          delimiter: ',',
+          lineEnding: '\r\n',
+          isDirty: false,
+          undoStack: [],
+          redoStack: [],
+          fileHandle: null
+        };
+        this.recalcColOffsets(newTab);
+        this.tabs.push(newTab);
+        return newTab;
+      }
+
+      recalcColOffsets(targetTab = this.tab) {
+        let sum = 0;
+        targetTab.colOffsets = [];
+        for (let c = 0; c < targetTab.cols; c++) {
+          targetTab.colOffsets.push(sum);
+          sum += targetTab.colWidths[c];
+        }
+        targetTab.totalWidth = sum;
+      }
+
+      updateLayoutMetrics() {
+        const t = this.tab;
+        this.recalcColOffsets(t);
+        const totalHeight = t.rows * this.ROW_HEIGHT;
+        this.gridCanvas.style.width = `${t.totalWidth}px`;
+        this.gridCanvas.style.height = `${totalHeight}px`;
+        this.colHeaderTrack.style.width = `${t.totalWidth}px`;
+        this.rowHeaderTrack.style.height = `${totalHeight}px`;
+      }
+
+      /**
+       * HTMLエスケープ処理（XSS完全防止）
+       */
+      escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+          .replace(/`/g, '&#96;');
+      }
+
+      /**
+       * ファイル名サニタイズ（制御文字・パストラバーサル除去）
+       */
+      sanitizeFileName(name) {
+        const cleaned = String(name ?? '')
+          .replace(/[\x00-\x1f\x7f\\/:*?"<>|]/g, '_')
+          .replace(/^\.+/, '')
+          .trim();
+        return cleaned.slice(0, 120) || '無題のCSV';
+      }
+
+      colToLabel(colIdx) {
+        let n = colIdx;
+        let label = '';
+        while (n >= 0) {
+          label = String.fromCharCode((n % 26) + 65) + label;
+          n = Math.floor(n / 26) - 1;
+        }
+        return label;
+      }
+
+      labelToCol(letters) {
+        let col = 0;
+        const clean = letters.toUpperCase().trim();
+        for (let i = 0; i < clean.length; i++) {
+          const code = clean.charCodeAt(i);
+          if (code < 65 || code > 90) return -1;
+          col = col * 26 + (code - 64);
+        }
+        return col - 1;
+      }
+
+      findColAtX(x) {
+        const t = this.tab;
+        let low = 0;
+        let high = t.cols - 1;
+        while (low <= high) {
+          const mid = (low + high) >> 1;
+          const start = t.colOffsets[mid];
+          const end = start + t.colWidths[mid];
+          if (x < start) high = mid - 1;
+          else if (x >= end) low = mid + 1;
+          else return mid;
+        }
+        return Math.max(0, Math.min(t.cols - 1, low));
+      }
+
+      markDirty(dirty = true, customText = null) {
+        if (!this.tab) return;
+        this.tab.isDirty = dirty;
+        const statusText = document.getElementById('saveStatusText');
+        const statusIcon = document.getElementById('saveStatusIcon');
+        statusText.textContent = customText || (dirty ? '未保存の変更 (Ctrl+S)' : '保存済');
+        statusIcon.textContent = dirty ? 'edit_note' : 'cloud_done';
+      }
+
+      /**
+       * 仮想スクロール描画エンジン（見えている領域のセルのみDOM生成）
+       */
+      renderViewport() {
+        const t = this.tab;
+        if (!t) return;
+
+        const scrollTop = this.gridScroll.scrollTop;
+        const scrollLeft = this.gridScroll.scrollLeft;
+        const viewW = this.gridScroll.clientWidth || 1000;
+        const viewH = this.gridScroll.clientHeight || 600;
+
+        this.colHeaderTrack.style.transform = `translateX(${-scrollLeft}px)`;
+        this.rowHeaderTrack.style.transform = `translateY(${-scrollTop}px)`;
+
+        const startRow = Math.max(0, Math.floor(scrollTop / this.ROW_HEIGHT) - 4);
+        const endRow = Math.min(t.rows - 1, Math.ceil((scrollTop + viewH) / this.ROW_HEIGHT) + 4);
+        const startCol = Math.max(0, this.findColAtX(scrollLeft) - 2);
+        const endCol = Math.min(t.cols - 1, this.findColAtX(scrollLeft + viewW) + 2);
+
+        const minR = Math.min(t.sel.r1, t.sel.r2);
+        const maxR = Math.max(t.sel.r1, t.sel.r2);
+        const minC = Math.min(t.sel.c1, t.sel.c2);
+        const maxC = Math.max(t.sel.c1, t.sel.c2);
+
+        // 列ヘッダー描画
+        const colFrag = document.createDocumentFragment();
+        for (let c = startCol; c <= endCol; c++) {
+          const hdr = document.createElement('div');
+          hdr.className = 'col-hdr' + (c >= minC && c <= maxC ? ' selected' : '');
+          hdr.style.left = `${t.colOffsets[c]}px`;
+          hdr.style.width = `${t.colWidths[c]}px`;
+          hdr.dataset.col = String(c);
+          hdr.textContent = this.colToLabel(c);
+
+          const resizer = document.createElement('div');
+          resizer.className = 'col-resizer';
+          resizer.dataset.resizeCol = String(c);
+          hdr.appendChild(resizer);
+          colFrag.appendChild(hdr);
+        }
+        this.colHeaderTrack.replaceChildren(colFrag);
+
+        // 行ヘッダー描画
+        const rowFrag = document.createDocumentFragment();
+        for (let r = startRow; r <= endRow; r++) {
+          const rh = document.createElement('div');
+          rh.className = 'row-hdr' + (r >= minR && r <= maxR ? ' selected' : '');
+          rh.style.top = `${r * this.ROW_HEIGHT}px`;
+          rh.style.height = `${this.ROW_HEIGHT}px`;
+          rh.dataset.row = String(r);
+          rh.textContent = String(r + 1);
+          rowFrag.appendChild(rh);
+        }
+        this.rowHeaderTrack.replaceChildren(rowFrag);
+
+        // セル描画（DOM APIで安全にテキスト挿入）
+        const cellFrag = document.createDocumentFragment();
+        for (let r = startRow; r <= endRow; r++) {
+          const top = r * this.ROW_HEIGHT;
+          const isEven = r % 2 === 1;
+          const isFrozenHeader = this.freezeHeader && r === 0;
+
+          for (let c = startCol; c <= endCol; c++) {
+            const cell = document.createElement('div');
+            let cls = 'grid-cell';
+            if (isEven) cls += ' even-row';
+            if (isFrozenHeader) cls += ' frozen-header-cell';
+            cell.className = cls;
+            cell.style.top = `${top}px`;
+            cell.style.left = `${t.colOffsets[c]}px`;
+            cell.style.width = `${t.colWidths[c]}px`;
+            cell.style.height = `${this.ROW_HEIGHT}px`;
+
+            const val = t.data.get(`${r},${c}`);
+            if (val !== undefined && val !== '') {
+              cell.textContent = val;
+            }
+            cellFrag.appendChild(cell);
+          }
+        }
+        this.cellsLayer.replaceChildren(cellFrag);
+
+        this.positionSelectionBoxes();
+      }
+
+      positionSelectionBoxes() {
+        const t = this.tab;
+        const { ar, ac, r1, c1, r2, c2 } = t.sel;
+        const minR = Math.min(r1, r2);
+        const maxR = Math.max(r1, r2);
+        const minC = Math.min(c1, c2);
+        const maxC = Math.max(c1, c2);
+
+        // アクティブセル青枠
+        const ax = t.colOffsets[ac] ?? 0;
+        const ay = ar * this.ROW_HEIGHT;
+        const aw = t.colWidths[ac] ?? this.DEFAULT_COL_WIDTH;
+        this.activeCellBox.style.left = `${ax}px`;
+        this.activeCellBox.style.top = `${ay}px`;
+        this.activeCellBox.style.width = `${aw}px`;
+        this.activeCellBox.style.height = `${this.ROW_HEIGHT}px`;
+
+        // 複数セル選択範囲ボックス
+        if (minR === maxR && minC === maxC) {
+          this.rangeSelectionBox.style.display = 'none';
+          document.getElementById('fillHandleDot').style.display = 'block';
+        } else {
+          const rx = t.colOffsets[minC];
+          const ry = minR * this.ROW_HEIGHT;
+          const rw = (t.colOffsets[maxC] + t.colWidths[maxC]) - rx;
+          const rh = (maxR - minR + 1) * this.ROW_HEIGHT;
+          this.rangeSelectionBox.style.display = 'block';
+          this.rangeSelectionBox.style.left = `${rx}px`;
+          this.rangeSelectionBox.style.top = `${ry}px`;
+          this.rangeSelectionBox.style.width = `${rw}px`;
+          this.rangeSelectionBox.style.height = `${rh}px`;
+        }
+      }
+
+      syncSelectionUI() {
+        const t = this.tab;
+        const { ar, ac, r1, c1, r2, c2 } = t.sel;
+        const minR = Math.min(r1, r2);
+        const maxR = Math.max(r1, r2);
+        const minC = Math.min(c1, c2);
+        const maxC = Math.max(c1, c2);
+
+        if (minR === maxR && minC === maxC) {
+          this.nameBox.value = `${this.colToLabel(ac)}${ar + 1}`;
+        } else {
+          this.nameBox.value = `${this.colToLabel(minC)}${minR + 1}:${this.colToLabel(maxC)}${maxR + 1}`;
+        }
+
+        const activeVal = t.data.get(`${ar},${ac}`) ?? '';
+        this.formulaBar.value = activeVal;
+
+        // ツールバーのCSVメタデータ表示同期
+        document.getElementById('encodingLabelText').textContent =
+          t.encoding === 'UTF-8-BOM' ? 'UTF-8 (BOM)' : 'UTF-8';
+        document.getElementById('delimiterLabelText').textContent =
+          t.delimiter === '\t' ? 'タブ (TSV)' : (t.delimiter === ';' ? 'セミコロン (;)' : 'カンマ (,)');
+        document.getElementById('lineEndingLabelText').textContent =
+          t.lineEnding === '\r\n' ? 'CRLF' : 'LF';
+
+        const delimShort = t.delimiter === '\t' ? 'TSV' : (t.delimiter === ';' ? 'CSV (;)' : 'CSV (,)');
+        const encShort = t.encoding === 'UTF-8-BOM' ? 'UTF-8 (BOM)' : 'UTF-8';
+        const leShort = t.lineEnding === '\r\n' ? 'CRLF' : 'LF';
+        document.getElementById('statusGridMeta').textContent = `${encShort} | ${delimShort} | ${leShort}`;
+
+        // 複数セル選択時の統計集計（件数・数値合計・平均）
+        const statsEl = document.getElementById('selectionStatsLabel');
+        const cellCount = (maxR - minR + 1) * (maxC - minC + 1);
+        if (cellCount > 1 && cellCount <= 50000) {
+          let nonEmpty = 0;
+          let numCount = 0;
+          let numSum = 0;
+          for (let r = minR; r <= maxR; r++) {
+            for (let c = minC; c <= maxC; c++) {
+              const v = t.data.get(`${r},${c}`);
+              if (v !== undefined && v !== '') {
+                nonEmpty++;
+                const n = Number(v.replace(/,/g, ''));
+                if (!Number.isNaN(n) && v.trim() !== '') {
+                  numCount++;
+                  numSum += n;
+                }
+              }
+            }
+          }
+          if (numCount > 0) {
+            const avg = (numSum / numCount).toLocaleString('ja-JP', { maximumFractionDigits: 2 });
+            const sumStr = numSum.toLocaleString('ja-JP', { maximumFractionDigits: 2 });
+            statsEl.textContent = `データの個数: ${nonEmpty}  合計: ${sumStr}  平均: ${avg}`;
+            statsEl.classList.remove('hidden');
+          } else if (nonEmpty > 0) {
+            statsEl.textContent = `データの個数: ${nonEmpty}`;
+            statsEl.classList.remove('hidden');
+          } else {
+            statsEl.classList.add('hidden');
+          }
+        } else {
+          statsEl.classList.add('hidden');
+        }
+      }
+
+      scrollIntoViewIfNeeded(r, c) {
+        const t = this.tab;
+        const left = t.colOffsets[c];
+        const right = left + t.colWidths[c];
+        const top = r * this.ROW_HEIGHT;
+        const bottom = top + this.ROW_HEIGHT;
+
+        const viewLeft = this.gridScroll.scrollLeft;
+        const viewRight = viewLeft + this.gridScroll.clientWidth;
+        const viewTop = this.gridScroll.scrollTop;
+        const viewBottom = viewTop + this.gridScroll.clientHeight;
+
+        if (left < viewLeft) this.gridScroll.scrollLeft = left;
+        else if (right > viewRight) this.gridScroll.scrollLeft = right - this.gridScroll.clientWidth + 16;
+
+        if (top < viewTop) this.gridScroll.scrollTop = top;
+        else if (bottom > viewBottom) this.gridScroll.scrollTop = bottom - this.gridScroll.clientHeight + 16;
+      }
+
+      selectCell(r, c, extend = false) {
+        const t = this.tab;
+        const clampedR = Math.max(0, Math.min(t.rows - 1, r));
+        const clampedC = Math.max(0, Math.min(t.cols - 1, c));
+
+        if (extend) {
+          t.sel.r2 = clampedR;
+          t.sel.c2 = clampedC;
+        } else {
+          t.sel = { r1: clampedR, c1: clampedC, r2: clampedR, c2: clampedC, ar: clampedR, ac: clampedC };
+        }
+        this.scrollIntoViewIfNeeded(clampedR, clampedC);
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      /**
+       * インライン編集開始・確定・キャンセル（日本語IME対応）
+       */
+      startEditing(initialValue = null, selectAll = false) {
+        const t = this.tab;
+        const { ar, ac } = t.sel;
+        this.isEditing = true;
+
+        const x = t.colOffsets[ac];
+        const y = ar * this.ROW_HEIGHT;
+        const w = Math.max(t.colWidths[ac], 140);
+
+        this.cellEditor.style.left = `${x}px`;
+        this.cellEditor.style.top = `${y}px`;
+        this.cellEditor.style.width = `${w}px`;
+        this.cellEditor.style.height = `${this.ROW_HEIGHT + 2}px`;
+        this.cellEditor.style.display = 'block';
+
+        const currentVal = t.data.get(`${ar},${ac}`) ?? '';
+        this.cellEditor.value = initialValue !== null ? initialValue : currentVal;
+        this.formulaBar.value = this.cellEditor.value;
+        this.cellEditor.focus();
+
+        if (selectAll) {
+          this.cellEditor.select();
+        } else {
+          const len = this.cellEditor.value.length;
+          this.cellEditor.setSelectionRange(len, len);
+        }
+      }
+
+      commitEditing() {
+        if (!this.isEditing) return;
+        const t = this.tab;
+        const { ar, ac } = t.sel;
+        const newVal = this.cellEditor.value;
+        const oldVal = t.data.get(`${ar},${ac}`) ?? '';
+
+        this.isEditing = false;
+        this.cellEditor.style.display = 'none';
+
+        if (newVal !== oldVal) {
+          this.pushUndo();
+          this.setCellValue(ar, ac, newVal);
+        }
+        this.renderViewport();
+        this.syncSelectionUI();
+        this.gridScroll.focus();
+      }
+
+      cancelEditing() {
+        if (!this.isEditing) return;
+        this.isEditing = false;
+        this.cellEditor.style.display = 'none';
+        this.syncSelectionUI();
+        this.gridScroll.focus();
+      }
+
+      setCellValue(r, c, val) {
+        const t = this.tab;
+        if (r < 0 || c < 0 || r >= this.MAX_ROWS_LIMIT || c >= this.MAX_COLS_LIMIT) return;
+
+        if (r >= t.rows) {
+          t.rows = Math.min(this.MAX_ROWS_LIMIT, r + 50);
+          this.updateLayoutMetrics();
+        }
+        if (c >= t.cols) {
+          const targetCols = Math.min(this.MAX_COLS_LIMIT, c + 5);
+          for (let i = t.cols; i < targetCols; i++) t.colWidths.push(this.DEFAULT_COL_WIDTH);
+          t.cols = t.colWidths.length;
+          this.updateLayoutMetrics();
+        }
+
+        const key = `${r},${c}`;
+        const strVal = String(val ?? '');
+        if (strVal === '') {
+          t.data.delete(key);
+        } else {
+          t.data.set(key, strVal);
+        }
+        this.markDirty(true);
+      }
+
+      /**
+       * Undo / Redo 履歴管理
+       */
+      pushUndo() {
+        const t = this.tab;
+        t.undoStack.push({
+          data: new Map(t.data),
+          rows: t.rows,
+          cols: t.cols,
+          colWidths: [...t.colWidths]
+        });
+        if (t.undoStack.length > 60) t.undoStack.shift();
+        t.redoStack = [];
+      }
+
+      undo() {
+        if (this.isEditing) this.commitEditing();
+        const t = this.tab;
+        if (t.undoStack.length === 0) return;
+        t.redoStack.push({
+          data: new Map(t.data),
+          rows: t.rows,
+          cols: t.cols,
+          colWidths: [...t.colWidths]
+        });
+        const snap = t.undoStack.pop();
+        t.data = snap.data;
+        t.rows = snap.rows;
+        t.cols = snap.cols;
+        t.colWidths = snap.colWidths;
+        this.markDirty(true);
+        this.updateLayoutMetrics();
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      redo() {
+        if (this.isEditing) this.commitEditing();
+        const t = this.tab;
+        if (t.redoStack.length === 0) return;
+        t.undoStack.push({
+          data: new Map(t.data),
+          rows: t.rows,
+          cols: t.cols,
+          colWidths: [...t.colWidths]
+        });
+        const snap = t.redoStack.pop();
+        t.data = snap.data;
+        t.rows = snap.rows;
+        t.cols = snap.cols;
+        t.colWidths = snap.colWidths;
+        this.markDirty(true);
+        this.updateLayoutMetrics();
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      getDataBounds(targetTab = this.tab) {
+        let maxRow = -1;
+        let maxCol = -1;
+        for (const [k, v] of targetTab.data.entries()) {
+          if (v === '') continue;
+          const idx = k.indexOf(',');
+          const r = parseInt(k.slice(0, idx), 10);
+          const c = parseInt(k.slice(idx + 1), 10);
+          if (r > maxRow) maxRow = r;
+          if (c > maxCol) maxCol = c;
+        }
+        return { maxRow, maxCol };
+      }
+
+      /**
+       * ファイル読み込み・保存（Chromebook File System Access API & Shift_JIS自動判別）
+       */
+      async openFileDialog() {
+        if ('showOpenFilePicker' in window) {
+          try {
+            const [handle] = await window.showOpenFilePicker({
+              multiple: false,
+              types: [{
+                description: 'CSV / TSV テキストファイル',
+                accept: {
+                  'text/csv': ['.csv'],
+                  'text/tab-separated-values': ['.tsv'],
+                  'text/plain': ['.csv', '.tsv', '.txt']
+                }
+              }]
+            });
+            const file = await handle.getFile();
+            await this.loadBlobFile(file, handle);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        document.getElementById('fallbackFileInput').click();
+      }
+
+      async loadBlobFile(file, fileHandle = null) {
+        if (!file) return;
+        if (file.size > this.MAX_FILE_SIZE_BYTES) {
+          this.showToast('ファイルサイズが上限 (50MB) を超えています');
+          return;
+        }
+
+        const buffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        let text = '';
+        let detectedEnc = 'UTF-8';
+
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+          if (bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+            detectedEnc = 'UTF-8 (BOM)';
+          }
+        } catch (_) {
+          text = new TextDecoder('shift-jis').decode(bytes);
+          detectedEnc = 'Shift_JIS';
+        }
+
+        const delim = CsvEngine.detectDelimiter(text);
+        const lineEnd = CsvEngine.detectLineEnding(text);
+        const rows = CsvEngine.parse(text, delim);
+
+        const t = this.tab;
+        t.delimiter = delim;
+        t.lineEnding = lineEnd;
+        t.encoding = detectedEnc === 'UTF-8' ? 'UTF-8' : 'UTF-8-BOM';
+
+        this.populateMatrix(rows, file.name, fileHandle);
+        this.markDirty(false, '読み込み完了');
+        this.showToast(`${this.sanitizeFileName(file.name)} を開きました (${detectedEnc} / ${rows.length}行)`);
+      }
+
+      populateMatrix(matrix, fileName = null, fileHandle = null) {
+        const t = this.tab;
+        this.pushUndo();
+        t.data.clear();
+        t.fileHandle = fileHandle;
+
+        const safeRows = Math.min(matrix.length, this.MAX_ROWS_LIMIT);
+        let maxC = 0;
+        for (let r = 0; r < safeRows; r++) {
+          const row = matrix[r];
+          const safeCols = Math.min(row.length, this.MAX_COLS_LIMIT);
+          if (safeCols > maxC) maxC = safeCols;
+          for (let c = 0; c < safeCols; c++) {
+            if (row[c] !== '') t.data.set(`${r},${c}`, row[c]);
+          }
+        }
+
+        t.rows = Math.min(this.MAX_ROWS_LIMIT, Math.max(safeRows + 80, 200));
+        t.cols = Math.min(this.MAX_COLS_LIMIT, Math.max(maxC + 10, 26));
+        t.colWidths = new Array(t.cols).fill(this.DEFAULT_COL_WIDTH);
+        t.sel = { r1: 0, c1: 0, r2: 0, c2: 0, ar: 0, ac: 0 };
+
+        if (fileName) {
+          const cleanName = this.sanitizeFileName(fileName.replace(/\.(csv|tsv|txt)$/i, ''));
+          document.getElementById('docTitleInput').value = cleanName;
+          document.title = `${cleanName} - CommaSheets`;
+          t.name = cleanName.slice(0, 24);
+          this.renderTabs();
+        }
+
+        this.autoFitAllColumns(false);
+        this.updateLayoutMetrics();
+        this.gridScroll.scrollTop = 0;
+        this.gridScroll.scrollLeft = 0;
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      serializeCurrentTab() {
+        const t = this.tab;
+        const { maxRow, maxCol } = this.getDataBounds(t);
+        return CsvEngine.serialize(t.data, maxRow, maxCol, t.delimiter, t.lineEnding, this.escapeFormulasOnSave);
+      }
+
+      async saveFile(forceSaveAs = false) {
+        if (this.isEditing) this.commitEditing();
+        const t = this.tab;
+        const rawCsv = this.serializeCurrentTab();
+        const finalOutput = t.encoding === 'UTF-8-BOM' ? ('\uFEFF' + rawCsv) : rawCsv;
+
+        const baseTitle = this.sanitizeFileName(document.getElementById('docTitleInput').value || '無題のCSV');
+        const ext = t.delimiter === '\t' ? '.tsv' : '.csv';
+        const fileName = baseTitle.toLowerCase().endsWith(ext) ? baseTitle : (baseTitle + ext);
+
+        if (t.fileHandle && !forceSaveAs) {
+          try {
+            const writable = await t.fileHandle.createWritable();
+            await writable.write(finalOutput);
+            await writable.close();
+            this.markDirty(false, '上書き保存済');
+            this.showToast(`${this.sanitizeFileName(t.fileHandle.name)} を上書き保存しました`);
+            return;
+          } catch (_) {}
+        }
+
+        if (forceSaveAs && 'showSaveFilePicker' in window) {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: fileName,
+              types: [{
+                description: 'CSV / TSV ファイル',
+                accept: { 'text/csv': ['.csv', '.tsv'] }
+              }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(finalOutput);
+            await writable.close();
+            t.fileHandle = handle;
+            this.markDirty(false, '保存済');
+            this.showToast(`${this.sanitizeFileName(handle.name)} を保存しました`);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+
+        const blob = new Blob([finalOutput], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        this.markDirty(false, '保存済');
+        this.showToast(`${fileName} を出力しました`);
+      }
+
+      loadSampleCsv() {
+        const sample = [
+          ['商品コード', '商品名', 'カテゴリ', '単価', '在庫数', '最終入荷日', '備考'],
+          ['CS-1001', 'Chromebook Plus 14型', 'PC本体', '74800', '28', '2026-11-20', '日本語配列キーボード'],
+          ['CS-1002', 'USB-C マルチハブ 7-in-1', '周辺機器', '5980', '145', '2026-11-28', '4K HDMI / PD 100W対応'],
+          ['CS-1003', 'USI 2.0 スタイラスペン', 'アクセサリ', '4980', '64', '2026-12-01', '筆圧4096段階'],
+          ['CS-1004', 'ワイヤレス静音マウス', '周辺機器', '2980', '92', '2026-12-03', 'Bluetooth 5.3'],
+          ['CS-1005', '耐衝撃スリーブケース 14', 'アクセサリ', '2480', '53', '2026-12-05', '撥水加工モデル']
+        ];
+        this.populateMatrix(sample, '商品在庫マスタ_サンプル.csv', null);
+        this.freezeHeader = true;
+        document.getElementById('freezeHeaderToolbarBtn').classList.add('active');
+        this.renderViewport();
+        this.showToast('サンプルCSVを読み込みました');
+      }
+
+      /**
+       * 行・列挿入/削除・ソート・データクレンジング機能
+       */
+      clearSelectedCells() {
+        const t = this.tab;
+        const minR = Math.min(t.sel.r1, t.sel.r2);
+        const maxR = Math.max(t.sel.r1, t.sel.r2);
+        const minC = Math.min(t.sel.c1, t.sel.c2);
+        const maxC = Math.max(t.sel.c1, t.sel.c2);
+        this.pushUndo();
+        for (let r = minR; r <= maxR; r++) {
+          for (let c = minC; c <= maxC; c++) {
+            t.data.delete(`${r},${c}`);
+          }
+        }
+        this.markDirty(true);
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      insertRowAt(targetRow) {
+        const t = this.tab;
+        if (t.rows >= this.MAX_ROWS_LIMIT) return;
+        this.pushUndo();
+        const nextMap = new Map();
+        for (const [k, v] of t.data.entries()) {
+          const idx = k.indexOf(',');
+          const r = parseInt(k.slice(0, idx), 10);
+          const c = parseInt(k.slice(idx + 1), 10);
+          nextMap.set(`${r >= targetRow ? r + 1 : r},${c}`, v);
+        }
+        t.data = nextMap;
+        t.rows = Math.min(this.MAX_ROWS_LIMIT, t.rows + 1);
+        this.markDirty(true);
+        this.updateLayoutMetrics();
+        this.renderViewport();
+        this.showToast(`${targetRow + 1}行目に行を挿入しました`);
+      }
+
+      deleteSelectedRows() {
+        const t = this.tab;
+        const minR = Math.min(t.sel.r1, t.sel.r2);
+        const maxR = Math.max(t.sel.r1, t.sel.r2);
+        const count = maxR - minR + 1;
+        this.pushUndo();
+        const nextMap = new Map();
+        for (const [k, v] of t.data.entries()) {
+          const idx = k.indexOf(',');
+          const r = parseInt(k.slice(0, idx), 10);
+          const c = parseInt(k.slice(idx + 1), 10);
+          if (r < minR) nextMap.set(k, v);
+          else if (r > maxR) nextMap.set(`${r - count},${c}`, v);
+        }
+        t.data = nextMap;
+        t.sel = { r1: minR, c1: t.sel.ac, r2: minR, c2: t.sel.ac, ar: minR, ac: t.sel.ac };
+        this.markDirty(true);
+        this.renderViewport();
+        this.syncSelectionUI();
+        this.showToast(`${count} 行を削除しました`);
+      }
+
+      insertColAt(targetCol) {
+        const t = this.tab;
+        if (t.cols >= this.MAX_COLS_LIMIT) return;
+        this.pushUndo();
+        const nextMap = new Map();
+        for (const [k, v] of t.data.entries()) {
+          const idx = k.indexOf(',');
+          const r = parseInt(k.slice(0, idx), 10);
+          const c = parseInt(k.slice(idx + 1), 10);
+          nextMap.set(`${r},${c >= targetCol ? c + 1 : c}`, v);
+        }
+        t.data = nextMap;
+        t.colWidths.splice(targetCol, 0, this.DEFAULT_COL_WIDTH);
+        t.cols = t.colWidths.length;
+        this.markDirty(true);
+        this.updateLayoutMetrics();
+        this.renderViewport();
+        this.showToast(`${this.colToLabel(targetCol)}列に列を挿入しました`);
+      }
+
+      deleteSelectedCols() {
+        const t = this.tab;
+        const minC = Math.min(t.sel.c1, t.sel.c2);
+        const maxC = Math.max(t.sel.c1, t.sel.c2);
+        const count = maxC - minC + 1;
+        if (t.cols - count < 1) return;
+        this.pushUndo();
+        const nextMap = new Map();
+        for (const [k, v] of t.data.entries()) {
+          const idx = k.indexOf(',');
+          const r = parseInt(k.slice(0, idx), 10);
+          const c = parseInt(k.slice(idx + 1), 10);
+          if (c < minC) nextMap.set(k, v);
+          else if (c > maxC) nextMap.set(`${r},${c - count}`, v);
+        }
+        t.data = nextMap;
+        t.colWidths.splice(minC, count);
+        t.cols = t.colWidths.length;
+        const safeC = Math.min(minC, t.cols - 1);
+        t.sel = { r1: t.sel.ar, c1: safeC, r2: t.sel.ar, c2: safeC, ar: t.sel.ar, ac: safeC };
+        this.markDirty(true);
+        this.updateLayoutMetrics();
+        this.renderViewport();
+        this.syncSelectionUI();
+        this.showToast(`${count} 列を削除しました`);
+      }
+
+      sortByActiveColumn(ascending = true) {
+        const t = this.tab;
+        const { maxRow, maxCol } = this.getDataBounds(t);
+        if (maxRow <= 0) return;
+
+        const targetCol = t.sel.ac;
+        const startRow = this.freezeHeader ? 1 : 0;
+        if (maxRow <= startRow) return;
+
+        this.pushUndo();
+        const rowsList = [];
+        for (let r = startRow; r <= maxRow; r++) {
+          const rowArr = [];
+          for (let c = 0; c <= maxCol; c++) {
+            rowArr.push(t.data.get(`${r},${c}`) ?? '');
+          }
+          rowsList.push(rowArr);
+        }
+
+        rowsList.sort((a, b) => {
+          const va = a[targetCol] ?? '';
+          const vb = b[targetCol] ?? '';
+          if (va === '' && vb === '') return 0;
+          if (va === '') return 1;
+          if (vb === '') return -1;
+          const na = Number(va.replace(/,/g, ''));
+          const nb = Number(vb.replace(/,/g, ''));
+          if (!Number.isNaN(na) && !Number.isNaN(nb)) {
+            return ascending ? na - nb : nb - na;
+          }
+          return ascending
+            ? va.localeCompare(vb, 'ja')
+            : vb.localeCompare(va, 'ja');
+        });
+
+        for (let r = startRow; r <= maxRow; r++) {
+          for (let c = 0; c <= maxCol; c++) {
+            const val = rowsList[r - startRow][c];
+            const key = `${r},${c}`;
+            if (val === '') t.data.delete(key);
+            else t.data.set(key, val);
+          }
+        }
+        this.markDirty(true);
+        this.renderViewport();
+        this.showToast(`${this.colToLabel(targetCol)}列を${ascending ? '昇順' : '降順'}でソートしました`);
+      }
+
+      trimAllWhitespace() {
+        const t = this.tab;
+        this.pushUndo();
+        let count = 0;
+        for (const [k, v] of t.data.entries()) {
+          const trimmed = v.trim();
+          if (trimmed !== v) {
+            if (trimmed === '') t.data.delete(k);
+            else t.data.set(k, trimmed);
+            count++;
+          }
+        }
+        if (count > 0) this.markDirty(true);
+        this.renderViewport();
+        this.syncSelectionUI();
+        this.showToast(`${count} セルの前後空白を除去しました`);
+      }
+
+      removeDuplicateRows() {
+        const t = this.tab;
+        const { maxRow, maxCol } = this.getDataBounds(t);
+        if (maxRow <= 0) return;
+
+        this.pushUndo();
+        const seen = new Set();
+        const uniqueRows = [];
+        let removed = 0;
+
+        for (let r = 0; r <= maxRow; r++) {
+          const rowVals = [];
+          for (let c = 0; c <= maxCol; c++) {
+            rowVals.push(t.data.get(`${r},${c}`) ?? '');
+          }
+          const sig = JSON.stringify(rowVals);
+          if (seen.has(sig)) {
+            removed++;
+          } else {
+            seen.add(sig);
+            uniqueRows.push(rowVals);
+          }
+        }
+
+        if (removed > 0) {
+          t.data.clear();
+          for (let r = 0; r < uniqueRows.length; r++) {
+            for (let c = 0; c <= maxCol; c++) {
+              if (uniqueRows[r][c] !== '') t.data.set(`${r},${c}`, uniqueRows[r][c]);
+            }
+          }
+          this.markDirty(true);
+          this.renderViewport();
+          this.syncSelectionUI();
+        }
+        this.showToast(removed > 0 ? `${removed} 行の重複を削除しました` : '重複行はありませんでした');
+      }
+
+      autoFitColumn(colIdx) {
+        const t = this.tab;
+        const { maxRow } = this.getDataBounds(t);
+        const limit = Math.min(maxRow, 500);
+        let maxPx = 72;
+        for (let r = 0; r <= limit; r++) {
+          const v = t.data.get(`${r},${colIdx}`);
+          if (!v) continue;
+          // 全角文字を考慮した文字幅計算
+          let len = 0;
+          for (let i = 0; i < v.length; i++) {
+            len += v.charCodeAt(i) > 255 ? 14 : 8;
+          }
+          if (len + 22 > maxPx) maxPx = len + 22;
+        }
+        t.colWidths[colIdx] = Math.min(420, maxPx);
+      }
+
+      autoFitAllColumns(showNotice = true) {
+        const t = this.tab;
+        const { maxCol } = this.getDataBounds(t);
+        if (maxCol < 0) return;
+        for (let c = 0; c <= maxCol; c++) {
+          this.autoFitColumn(c);
+        }
+        this.updateLayoutMetrics();
+        this.renderViewport();
+        if (showNotice) this.showToast('すべての列幅を自動調整しました');
+      }
+
+      /**
+       * クリップボード コピー / カット / ペースト
+       */
+      copySelectionAsText(cut = false) {
+        const t = this.tab;
+        const minR = Math.min(t.sel.r1, t.sel.r2);
+        const maxR = Math.max(t.sel.r1, t.sel.r2);
+        const minC = Math.min(t.sel.c1, t.sel.c2);
+        const maxC = Math.max(t.sel.c1, t.sel.c2);
+
+        const lines = [];
+        for (let r = minR; r <= maxR; r++) {
+          const row = [];
+          for (let c = minC; c <= maxC; c++) {
+            const raw = t.data.get(`${r},${c}`) ?? '';
+            const needsQuote = raw.includes('\t') || raw.includes('\n') || raw.includes('"');
+            row.push(needsQuote ? '"' + raw.replace(/"/g, '""') + '"' : raw);
+          }
+          lines.push(row.join('\t'));
+        }
+        const text = lines.join('\n');
+
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+        } catch (_) {}
+        ta.remove();
+
+        if (cut) {
+          this.clearSelectedCells();
+          this.showToast('切り取りました');
+        } else {
+          this.showToast('クリップボードにコピーしました');
+        }
+      }
+
+      pasteTextIntoGrid(pastedText) {
+        if (!pastedText) return;
+        const delim = pastedText.includes('\t') ? '\t' : CsvEngine.detectDelimiter(pastedText);
+        const matrix = CsvEngine.parse(pastedText, delim);
+        if (matrix.length === 0) return;
+
+        const t = this.tab;
+        const startR = Math.min(t.sel.r1, t.sel.r2);
+        const startC = Math.min(t.sel.c1, t.sel.c2);
+        this.pushUndo();
+
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            this.setCellValue(startR + r, startC + c, matrix[r][c]);
+          }
+        }
+        t.sel = {
+          r1: startR,
+          c1: startC,
+          r2: Math.min(t.rows - 1, startR + matrix.length - 1),
+          c2: Math.min(t.cols - 1, startC + matrix[0].length - 1),
+          ar: startR,
+          ac: startC
+        };
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      /**
+       * 検索と置換（特殊メタ文字バグを防止したセキュア実装）
+       */
+      openFindPanel() {
+        const panel = document.getElementById('findReplacePanel');
+        panel.classList.remove('hidden');
+        const input = document.getElementById('findQueryInput');
+        input.focus();
+        input.select();
+      }
+
+      findStep(forward = true) {
+        const q = document.getElementById('findQueryInput').value;
+        const resultEl = document.getElementById('findResultText');
+        if (!q) {
+          resultEl.textContent = '';
+          return;
+        }
+        const lowerQ = q.toLowerCase();
+        const t = this.tab;
+        const { maxRow, maxCol } = this.getDataBounds(t);
+        if (maxRow < 0) {
+          resultEl.textContent = '0 件';
+          return;
+        }
+
+        const matches = [];
+        for (let r = 0; r <= maxRow; r++) {
+          for (let c = 0; c <= maxCol; c++) {
+            const v = t.data.get(`${r},${c}`);
+            if (v && v.toLowerCase().includes(lowerQ)) {
+              matches.push({ r, c });
+            }
+          }
+        }
+
+        if (matches.length === 0) {
+          resultEl.textContent = '一致なし';
+          return;
+        }
+
+        const { ar, ac } = t.sel;
+        let nextIdx = 0;
+        if (forward) {
+          nextIdx = matches.findIndex(m => m.r > ar || (m.r === ar && m.c > ac));
+          if (nextIdx === -1) nextIdx = 0;
+        } else {
+          for (let i = matches.length - 1; i >= 0; i--) {
+            if (matches[i].r < ar || (matches[i].r === ar && matches[i].c < ac)) {
+              nextIdx = i;
+              break;
+            }
+            if (i === 0) nextIdx = matches.length - 1;
+          }
+        }
+
+        const target = matches[nextIdx];
+        this.selectCell(target.r, target.c, false);
+        resultEl.textContent = `${nextIdx + 1} / ${matches.length} 件`;
+      }
+
+      replaceOne() {
+        const q = document.getElementById('findQueryInput').value;
+        const rep = document.getElementById('replaceQueryInput').value;
+        if (!q || q.length > 500) return;
+
+        const t = this.tab;
+        const { ar, ac } = t.sel;
+        const cur = t.data.get(`${ar},${ac}`) ?? '';
+        if (cur.toLowerCase().includes(q.toLowerCase())) {
+          this.pushUndo();
+          const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          this.setCellValue(ar, ac, cur.replace(new RegExp(escaped, 'gi'), () => rep));
+          this.renderViewport();
+          this.syncSelectionUI();
+        }
+        this.findStep(true);
+      }
+
+      replaceAll() {
+        const q = document.getElementById('findQueryInput').value;
+        const rep = document.getElementById('replaceQueryInput').value;
+        if (!q || q.length > 500) return;
+
+        const t = this.tab;
+        const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(escaped, 'gi');
+        let count = 0;
+        this.pushUndo();
+
+        for (const [k, v] of t.data.entries()) {
+          regex.lastIndex = 0;
+          if (regex.test(v)) {
+            regex.lastIndex = 0;
+            const nextVal = v.replace(regex, () => rep);
+            if (nextVal === '') t.data.delete(k);
+            else t.data.set(k, nextVal);
+            count++;
+          }
+        }
+        if (count > 0) this.markDirty(true);
+        this.renderViewport();
+        this.syncSelectionUI();
+        document.getElementById('findResultText').textContent = `${count} セルを置換しました`;
+      }
+
+      /**
+       * タブ管理（DOM API構築によるXSS完全防止）
+       */
+      renderTabs() {
+        const container = document.getElementById('sheetTabsContainer');
+        const frag = document.createDocumentFragment();
+
+        this.tabs.forEach((tb, idx) => {
+          const active = idx === this.activeTabIndex;
+          const tabEl = document.createElement('div');
+          tabEl.dataset.tabIdx = String(idx);
+          tabEl.className =
+            'h-[31px] px-3.5 rounded-t-md flex items-center gap-1 cursor-pointer text-[13px] transition select-none shrink-0 ' +
+            (active ? 'bg-[#d3e3fd] text-[#0b57d0] font-semibold' : 'hover:bg-[#e8ebee] text-[#444746] font-medium');
+
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = tb.name;
+
+          const dropIcon = document.createElement('span');
+          dropIcon.className = 'material-symbols-outlined hover:bg-black/10 rounded-full';
+          dropIcon.style.fontSize = '16px';
+          dropIcon.dataset.tabMenuIdx = String(idx);
+          dropIcon.textContent = 'arrow_drop_down';
+
+          tabEl.appendChild(labelSpan);
+          tabEl.appendChild(dropIcon);
+          frag.appendChild(tabEl);
+        });
+
+        container.replaceChildren(frag);
+      }
+
+      switchTab(idx) {
+        if (idx < 0 || idx >= this.tabs.length) return;
+        if (this.isEditing) this.commitEditing();
+        this.activeTabIndex = idx;
+        document.getElementById('docTitleInput').value = this.tab.name;
+        document.title = `${this.tab.name} - CommaSheets`;
+        this.renderTabs();
+        this.updateLayoutMetrics();
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      openRenameTabDialog(idx) {
+        const target = this.tabs[idx];
+        if (!target) return;
+        this.openDialog({
+          title: 'CSVタブの名前を変更',
+          bodyText: '新しいタブ名（保存時のデフォルトファイル名）を入力してください。',
+          initialInput: target.name,
+          onConfirm: (val) => {
+            const clean = this.sanitizeFileName(val);
+            target.name = clean.slice(0, 24);
+            if (idx === this.activeTabIndex) {
+              document.getElementById('docTitleInput').value = clean;
+              document.title = `${clean} - CommaSheets`;
+            }
+            this.renderTabs();
+          }
+        });
+      }
+
+      duplicateTab(idx) {
+        const src = this.tabs[idx];
+        if (!src) return;
+        const copy = this.createNewTab(`${src.name}_コピー`);
+        copy.rows = src.rows;
+        copy.cols = src.cols;
+        copy.colWidths = [...src.colWidths];
+        copy.data = new Map(src.data);
+        copy.encoding = src.encoding;
+        copy.delimiter = src.delimiter;
+        copy.lineEnding = src.lineEnding;
+        this.switchTab(this.tabs.length - 1);
+        this.showToast('タブを複製しました');
+      }
+
+      deleteTab(idx) {
+        if (this.tabs.length <= 1) {
+          this.showToast('最後の1タブは削除できません');
+          return;
+        }
+        this.tabs.splice(idx, 1);
+        if (this.activeTabIndex >= this.tabs.length) {
+          this.activeTabIndex = this.tabs.length - 1;
+        }
+        this.switchTab(this.activeTabIndex);
+        this.showToast('タブを削除しました');
+      }
+
+      /**
+       * メニュー定義 & フローティングメニュー描画
+       */
+      getTopMenuDefinitions() {
+        return {
+          file: [
+            { icon: 'note_add', label: '新規CSVタブを作成', shortcut: '', action: () => { this.createNewTab(`シート${this.tabs.length + 1}`); this.switchTab(this.tabs.length - 1); } },
+            { icon: 'folder_open', label: 'ローカルのCSV / TSVを開く...', shortcut: 'Ctrl+O', action: () => this.openFileDialog() },
+            { icon: 'table_view', label: 'サンプルCSVデータを読み込む', shortcut: '', action: () => this.loadSampleCsv() },
+            { divider: true },
+            { icon: 'save', label: '上書き保存 / ダウンロード', shortcut: 'Ctrl+S', action: () => this.saveFile(false) },
+            { icon: 'save_as', label: '名前を付けて保存...', shortcut: 'Ctrl+Shift+S', action: () => this.saveFile(true) },
+            { divider: true },
+            { icon: 'code', label: 'Raw CSVソースを表示・編集', shortcut: '', action: () => this.openRawCsvModal() },
+            { icon: 'print', label: '印刷', shortcut: 'Ctrl+P', action: () => window.print() }
+          ],
+          edit: [
+            { icon: 'undo', label: '元に戻す', shortcut: 'Ctrl+Z', action: () => this.undo() },
+            { icon: 'redo', label: 'やり直し', shortcut: 'Ctrl+Y', action: () => this.redo() },
+            { divider: true },
+            { icon: 'content_cut', label: '切り取り', shortcut: 'Ctrl+X', action: () => this.copySelectionAsText(true) },
+            { icon: 'content_copy', label: 'コピー', shortcut: 'Ctrl+C', action: () => this.copySelectionAsText(false) },
+            { icon: 'backspace', label: '選択セルの値を消去', shortcut: 'Delete', action: () => this.clearSelectedCells() },
+            { divider: true },
+            { icon: 'manage_search', label: '検索と置換...', shortcut: 'Ctrl+H', action: () => this.openFindPanel() }
+          ],
+          view: [
+            { icon: 'dock_to_bottom', label: `1行目ヘッダー強調固定: ${this.freezeHeader ? 'ON' : 'OFF'}`, shortcut: '', action: () => this.toggleFreezeHeader() },
+            { icon: 'grid_on', label: `グリッド線を表示: ${this.showGridlines ? 'ON' : 'OFF'}`, shortcut: '', action: () => this.toggleGridlines() },
+            { icon: 'view_agenda', label: `交互の背景色（ゼブラ表示）: ${this.zebraRows ? 'ON' : 'OFF'}`, shortcut: '', action: () => this.toggleZebraRows() },
+            { icon: 'terminal', label: `等幅フォント表示: ${this.monospace ? 'ON' : 'OFF'}`, shortcut: '', action: () => this.toggleMonospace() }
+          ],
+          insert: [
+            { icon: 'add_row_above', label: '上に 1 行挿入', shortcut: '', action: () => this.insertRowAt(this.tab.sel.ar) },
+            { icon: 'add_row_below', label: '下に 1 行挿入', shortcut: '', action: () => this.insertRowAt(this.tab.sel.ar + 1) },
+            { divider: true },
+            { icon: 'add_column_left', label: '左に 1 列挿入', shortcut: '', action: () => this.insertColAt(this.tab.sel.ac) },
+            { icon: 'add_column_right', label: '右に 1 列挿入', shortcut: '', action: () => this.insertColAt(this.tab.sel.ac + 1) }
+          ],
+          data: [
+            { icon: 'sort_by_alpha', label: '選択列を昇順で並び替え (A → Z)', shortcut: '', action: () => this.sortByActiveColumn(true) },
+            { icon: 'sort_by_alpha', label: '選択列を降順で並び替え (Z → A)', shortcut: '', action: () => this.sortByActiveColumn(false) },
+            { divider: true },
+            { icon: 'cleaning_services', label: '全セルの前後空白をトリム', shortcut: '', action: () => this.trimAllWhitespace() },
+            { icon: 'filter_alt_off', label: '完全一致する重複行を削除', shortcut: '', action: () => this.removeDuplicateRows() },
+            { icon: 'fit_width', label: '全列の幅をデータに合わせて自動調整', shortcut: '', action: () => this.autoFitAllColumns(true) },
+            { divider: true },
+            { icon: 'delete_sweep', label: '選択中の行を削除', shortcut: '', action: () => this.deleteSelectedRows() },
+            { icon: 'view_column', label: '選択中の列を削除', shortcut: '', action: () => this.deleteSelectedCols() }
+          ],
+          csv: [
+            { icon: 'translate', label: '文字コード: UTF-8 (BOM付・Excel互換)', shortcut: this.tab.encoding === 'UTF-8-BOM' ? '選択中' : '', action: () => this.setEncoding('UTF-8-BOM') },
+            { icon: 'translate', label: '文字コード: UTF-8 (BOMなし・開発標準)', shortcut: this.tab.encoding === 'UTF-8' ? '選択中' : '', action: () => this.setEncoding('UTF-8') },
+            { divider: true },
+            { icon: 'data_array', label: '区切り文字: カンマ (,)', shortcut: this.tab.delimiter === ',' ? '選択中' : '', action: () => this.setDelimiter(',') },
+            { icon: 'data_array', label: '区切り文字: タブ (TSV)', shortcut: this.tab.delimiter === '\t' ? '選択中' : '', action: () => this.setDelimiter('\t') },
+            { icon: 'data_array', label: '区切り文字: セミコロン (;)', shortcut: this.tab.delimiter === ';' ? '選択中' : '', action: () => this.setDelimiter(';') },
+            { divider: true },
+            { icon: 'keyboard_return', label: '改行コード: CRLF (Windows / RFC標準)', shortcut: this.tab.lineEnding === '\r\n' ? '選択中' : '', action: () => this.setLineEnding('\r\n') },
+            { icon: 'keyboard_return', label: '改行コード: LF (Linux / macOS)', shortcut: this.tab.lineEnding === '\n' ? '選択中' : '', action: () => this.setLineEnding('\n') },
+            { divider: true },
+            { icon: 'shield', label: `数式インジェクション保護: ${this.escapeFormulasOnSave ? 'ON' : 'OFF'}`, shortcut: '', action: () => this.toggleFormulaSanitization() }
+          ],
+          help: [
+            { icon: 'keyboard', label: 'キーボードショートカット一覧', shortcut: 'Ctrl+/', action: () => this.showShortcutsDialog() },
+            { icon: 'search', label: '機能・メニュー検索パレット', shortcut: 'Alt+/', action: () => this.openCommandPalette() },
+            { divider: true },
+            { icon: 'verified_user', label: 'CommaSheets について', shortcut: '', action: () => this.showAboutDialog() }
+          ]
+        };
+      }
+
+      showMenuAt(x, y, items) {
+        this.currentMenuItems = items;
+        const frag = document.createDocumentFragment();
+
+        items.forEach((item, idx) => {
+          if (item.divider) {
+            const div = document.createElement('div');
+            div.className = 'my-1 border-t border-[#e1e3e1]';
+            frag.appendChild(div);
+            return;
+          }
+          const row = document.createElement('div');
+          row.className = 'dropdown-item';
+          row.dataset.menuItemIdx = String(idx);
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-2.5';
+
+          const icon = document.createElement('span');
+          icon.className = 'material-symbols-outlined text-[#5f6368] icon-md';
+          icon.textContent = item.icon || '';
+
+          const label = document.createElement('span');
+          label.textContent = item.label;
+
+          left.appendChild(icon);
+          left.appendChild(label);
+          row.appendChild(left);
+
+          if (item.shortcut) {
+            const sc = document.createElement('span');
+            sc.className = 'dropdown-shortcut';
+            sc.textContent = item.shortcut;
+            row.appendChild(sc);
+          }
+          frag.appendChild(row);
+        });
+
+        this.floatingMenu.replaceChildren(frag);
+        this.floatingMenu.classList.remove('hidden');
+
+        const rect = this.floatingMenu.getBoundingClientRect();
+        const safeX = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8));
+        const safeY = Math.max(8, Math.min(y, window.innerHeight - rect.height - 8));
+        this.floatingMenu.style.left = `${safeX}px`;
+        this.floatingMenu.style.top = `${safeY}px`;
+      }
+
+      hideFloatingMenu() {
+        this.floatingMenu.classList.add('hidden');
+        document.querySelectorAll('.menu-btn.open').forEach(b => b.classList.remove('open'));
+      }
+
+      /**
+       * CSV設定・表示トグル類
+       */
+      setEncoding(enc) {
+        this.tab.encoding = enc;
+        this.syncSelectionUI();
+        this.showToast(`保存文字コードを ${enc === 'UTF-8-BOM' ? 'UTF-8 (BOM付)' : 'UTF-8 (BOMなし)'} に設定しました`);
+      }
+
+      setDelimiter(delim) {
+        this.tab.delimiter = delim;
+        this.syncSelectionUI();
+        const name = delim === '\t' ? 'タブ (TSV)' : (delim === ';' ? 'セミコロン (;)' : 'カンマ (,)');
+        this.showToast(`区切り文字を ${name} に設定しました`);
+      }
+
+      setLineEnding(le) {
+        this.tab.lineEnding = le;
+        this.syncSelectionUI();
+        this.showToast(`改行コードを ${le === '\r\n' ? 'CRLF' : 'LF'} に設定しました`);
+      }
+
+      setZoom(factor) {
+        this.zoom = factor;
+        this.gridCanvas.style.zoom = String(factor);
+        this.colHeaderTrack.style.zoom = String(factor);
+        this.rowHeaderTrack.style.zoom = String(factor);
+        document.getElementById('zoomLabelText').textContent = `${Math.round(factor * 100)}%`;
+        this.renderViewport();
+      }
+
+      toggleFreezeHeader() {
+        this.freezeHeader = !this.freezeHeader;
+        document.getElementById('freezeHeaderToolbarBtn').classList.toggle('active', this.freezeHeader);
+        this.renderViewport();
+        this.showToast(this.freezeHeader ? '1行目をヘッダー行に設定しました' : '1行目ヘッダー設定を解除しました');
+      }
+
+      toggleMonospace() {
+        this.monospace = !this.monospace;
+        document.getElementById('monospaceToolbarBtn').classList.toggle('active', this.monospace);
+        this.cellsLayer.classList.toggle('monospace-cells', this.monospace);
+        this.showToast(this.monospace ? '等幅フォント表示に切り替えました' : '標準フォント表示に切り替えました');
+      }
+
+      toggleGridlines() {
+        this.showGridlines = !this.showGridlines;
+        this.cellsLayer.classList.toggle('no-gridlines', !this.showGridlines);
+      }
+
+      toggleZebraRows() {
+        this.zebraRows = !this.zebraRows;
+        this.cellsLayer.classList.toggle('zebra-grid', this.zebraRows);
+      }
+
+      toggleFormulaSanitization() {
+        this.escapeFormulasOnSave = !this.escapeFormulasOnSave;
+        this.showToast(
+          this.escapeFormulasOnSave
+            ? '数式インジェクション保護をONにしました（先頭の = + @ 等を保護）'
+            : '数式インジェクション保護をOFFにしました'
+        );
+      }
+
+      /**
+       * Raw CSV エディタ・コマンドパレット・汎用ダイアログ
+       */
+      openRawCsvModal() {
+        if (this.isEditing) this.commitEditing();
+        document.getElementById('rawCsvTextarea').value = this.serializeCurrentTab();
+        document.getElementById('rawCsvModal').classList.remove('hidden');
+      }
+
+      applyRawCsvChanges() {
+        const text = document.getElementById('rawCsvTextarea').value;
+        const rows = CsvEngine.parse(text, this.tab.delimiter);
+        this.populateMatrix(rows, null, this.tab.fileHandle);
+        this.markDirty(true);
+        document.getElementById('rawCsvModal').classList.add('hidden');
+        this.showToast('Raw CSVの変更をシートに反映しました');
+      }
+
+      openCommandPalette() {
+        const modal = document.getElementById('commandPaletteModal');
+        const input = document.getElementById('commandSearchInput');
+        modal.classList.remove('hidden');
+        input.value = '';
+        this.renderCommandList('');
+        input.focus();
+      }
+
+      closeCommandPalette() {
+        document.getElementById('commandPaletteModal').classList.add('hidden');
+      }
+
+      getAllCommands() {
+        const menus = this.getTopMenuDefinitions();
+        const flat = [];
+        Object.values(menus).forEach(list => {
+          list.forEach(item => {
+            if (!item.divider) flat.push(item);
+          });
+        });
+        return flat;
+      }
+
+      renderCommandList(query) {
+        const q = String(query ?? '').trim().toLowerCase();
+        this.filteredCommands = this.getAllCommands().filter(c => !q || c.label.toLowerCase().includes(q));
+        const container = document.getElementById('commandListContainer');
+        const frag = document.createDocumentFragment();
+
+        if (this.filteredCommands.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'px-4 py-6 text-center text-xs text-[#5f6368]';
+          empty.textContent = '一致する機能が見つかりません';
+          frag.appendChild(empty);
+        } else {
+          this.filteredCommands.forEach((cmd, idx) => {
+            const row = document.createElement('div');
+            row.className = 'dropdown-item py-2.5';
+            row.dataset.cmdIdx = String(idx);
+
+            const left = document.createElement('div');
+            left.className = 'flex items-center gap-3';
+
+            const icon = document.createElement('span');
+            icon.className = 'material-symbols-outlined text-[#5f6368]';
+            icon.textContent = cmd.icon;
+
+            const label = document.createElement('span');
+            label.textContent = cmd.label;
+
+            left.appendChild(icon);
+            left.appendChild(label);
+            row.appendChild(left);
+
+            if (cmd.shortcut) {
+              const sc = document.createElement('span');
+              sc.className = 'dropdown-shortcut';
+              sc.textContent = cmd.shortcut;
+              row.appendChild(sc);
+            }
+            frag.appendChild(row);
+          });
+        }
+        container.replaceChildren(frag);
+      }
+
+      openDialog({ title, bodyText, bodyLines = null, initialInput = null, showCancel = true, onConfirm = null }) {
+        document.getElementById('dialogTitle').textContent = title;
+        const bodyEl = document.getElementById('dialogBody');
+        bodyEl.replaceChildren();
+
+        if (bodyLines && Array.isArray(bodyLines)) {
+          const list = document.createElement('div');
+          list.className = 'space-y-1.5 max-h-60 overflow-y-auto';
+          bodyLines.forEach(line => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between py-1 border-b border-[#f1f3f4]';
+            const k = document.createElement('span');
+            k.textContent = line.label;
+            const v = document.createElement('span');
+            v.className = 'font-mono text-[11px] bg-[#edf2fa] text-[#041e49] px-2 py-0.5 rounded';
+            v.textContent = line.key;
+            row.appendChild(k);
+            row.appendChild(v);
+            list.appendChild(row);
+          });
+          bodyEl.appendChild(list);
+        } else {
+          bodyEl.textContent = bodyText || '';
+        }
+
+        const inputEl = document.getElementById('dialogTextInput');
+        if (initialInput !== null) {
+          inputEl.classList.remove('hidden');
+          inputEl.value = initialInput;
+        } else {
+          inputEl.classList.add('hidden');
+        }
+
+        document.getElementById('dialogCancelBtn').classList.toggle('hidden', !showCancel);
+        this.dialogConfirmHandler = onConfirm;
+        document.getElementById('dialogModal').classList.remove('hidden');
+
+        if (initialInput !== null) {
+          inputEl.focus();
+          inputEl.select();
+        }
+      }
+
+      closeDialog() {
+        document.getElementById('dialogModal').classList.add('hidden');
+        this.dialogConfirmHandler = null;
+      }
+
+      showShortcutsDialog() {
+        this.openDialog({
+          title: 'キーボードショートカット (Chromebook対応)',
+          showCancel: false,
+          bodyLines: [
+            { label: 'CSVファイルを開く', key: 'Ctrl + O' },
+            { label: '上書き保存 / CSV出力', key: 'Ctrl + S' },
+            { label: '名前を付けて保存', key: 'Ctrl + Shift + S' },
+            { label: '検索と置換', key: 'Ctrl + F / Ctrl + H' },
+            { label: 'メニュー検索パレット', key: 'Alt + /' },
+            { label: 'セルのインライン編集', key: 'Enter / F2' },
+            { label: '元に戻す / やり直し', key: 'Ctrl + Z / Ctrl + Y' },
+            { label: 'コピー / 切り取り / 貼り付け', key: 'Ctrl + C / X / V' },
+            { label: 'すべて選択', key: 'Ctrl + A' }
+          ]
+        });
+      }
+
+      showAboutDialog() {
+        this.openDialog({
+          title: 'CommaSheets (カンマシート)',
+          showCancel: false,
+          bodyText: 'Googleスプレッドシートの軽快な操作感をそのままに、Chromebookでの純粋なCSV・TSV編集に特化したセキュアなPWAエディタです。UTF-8 / Shift_JIS 自動判別・オフライン動作・ファイルアプリ直接起動に対応しています。'
+        });
+      }
+
+      showToast(message) {
+        const banner = document.getElementById('toastBanner');
+        banner.textContent = message;
+        banner.classList.remove('opacity-0');
+        banner.classList.add('opacity-100');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => {
+          banner.classList.remove('opacity-100');
+          banner.classList.add('opacity-0');
+        }, 2400);
+      }
+
+      /**
+       * Chromebook PWA (Service Worker & File Handling API) 連携
+       */
+      initPwaAndLaunchQueue() {
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+          });
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          this.deferredInstallPrompt = e;
+          const btn = document.getElementById('installAppBtn');
+          btn.classList.remove('hidden');
+          btn.classList.add('inline-flex');
+        });
+
+        // ChromeOS ファイルアプリから「CommaSheetsで開く」を実行した際のハンドリング
+        if ('launchQueue' in window) {
+          window.launchQueue.setConsumer(async (launchParams) => {
+            if (!launchParams.files || launchParams.files.length === 0) return;
+            for (let i = 0; i < launchParams.files.length; i++) {
+              const handle = launchParams.files[i];
+              if (i > 0) {
+                this.createNewTab(handle.name);
+                this.activeTabIndex = this.tabs.length - 1;
+              }
+              const file = await handle.getFile();
+              await this.loadBlobFile(file, handle);
+            }
+          });
+        }
+      }
+
+      async promptInstall() {
+        if (!this.deferredInstallPrompt) return;
+        this.deferredInstallPrompt.prompt();
+        await this.deferredInstallPrompt.userChoice;
+        this.deferredInstallPrompt = null;
+        document.getElementById('installAppBtn').classList.add('hidden');
+      }
+
+      /**
+       * 全イベントリスナー登録（インラインJSゼロ・セキュアなイベント委譲）
+       */
+      bindEvents() {
+        // スクロール・リサイズ同期
+        this.gridScroll.addEventListener('scroll', () => this.renderViewport(), { passive: true });
+        window.addEventListener('resize', () => this.renderViewport());
+
+        // 未保存時の誤閉鎖防止
+        window.addEventListener('beforeunload', (e) => {
+          if (this.tabs.some(t => t.isDirty)) {
+            e.preventDefault();
+            e.returnValue = '';
+          }
+        });
+
+        // ヘッダー操作
+        document.getElementById('appLogoBtn').addEventListener('click', () => this.showAboutDialog());
+        document.getElementById('installAppBtn').addEventListener('click', () => this.promptInstall());
+        document.getElementById('starBtn').addEventListener('click', () => {
+          this.isStarred = !this.isStarred;
+          const icon = document.getElementById('starIcon');
+          icon.classList.toggle('filled-icon', this.isStarred);
+          icon.style.color = this.isStarred ? '#fbbc04' : '#444746';
+        });
+
+        document.getElementById('docTitleInput').addEventListener('change', (e) => {
+          const clean = this.sanitizeFileName(e.target.value);
+          e.target.value = clean;
+          this.tab.name = clean.slice(0, 24);
+          document.title = `${clean} - CommaSheets`;
+          this.renderTabs();
+        });
+
+        document.getElementById('collapseHeaderBtn').addEventListener('click', () => {
+          this.isHeaderCollapsed = !this.isHeaderCollapsed;
+          document.getElementById('topHeaderSection').classList.toggle('hidden', this.isHeaderCollapsed);
+          document.getElementById('collapseHeaderIcon').textContent =
+            this.isHeaderCollapsed ? 'keyboard_arrow_down' : 'keyboard_arrow_up';
+          this.renderViewport();
+        });
+
+        // トップメニューバー
+        document.getElementById('topMenuBar').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-top-menu]');
+          if (!btn) return;
+          e.stopPropagation();
+          const key = btn.dataset.topMenu;
+          const defs = this.getTopMenuDefinitions()[key];
+          if (!defs) return;
+          document.querySelectorAll('.menu-btn.open').forEach(b => b.classList.remove('open'));
+          btn.classList.add('open');
+          const rect = btn.getBoundingClientRect();
+          this.showMenuAt(rect.left, rect.bottom + 2, defs);
+        });
+
+        // ツールバーボタン群
+        document.getElementById('menuSearchPillBtn').addEventListener('click', () => this.openCommandPalette());
+
+        document.getElementById('zoomToolbarBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          this.showMenuAt(rect.left, rect.bottom + 4, [0.75, 0.9, 1, 1.25, 1.5].map(z => ({
+            icon: this.zoom === z ? 'check' : '',
+            label: `${Math.round(z * 100)}%`,
+            action: () => this.setZoom(z)
+          })));
+        });
+
+        document.getElementById('encodingToolbarBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          this.showMenuAt(rect.left, rect.bottom + 4, [
+            { icon: this.tab.encoding === 'UTF-8-BOM' ? 'check' : 'translate', label: 'UTF-8 (BOM付・Excel互換)', action: () => this.setEncoding('UTF-8-BOM') },
+            { icon: this.tab.encoding === 'UTF-8' ? 'check' : 'translate', label: 'UTF-8 (BOMなし・標準)', action: () => this.setEncoding('UTF-8') }
+          ]);
+        });
+
+        document.getElementById('delimiterToolbarBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          this.showMenuAt(rect.left, rect.bottom + 4, [
+            { icon: this.tab.delimiter === ',' ? 'check' : 'data_array', label: 'カンマ (,)', action: () => this.setDelimiter(',') },
+            { icon: this.tab.delimiter === '\t' ? 'check' : 'data_array', label: 'タブ (TSV)', action: () => this.setDelimiter('\t') },
+            { icon: this.tab.delimiter === ';' ? 'check' : 'data_array', label: 'セミコロン (;)', action: () => this.setDelimiter(';') }
+          ]);
+        });
+
+        document.getElementById('lineEndingToolbarBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          this.showMenuAt(rect.left, rect.bottom + 4, [
+            { icon: this.tab.lineEnding === '\r\n' ? 'check' : 'keyboard_return', label: 'CRLF (Windows / RFC標準)', action: () => this.setLineEnding('\r\n') },
+            { icon: this.tab.lineEnding === '\n' ? 'check' : 'keyboard_return', label: 'LF (Linux / macOS)', action: () => this.setLineEnding('\n') }
+          ]);
+        });
+
+        document.querySelectorAll('[data-action]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const act = btn.dataset.action;
+            if (act === 'undo') this.undo();
+            else if (act === 'redo') this.redo();
+            else if (act === 'print') window.print();
+            else if (act === 'insert-row-below') this.insertRowAt(this.tab.sel.ar + 1);
+            else if (act === 'insert-col-right') this.insertColAt(this.tab.sel.ac + 1);
+            else if (act === 'delete-row') this.deleteSelectedRows();
+            else if (act === 'sort-asc') this.sortByActiveColumn(true);
+            else if (act === 'autofit-cols') this.autoFitAllColumns(true);
+            else if (act === 'trim-cells') this.trimAllWhitespace();
+            else if (act === 'dedupe-rows') this.removeDuplicateRows();
+            else if (act === 'toggle-freeze') this.toggleFreezeHeader();
+            else if (act === 'toggle-monospace') this.toggleMonospace();
+            else if (act === 'open-find') this.openFindPanel();
+            else if (act === 'open-raw-csv') this.openRawCsvModal();
+          });
+        });
+
+        // フローティングメニュークリック
+        this.floatingMenu.addEventListener('click', (e) => {
+          const itemEl = e.target.closest('[data-menu-item-idx]');
+          if (!itemEl) return;
+          const idx = parseInt(itemEl.dataset.menuItemIdx, 10);
+          const item = this.currentMenuItems[idx];
+          this.hideFloatingMenu();
+          if (item && typeof item.action === 'function') item.action();
+        });
+
+        window.addEventListener('click', (e) => {
+          if (!this.floatingMenu.contains(e.target)) {
+            this.hideFloatingMenu();
+          }
+        });
+
+        // 名前ボックス（例: B12 や A1:C10 ジャンプ）
+        this.nameBox.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          const raw = this.nameBox.value.trim().toUpperCase();
+          const rangeMatch = raw.match(/^([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$/);
+          if (rangeMatch) {
+            const c1 = this.labelToCol(rangeMatch[1]);
+            const r1 = parseInt(rangeMatch[2], 10) - 1;
+            const c2 = rangeMatch[3] ? this.labelToCol(rangeMatch[3]) : c1;
+            const r2 = rangeMatch[4] ? parseInt(rangeMatch[4], 10) - 1 : r1;
+            if (c1 >= 0 && r1 >= 0) {
+              const t = this.tab;
+              t.sel = {
+                r1: Math.min(t.rows - 1, r1),
+                c1: Math.min(t.cols - 1, c1),
+                r2: Math.min(t.rows - 1, r2),
+                c2: Math.min(t.cols - 1, c2),
+                ar: Math.min(t.rows - 1, r1),
+                ac: Math.min(t.cols - 1, c1)
+              };
+              this.scrollIntoViewIfNeeded(t.sel.ar, t.sel.ac);
+              this.renderViewport();
+              this.syncSelectionUI();
+            }
+          }
+          this.gridScroll.focus();
+        });
+
+        // fx 数式/値バー編集連動
+        this.formulaBar.addEventListener('input', () => {
+          const t = this.tab;
+          const { ar, ac } = t.sel;
+          if (this.isEditing) {
+            this.cellEditor.value = this.formulaBar.value;
+          } else {
+            this.setCellValue(ar, ac, this.formulaBar.value);
+            this.renderViewport();
+          }
+        });
+        this.formulaBar.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (this.isEditing) this.commitEditing();
+            this.selectCell(this.tab.sel.ar + 1, this.tab.sel.ac, false);
+            this.gridScroll.focus();
+          }
+        });
+
+        // インラインエディタ IME & キー制御
+        this.cellEditor.addEventListener('compositionstart', () => { this.isComposing = true; });
+        this.cellEditor.addEventListener('compositionend', () => { this.isComposing = false; });
+        this.cellEditor.addEventListener('input', () => {
+          this.formulaBar.value = this.cellEditor.value;
+        });
+        this.cellEditor.addEventListener('keydown', (e) => {
+          if (this.isComposing) return;
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const dir = e.shiftKey ? -1 : 1;
+            this.commitEditing();
+            this.selectCell(this.tab.sel.ar + dir, this.tab.sel.ac, false);
+          } else if (e.key === 'Tab') {
+            e.preventDefault();
+            const dir = e.shiftKey ? -1 : 1;
+            this.commitEditing();
+            this.selectCell(this.tab.sel.ar, this.tab.sel.ac + dir, false);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            this.cancelEditing();
+          }
+        });
+
+        // グリッドマウス選択 & フィルハンドルドラッグ
+        document.getElementById('fillHandleDot').addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          if (this.isEditing) this.commitEditing();
+          this.isFilling = true;
+          this.fillTargetRange = { ...this.tab.sel };
+        });
+
+        this.gridCanvas.addEventListener('mousedown', (e) => {
+          if (e.target === this.cellEditor || e.target.id === 'fillHandleDot') return;
+          if (e.button === 2) return;
+          if (this.isEditing) this.commitEditing();
+          this.hideFloatingMenu();
+
+          const rect = this.gridCanvas.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / this.zoom;
+          const y = (e.clientY - rect.top) / this.zoom;
+          const r = Math.max(0, Math.min(this.tab.rows - 1, Math.floor(y / this.ROW_HEIGHT)));
+          const c = this.findColAtX(x);
+
+          this.isSelecting = true;
+          this.selectCell(r, c, e.shiftKey);
+          this.gridScroll.focus();
+        });
+
+        this.gridCanvas.addEventListener('dblclick', (e) => {
+          if (e.target === this.cellEditor) return;
+          this.startEditing(null, false);
+        });
+
+        // 右クリック コンテキストメニュー
+        this.gridCanvas.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          if (this.isEditing) this.commitEditing();
+          const rect = this.gridCanvas.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / this.zoom;
+          const y = (e.clientY - rect.top) / this.zoom;
+          const r = Math.max(0, Math.min(this.tab.rows - 1, Math.floor(y / this.ROW_HEIGHT)));
+          const c = this.findColAtX(x);
+
+          const t = this.tab;
+          const minR = Math.min(t.sel.r1, t.sel.r2);
+          const maxR = Math.max(t.sel.r1, t.sel.r2);
+          const minC = Math.min(t.sel.c1, t.sel.c2);
+          const maxC = Math.max(t.sel.c1, t.sel.c2);
+          if (r < minR || r > maxR || c < minC || c > maxC) {
+            this.selectCell(r, c, false);
+          }
+
+          this.showMenuAt(e.clientX, e.clientY, [
+            { icon: 'content_cut', label: '切り取り', shortcut: 'Ctrl+X', action: () => this.copySelectionAsText(true) },
+            { icon: 'content_copy', label: 'コピー', shortcut: 'Ctrl+C', action: () => this.copySelectionAsText(false) },
+            { divider: true },
+            { icon: 'add_row_above', label: '上に 1 行挿入', action: () => this.insertRowAt(this.tab.sel.ar) },
+            { icon: 'add_row_below', label: '下に 1 行挿入', action: () => this.insertRowAt(this.tab.sel.ar + 1) },
+            { icon: 'add_column_left', label: '左に 1 列挿入', action: () => this.insertColAt(this.tab.sel.ac) },
+            { icon: 'add_column_right', label: '右に 1 列挿入', action: () => this.insertColAt(this.tab.sel.ac + 1) },
+            { divider: true },
+            { icon: 'delete_sweep', label: '選択行を削除', action: () => this.deleteSelectedRows() },
+            { icon: 'view_column', label: '選択列を削除', action: () => this.deleteSelectedCols() },
+            { divider: true },
+            { icon: 'sort_by_alpha', label: `${this.colToLabel(this.tab.sel.ac)}列を昇順ソート`, action: () => this.sortByActiveColumn(true) },
+            { icon: 'sort_by_alpha', label: `${this.colToLabel(this.tab.sel.ac)}列を降順ソート`, action: () => this.sortByActiveColumn(false) }
+          ]);
+        });
+
+        // 列ヘッダー選択 & リサイズ
+        this.colHeaderTrack.addEventListener('mousedown', (e) => {
+          const resizer = e.target.closest('[data-resize-col]');
+          if (resizer) {
+            e.stopPropagation();
+            e.preventDefault();
+            const col = parseInt(resizer.dataset.resizeCol, 10);
+            this.resizingCol = { col, startX: e.clientX, startWidth: this.tab.colWidths[col] };
+            return;
+          }
+          const hdr = e.target.closest('[data-col]');
+          if (hdr) {
+            const col = parseInt(hdr.dataset.col, 10);
+            const t = this.tab;
+            t.sel = { r1: 0, c1: col, r2: t.rows - 1, c2: col, ar: 0, ac: col };
+            this.renderViewport();
+            this.syncSelectionUI();
+          }
+        });
+
+        this.colHeaderTrack.addEventListener('dblclick', (e) => {
+          const resizer = e.target.closest('[data-resize-col]');
+          if (!resizer) return;
+          const col = parseInt(resizer.dataset.resizeCol, 10);
+          this.autoFitColumn(col);
+          this.updateLayoutMetrics();
+          this.renderViewport();
+        });
+
+        // 行ヘッダー選択
+        this.rowHeaderTrack.addEventListener('mousedown', (e) => {
+          const rh = e.target.closest('[data-row]');
+          if (!rh) return;
+          const row = parseInt(rh.dataset.row, 10);
+          const t = this.tab;
+          t.sel = { r1: row, c1: 0, r2: row, c2: t.cols - 1, ar: row, ac: 0 };
+          this.renderViewport();
+          this.syncSelectionUI();
+        });
+
+        // 左上コーナー全選択
+        document.getElementById('selectAllCorner').addEventListener('click', () => {
+          const t = this.tab;
+          t.sel = { r1: 0, c1: 0, r2: t.rows - 1, c2: t.cols - 1, ar: 0, ac: 0 };
+          this.renderViewport();
+          this.syncSelectionUI();
+        });
+
+        // グローバル mousemove / mouseup（ドラッグ範囲選択・オートフィル・列幅変更）
+        window.addEventListener('mousemove', (e) => {
+          if (this.resizingCol) {
+            const delta = (e.clientX - this.resizingCol.startX) / this.zoom;
+            this.tab.colWidths[this.resizingCol.col] = Math.max(44, Math.round(this.resizingCol.startWidth + delta));
+            this.updateLayoutMetrics();
+            this.renderViewport();
+            return;
+          }
+
+          if (this.isFilling) {
+            const rect = this.gridCanvas.getBoundingClientRect();
+            const y = (e.clientY - rect.top) / this.zoom;
+            const r = Math.max(0, Math.min(this.tab.rows - 1, Math.floor(y / this.ROW_HEIGHT)));
+            const t = this.tab;
+            const baseMaxR = Math.max(t.sel.r1, t.sel.r2);
+            const minC = Math.min(t.sel.c1, t.sel.c2);
+            const maxC = Math.max(t.sel.c1, t.sel.c2);
+
+            if (r > baseMaxR) {
+              this.fillTargetRange = { r1: baseMaxR + 1, r2: r, c1: minC, c2: maxC };
+              const rx = t.colOffsets[minC];
+              const ry = (baseMaxR + 1) * this.ROW_HEIGHT;
+              const rw = (t.colOffsets[maxC] + t.colWidths[maxC]) - rx;
+              const rh = (r - baseMaxR) * this.ROW_HEIGHT;
+              this.fillPreviewBox.style.display = 'block';
+              this.fillPreviewBox.style.left = `${rx}px`;
+              this.fillPreviewBox.style.top = `${ry}px`;
+              this.fillPreviewBox.style.width = `${rw}px`;
+              this.fillPreviewBox.style.height = `${rh}px`;
+            } else {
+              this.fillPreviewBox.style.display = 'none';
+              this.fillTargetRange = null;
+            }
+            return;
+          }
+
+          if (this.isSelecting) {
+            const rect = this.gridCanvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / this.zoom;
+            const y = (e.clientY - rect.top) / this.zoom;
+            const r = Math.max(0, Math.min(this.tab.rows - 1, Math.floor(y / this.ROW_HEIGHT)));
+            const c = this.findColAtX(x);
+            if (r !== this.tab.sel.r2 || c !== this.tab.sel.c2) {
+              this.tab.sel.r2 = r;
+              this.tab.sel.c2 = c;
+              this.renderViewport();
+              this.syncSelectionUI();
+            }
+          }
+        });
+
+        window.addEventListener('mouseup', () => {
+          this.resizingCol = null;
+          this.isSelecting = false;
+
+          if (this.isFilling) {
+            this.isFilling = false;
+            this.fillPreviewBox.style.display = 'none';
+            if (this.fillTargetRange) {
+              const t = this.tab;
+              const srcMinR = Math.min(t.sel.r1, t.sel.r2);
+              const srcMaxR = Math.max(t.sel.r1, t.sel.r2);
+              const srcLen = srcMaxR - srcMinR + 1;
+              const { r1, r2, c1, c2 } = this.fillTargetRange;
+              this.pushUndo();
+              for (let r = r1; r <= r2; r++) {
+                const srcR = srcMinR + ((r - r1) % srcLen);
+                for (let c = c1; c <= c2; c++) {
+                  const val = t.data.get(`${srcR},${c}`) ?? '';
+                  this.setCellValue(r, c, val);
+                }
+              }
+              t.sel.r2 = r2;
+              this.renderViewport();
+              this.syncSelectionUI();
+            }
+            this.fillTargetRange = null;
+          }
+        });
+
+        // キーボードナビゲーション & ショートカット
+        window.addEventListener('keydown', (e) => {
+          const activeTag = document.activeElement ? document.activeElement.tagName : '';
+          const isInExternalInput =
+            (activeTag === 'INPUT' || activeTag === 'TEXTAREA') &&
+            document.activeElement !== this.cellEditor;
+
+          // グローバルショートカット
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            this.saveFile(e.shiftKey);
+            return;
+          }
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') {
+            e.preventDefault();
+            this.openFileDialog();
+            return;
+          }
+          if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'h')) {
+            e.preventDefault();
+            this.openFindPanel();
+            return;
+          }
+          if (e.altKey && e.key === '/') {
+            e.preventDefault();
+            this.openCommandPalette();
+            return;
+          }
+          if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+            e.preventDefault();
+            this.showShortcutsDialog();
+            return;
+          }
+
+          if (isInExternalInput || this.isEditing) return;
+          if (!document.getElementById('commandPaletteModal').classList.contains('hidden')) return;
+          if (!document.getElementById('rawCsvModal').classList.contains('hidden')) return;
+          if (!document.getElementById('dialogModal').classList.contains('hidden')) return;
+
+          if (e.ctrlKey || e.metaKey) {
+            const k = e.key.toLowerCase();
+            if (k === 'z') { e.preventDefault(); e.shiftKey ? this.redo() : this.undo(); return; }
+            if (k === 'y') { e.preventDefault(); this.redo(); return; }
+            if (k === 'c') { e.preventDefault(); this.copySelectionAsText(false); return; }
+            if (k === 'x') { e.preventDefault(); this.copySelectionAsText(true); return; }
+            if (k === 'a') {
+              e.preventDefault();
+              const t = this.tab;
+              t.sel = { r1: 0, c1: 0, r2: t.rows - 1, c2: t.cols - 1, ar: 0, ac: 0 };
+              this.renderViewport();
+              this.syncSelectionUI();
+              return;
+            }
+            return;
+          }
+
+          const t = this.tab;
+          const baseR = e.shiftKey ? t.sel.r2 : t.sel.ar;
+          const baseC = e.shiftKey ? t.sel.c2 : t.sel.ac;
+
+          if (e.key === 'ArrowUp') { e.preventDefault(); this.selectCell(baseR - 1, baseC, e.shiftKey); }
+          else if (e.key === 'ArrowDown') { e.preventDefault(); this.selectCell(baseR + 1, baseC, e.shiftKey); }
+          else if (e.key === 'ArrowLeft') { e.preventDefault(); this.selectCell(baseR, baseC - 1, e.shiftKey); }
+          else if (e.key === 'ArrowRight') { e.preventDefault(); this.selectCell(baseR, baseC + 1, e.shiftKey); }
+          else if (e.key === 'Tab') { e.preventDefault(); this.selectCell(t.sel.ar, t.sel.ac + (e.shiftKey ? -1 : 1), false); }
+          else if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); this.startEditing(null, false); }
+          else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.clearSelectedCells(); }
+          else if (e.key.length === 1 && !e.altKey) {
+            // 直接文字入力開始（日本語IMEもそのままセルエディタに引き継ぐ）
+            this.startEditing('', false);
+          }
+        });
+
+        // ペースト処理
+        window.addEventListener('paste', (e) => {
+          const activeTag = document.activeElement ? document.activeElement.tagName : '';
+          if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+          const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+          if (text) {
+            e.preventDefault();
+            this.pasteTextIntoGrid(text);
+          }
+        });
+
+        // ドラッグ＆ドロップ CSV読み込み
+        const workspace = document.getElementById('spreadsheetWorkspace');
+        const dropOverlay = document.getElementById('dropOverlay');
+        window.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropOverlay.classList.remove('hidden');
+        });
+        workspace.addEventListener('dragleave', (e) => {
+          if (e.relatedTarget === null) dropOverlay.classList.add('hidden');
+        });
+        window.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          dropOverlay.classList.add('hidden');
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) await this.loadBlobFile(file, null);
+        });
+
+        // フォールバック file input
+        document.getElementById('fallbackFileInput').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) await this.loadBlobFile(file, null);
+          e.target.value = '';
+        });
+
+        // 下部シートタブ操作
+        document.getElementById('addSheetTabBtn').addEventListener('click', () => {
+          this.createNewTab(`シート${this.tabs.length + 1}`);
+          this.switchTab(this.tabs.length - 1);
+        });
+
+        document.getElementById('listSheetTabsBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          this.showMenuAt(rect.left, rect.top - (this.tabs.length * 34 + 16), this.tabs.map((tb, i) => ({
+            icon: i === this.activeTabIndex ? 'check' : 'description',
+            label: tb.name,
+            action: () => this.switchTab(i)
+          })));
+        });
+
+        const tabsContainer = document.getElementById('sheetTabsContainer');
+        tabsContainer.addEventListener('click', (e) => {
+          const menuTrigger = e.target.closest('[data-tab-menu-idx]');
+          if (menuTrigger) {
+            e.stopPropagation();
+            const idx = parseInt(menuTrigger.dataset.tabMenuIdx, 10);
+            const rect = menuTrigger.getBoundingClientRect();
+            this.showMenuAt(rect.left, rect.top - 120, [
+              { icon: 'edit', label: '名前を変更...', action: () => this.openRenameTabDialog(idx) },
+              { icon: 'content_copy', label: 'タブを複製', action: () => this.duplicateTab(idx) },
+              { icon: 'delete', label: 'タブを削除', action: () => this.deleteTab(idx) }
+            ]);
+            return;
+          }
+          const tabEl = e.target.closest('[data-tab-idx]');
+          if (tabEl) {
+            this.switchTab(parseInt(tabEl.dataset.tabIdx, 10));
+          }
+        });
+
+        tabsContainer.addEventListener('dblclick', (e) => {
+          const tabEl = e.target.closest('[data-tab-idx]');
+          if (tabEl) {
+            this.openRenameTabDialog(parseInt(tabEl.dataset.tabIdx, 10));
+          }
+        });
+
+        // 検索パネルイベント
+        document.getElementById('closeFindPanelBtn').addEventListener('click', () => {
+          document.getElementById('findReplacePanel').classList.add('hidden');
+        });
+        document.getElementById('findNextBtn').addEventListener('click', () => this.findStep(true));
+        document.getElementById('findPrevBtn').addEventListener('click', () => this.findStep(false));
+        document.getElementById('replaceOneBtn').addEventListener('click', () => this.replaceOne());
+        document.getElementById('replaceAllBtn').addEventListener('click', () => this.replaceAll());
+        document.getElementById('findQueryInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            this.findStep(!e.shiftKey);
+          } else if (e.key === 'Escape') {
+            document.getElementById('findReplacePanel').classList.add('hidden');
+          }
+        });
+
+        // コマンドパレットイベント
+        const cmdModal = document.getElementById('commandPaletteModal');
+        cmdModal.addEventListener('click', (e) => {
+          if (e.target === cmdModal) {
+            this.closeCommandPalette();
+            return;
+          }
+          const item = e.target.closest('[data-cmd-idx]');
+          if (item) {
+            const cmd = this.filteredCommands[parseInt(item.dataset.cmdIdx, 10)];
+            this.closeCommandPalette();
+            if (cmd && typeof cmd.action === 'function') cmd.action();
+          }
+        });
+        document.getElementById('commandSearchInput').addEventListener('input', (e) => {
+          this.renderCommandList(e.target.value);
+        });
+        document.getElementById('commandSearchInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') this.closeCommandPalette();
+          else if (e.key === 'Enter' && this.filteredCommands.length > 0) {
+            const first = this.filteredCommands[0];
+            this.closeCommandPalette();
+            if (first && typeof first.action === 'function') first.action();
+          }
+        });
+
+        // Raw CSV モーダルイベント
+        document.getElementById('closeRawModalBtn').addEventListener('click', () => {
+          document.getElementById('rawCsvModal').classList.add('hidden');
+        });
+        document.getElementById('copyRawCsvBtn').addEventListener('click', () => {
+          const ta = document.getElementById('rawCsvTextarea');
+          ta.select();
+          try { document.execCommand('copy'); } catch (_) {}
+          this.showToast('Raw CSVテキストをコピーしました');
+        });
+        document.getElementById('applyRawCsvBtn').addEventListener('click', () => this.applyRawCsvChanges());
+
+        // 汎用ダイアログイベント
+        document.getElementById('dialogCancelBtn').addEventListener('click', () => this.closeDialog());
+        document.getElementById('dialogConfirmBtn').addEventListener('click', () => {
+          const val = document.getElementById('dialogTextInput').value;
+          const fn = this.dialogConfirmHandler;
+          this.closeDialog();
+          if (typeof fn === 'function') fn(val);
+        });
+        document.getElementById('dialogTextInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') document.getElementById('dialogConfirmBtn').click();
+          else if (e.key === 'Escape') this.closeDialog();
+        });
+      }
+    }
+
+    // アプリケーション起動
+    window.addEventListener('DOMContentLoaded', () => {
+      window.app = new CommaSheetsApp();
+    });
+  </script>
+</body>
+</html>

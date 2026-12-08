@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#f9fbfd">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="referrer" content="no-referrer">
-  <title>無題のCSV - CommaSheets</title>
+  <title>CommaSheets</title>
   <link rel="manifest" href="./manifest.json">
-  <!-- Googleスプレッドシートに着想を得たCommaSheets専用SVGファビコン -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Ccircle cx='96' cy='96' r='90' fill='%23ffffff' stroke='%23e1e3e1' stroke-width='4'/%3E%3Cdefs%3E%3ClinearGradient id='g' x1='34' y1='96' x2='148' y2='96' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%230fa958'/%3E%3Cstop offset='52%25' stop-color='%231eb980'/%3E%3Cstop offset='100%25' stop-color='%2352c7ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='136' y='63' width='22' height='66' rx='9' fill='%230d8a47'/%3E%3Crect x='34' y='50' width='112' height='92' rx='20' fill='url(%23g)' stroke='%230f9d58' stroke-width='8'/%3E%3Cpath d='M65 66V113M49 81H102' stroke='white' stroke-width='10.5' stroke-linecap='round'/%3E%3Ccircle cx='118' cy='103' r='8.5' fill='white'/%3E%3Cpath d='M123 106C123 116 116.5 123 109.5 126' stroke='white' stroke-width='9' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+  <!-- タブ表示用フルブリードSVGファビコン（白丸余白を排除し16pxでも他サイトと同等の大きさに最適化） -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='8' y1='96' x2='168' y2='96' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%230fa958'/%3E%3Cstop offset='52%25' stop-color='%231eb980'/%3E%3Cstop offset='100%25' stop-color='%2352c7ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='154' y='46' width='30' height='100' rx='12' fill='%230d8a47'/%3E%3Crect x='8' y='20' width='160' height='152' rx='30' fill='url(%23g)' stroke='%230f9d58' stroke-width='12'/%3E%3Cpath d='M56 46V124M32 72H112' stroke='white' stroke-width='16' stroke-linecap='round'/%3E%3Ccircle cx='132' cy='112' r='13' fill='white'/%3E%3Cpath d='M139 116C139 132 129 143 117 148' stroke='white' stroke-width='13.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -296,25 +296,24 @@
 </head>
 <body class="flex flex-col h-screen w-screen overflow-hidden select-none">
 
-  <!-- 1. トップヘッダー（アイコン + タイトル + メニューバー + ミニマル右側余白） -->
+  <!-- 1. トップヘッダー（アイコン + タイトル + メニューバーのみの本家同様ミニマル構成） -->
   <header id="topHeaderSection" class="flex items-center justify-between px-3 pt-1.5 pb-0.5 bg-[#f9fbfd] shrink-0">
     <div class="flex items-center gap-2 min-w-0">
-      <!-- CommaSheets カスタムアイコン（白丸バッジ + 緑〜シアングラデーション + クロス線 + カンマ） -->
+      <!-- CommaSheets カスタムアイコン（本家ヘッダー同様に外周の白丸を持たないフルサイズ仕様） -->
       <button id="appLogoBtn" type="button" class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-black/5 transition shrink-0" title="CommaSheets">
-        <svg viewBox="0 0 192 192" class="w-9 h-9 drop-shadow-sm" aria-hidden="true">
-          <circle cx="96" cy="96" r="90" fill="#ffffff" stroke="#e1e3e1" stroke-width="4"/>
+        <svg viewBox="0 0 192 192" class="w-8 h-8" aria-hidden="true">
           <defs>
-            <linearGradient id="csGrad" x1="34" y1="96" x2="148" y2="96" gradientUnits="userSpaceOnUse">
+            <linearGradient id="csGrad" x1="8" y1="96" x2="168" y2="96" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#0fa958"/>
               <stop offset="52%" stop-color="#1eb980"/>
               <stop offset="100%" stop-color="#52c7ff"/>
             </linearGradient>
           </defs>
-          <rect x="136" y="63" width="22" height="66" rx="9" fill="#0d8a47"/>
-          <rect x="34" y="50" width="112" height="92" rx="20" fill="url(#csGrad)" stroke="#0f9d58" stroke-width="8"/>
-          <path d="M65 66V113M49 81H102" stroke="#ffffff" stroke-width="10.5" stroke-linecap="round"/>
-          <circle cx="118" cy="103" r="8.5" fill="#ffffff"/>
-          <path d="M123 106C123 116 116.5 123 109.5 126" stroke="#ffffff" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <rect x="154" y="46" width="30" height="100" rx="12" fill="#0d8a47"/>
+          <rect x="8" y="20" width="160" height="152" rx="30" fill="url(#csGrad)" stroke="#0f9d58" stroke-width="12"/>
+          <path d="M56 46V124M32 72H112" stroke="#ffffff" stroke-width="16" stroke-linecap="round"/>
+          <circle cx="132" cy="112" r="13" fill="#ffffff"/>
+          <path d="M139 116C139 132 129 143 117 148" stroke="#ffffff" stroke-width="13.5" stroke-linecap="round" fill="none"/>
         </svg>
       </button>
 
@@ -348,19 +347,6 @@
           <button type="button" class="menu-btn" data-top-menu="help">ヘルプ</button>
         </nav>
       </div>
-    </div>
-
-    <!-- 右側ミニマルヘッダー（通常は本家同様のクリーンな余白、PWAインストール可能時のみ表示） -->
-    <div class="flex items-center gap-2 shrink-0">
-      <button
-        id="installAppBtn"
-        type="button"
-        class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#edf2fa] hover:bg-[#d3e3fd] text-[#041e49] transition"
-        title="ChromebookにCommaSheetsをインストール"
-      >
-        <span class="material-symbols-outlined icon-sm">install_desktop</span>
-        <span>インストール</span>
-      </button>
     </div>
   </header>
 
@@ -819,7 +805,6 @@
         this.currentMenuItems = [];
         this.filteredCommands = [];
         this.dialogConfirmHandler = null;
-        this.deferredInstallPrompt = null;
         this.toastTimer = null;
 
         // 主要DOM参照
@@ -2399,14 +2384,6 @@
           });
         }
 
-        window.addEventListener('beforeinstallprompt', (e) => {
-          e.preventDefault();
-          this.deferredInstallPrompt = e;
-          const btn = document.getElementById('installAppBtn');
-          btn.classList.remove('hidden');
-          btn.classList.add('inline-flex');
-        });
-
         // ChromeOS ファイルアプリから「CommaSheetsで開く」を実行した際のハンドリング
         if ('launchQueue' in window) {
           window.launchQueue.setConsumer(async (launchParams) => {
@@ -2422,14 +2399,6 @@
             }
           });
         }
-      }
-
-      async promptInstall() {
-        if (!this.deferredInstallPrompt) return;
-        this.deferredInstallPrompt.prompt();
-        await this.deferredInstallPrompt.userChoice;
-        this.deferredInstallPrompt = null;
-        document.getElementById('installAppBtn').classList.add('hidden');
       }
 
       /**
@@ -2450,7 +2419,6 @@
 
         // ヘッダー操作
         document.getElementById('appLogoBtn').addEventListener('click', () => this.showAboutDialog());
-        document.getElementById('installAppBtn').addEventListener('click', () => this.promptInstall());
         document.getElementById('starBtn').addEventListener('click', () => {
           this.isStarred = !this.isStarred;
           const icon = document.getElementById('starIcon');

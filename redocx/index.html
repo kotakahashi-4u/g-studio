@@ -15193,29 +15193,6 @@ ${appStylesText}
             }
         }
 
-        function toggleSubmenu(menuId, evt) {
-            if (evt) evt.stopPropagation();
-            const menu = document.getElementById(menuId);
-            if (!menu) return;
-            const wasHidden = menu.classList.contains('hidden');
-            closeAllSubmenus();
-            if (wasHidden) {
-                menu.style.left = '0px';
-                menu.style.right = 'auto';
-                menu.classList.remove('hidden');
-                // スマホ等で右端からはみ出す場合は自動的に右端基準へ補正
-                const rect = menu.getBoundingClientRect();
-                if (rect.right > window.innerWidth - 8) {
-                    menu.style.left = 'auto';
-                    menu.style.right = '0px';
-                }
-            }
-        }
-
-        function closeAllSubmenus() {
-            document.querySelectorAll('.submenu-popover').forEach(el => el.classList.add('hidden'));
-        }
-
         function setRightDrawerOpen(open) {
             const drawer = document.getElementById('rightInspector');
             const toggleBtn = document.getElementById('rightDrawerToggleBtn');

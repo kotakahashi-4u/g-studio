@@ -778,7 +778,7 @@
         }
         .ooxml-table td p,
         .ooxml-table th p {
-            line-height: 1.24;
+            line-height: 1.255;
             font-size: 10.5pt;
             letter-spacing: 0;
         }
@@ -6368,6 +6368,14 @@
                 } else if (el.tagName === 'TABLE' && el.dataset.tblSplitId) {
                     delete el.dataset.tblSplitId;
                     delete el.dataset.tblContinuation;
+                    el.querySelectorAll('td[data-split-orig-bdr-top], th[data-split-orig-bdr-top]').forEach(td => {
+                        td.style.borderTop = td.dataset.splitOrigBdrTop || '';
+                        delete td.dataset.splitOrigBdrTop;
+                    });
+                    el.querySelectorAll('td[data-split-orig-bdr-bottom], th[data-split-orig-bdr-bottom]').forEach(td => {
+                        td.style.borderBottom = td.dataset.splitOrigBdrBottom || '';
+                        delete td.dataset.splitOrigBdrBottom;
+                    });
                 } else if (el.classList?.contains('ooxml-page-break')) {
                     el.style.position = '';
                     el.style.top = '';
@@ -6488,6 +6496,69 @@
             }
 
             if (best <= 0 || best >= points.length - 1) return null;
+
+            // 重要：半角英数字('1')と和文漢字('人')の高さ差によって同一視覚行の途中で切れるのを防ぐため、
+            // 次の文字が同じ行(同じY座標帯)にある場合は直前の折り返し行末まで必ず巻き戻す
+            const charProbeRange = document.createRange();
+            const getSinglePointRect = (idx) => {
+                const pt = points[idx];
+                if (!pt) return null;
+                if (pt.node.nodeType === 3 && pt.offset > 0) {
+                    charProbeRange.setStart(pt.node, pt.offset - 1);
+                    charProbeRange.setEnd(pt.node, pt.offset);
+                    const cr = charProbeRange.getBoundingClientRect();
+                    if (cr.height > 0 || cr.width > 0) return cr;
+                }
+                charProbeRange.setStart(pt.node, pt.offset);
+                charProbeRange.collapse(true);
+                const cr2 = charProbeRange.getClientRects()[0] || charProbeRange.getBoundingClientRect();
+                return (cr2 && (cr2.height > 0 || cr2.width > 0)) ? cr2 : null;
+            };
+
+            if (points[best].node.nodeType === 3) {
+                let keptRect = null;
+                for (let k = best; k >= 0; k--) {
+                    keptRect = getSinglePointRect(k);
+                    if (keptRect) break;
+                }
+                let nextRect = null;
+                for (let k = best + 1; k < points.length; k++) {
+                    nextRect = getSinglePointRect(k);
+                    if (nextRect) break;
+                }
+                if (keptRect && nextRect) {
+                    const keptCenter = isVert ? ((keptRect.left + keptRect.right) / 2) : ((keptRect.top + keptRect.bottom) / 2);
+                    const nextCenter = isVert ? ((nextRect.left + nextRect.right) / 2) : ((nextRect.top + nextRect.bottom) / 2);
+                    const lineTolPx = 7 * scale;
+                    if (Math.abs(nextCenter - keptCenter) < lineTolPx) {
+                        let prevLineIdx = -1;
+                        for (let k = best - 1; k >= 0; k--) {
+                            if (points[k].node.nodeType === 1) {
+                                prevLineIdx = k;
+                                break;
+                            }
+                            const r = getSinglePointRect(k);
+                            if (r) {
+                                const c = isVert ? ((r.left + r.right) / 2) : ((r.top + r.bottom) / 2);
+                                if (Math.abs(c - keptCenter) >= lineTolPx) {
+                                    prevLineIdx = k;
+                                    break;
+                                }
+                            }
+                        }
+                        best = prevLineIdx;
+                    }
+                }
+            }
+
+            if (best <= 0 || best >= points.length - 1) return null;
+
+            // 前半に可視文字が1文字も残らない分割は抑止
+            testRange.setStart(pEl, 0);
+            testRange.setEnd(points[best].node, points[best].offset);
+            if (!testRange.toString().replace(/[\s\u200B]+/g, '') && !pEl.querySelector('img')) {
+                return null;
+            }
 
             // 上付き・下付き・均等割付・縦中横・公印枠の内部で分断しないよう境界手前へ補正
             let splitPt = points[best];
@@ -6681,6 +6752,13 @@
                     break;
                 }
             }
+            const refFirstRowTopBorders = Array.from(rows[0]?.cells || []).map(c => c.style.borderTop || '');
+            const refLastRowBottomBorders = Array.from(rows[rows.length - 1]?.cells || []).map(c => c.style.borderBottom || '');
+            const hasVisibleBorderStr = (s) => Boolean(s && s !== 'none' && !s.includes('transparent') && !/^0(?:pt|px)\b/.test(s.trim()));
+            const defaultTblBorderCss = !tableEl.classList.contains('borderless-tbl')
+                ? `${Math.max(0.6, +(parseInt(tableEl.dataset.tblBdrSz || '4', 10) / 8).toFixed(2))}pt solid #${tableEl.dataset.tblBdrColor || '000000'}`
+                : '';
+
             if (splitTailRow) {
                 contTbody.appendChild(splitTailRow);
             }
@@ -6688,6 +6766,42 @@
                 contTbody.appendChild(rows[r]);
             }
             contTable.appendChild(contTbody);
+
+            if (!tableEl.classList.contains('borderless-tbl')) {
+                // 1. 次ページ先頭に配置される contTable の最上行セルに上罫線が欠落している場合、元の最上行の上罫線（または表罫線）を補完
+                const firstContRow = contTbody.rows[0];
+                if (firstContRow) {
+                    Array.from(firstContRow.cells).forEach((td, cIdx) => {
+                        if (!hasVisibleBorderStr(td.style.borderTop)) {
+                            const refTop = refFirstRowTopBorders[cIdx] || refFirstRowTopBorders[0] || '';
+                            const topToApply = hasVisibleBorderStr(refTop)
+                                ? refTop
+                                : ((!refTop && defaultTblBorderCss) ? defaultTblBorderCss : '');
+                            if (topToApply) {
+                                if (td.dataset.splitOrigBdrTop === undefined) td.dataset.splitOrigBdrTop = td.style.borderTop || '';
+                                td.style.borderTop = topToApply;
+                            }
+                        }
+                    });
+                }
+                // 2. 前ページ下端に残る tableEl の最終行セルに下罫線が欠落している場合も同様に補完
+                const lastHeadRow = tableEl.rows[tableEl.rows.length - 1];
+                if (lastHeadRow) {
+                    Array.from(lastHeadRow.cells).forEach((td, cIdx) => {
+                        if (!hasVisibleBorderStr(td.style.borderBottom)) {
+                            const refBot = refLastRowBottomBorders[cIdx] || refLastRowBottomBorders[0] || '';
+                            const botToApply = hasVisibleBorderStr(refBot)
+                                ? refBot
+                                : ((!refBot && defaultTblBorderCss) ? defaultTblBorderCss : '');
+                            if (botToApply) {
+                                if (td.dataset.splitOrigBdrBottom === undefined) td.dataset.splitOrigBdrBottom = td.style.borderBottom || '';
+                                td.style.borderBottom = botToApply;
+                            }
+                        }
+                    });
+                }
+            }
+
             return contTable;
         }
 
@@ -24643,7 +24757,7 @@ ${appStylesText}
                 const pt = Math.max(2.25, +(szEighthPt / 8 * 2.5).toFixed(2));
                 return `${pt}pt double ${colorCss}`;
             }
-            const pt = Math.max(0.5, Math.min(6, +(szEighthPt / 8).toFixed(2)));
+            const pt = Math.max(0.6, Math.min(6, +(szEighthPt / 8).toFixed(2)));
             const style = (val === 'dotted') ? 'dotted' : ((val === 'dashed' || val === 'dashSmallGap' || val === 'dotDash') ? 'dashed' : 'solid');
             return `${pt}pt ${style} ${colorCss}`;
         }
@@ -26690,7 +26804,7 @@ ${appStylesText}
                 let explicitLineRule = stylesMeta.defaultLineRule || 'auto';
                 let explicitLineVal = (!inTableCell && stylesMeta.defaultLineTwips > 0) ? stylesMeta.defaultLineTwips : 0;
                 let snapToGridOff = false;
-                let linePt = inTableCell ? +(fontPt * 1.235).toFixed(2) : state.defaultLineHeightPt;
+                let linePt = inTableCell ? +(fontPt * 1.255).toFixed(2) : state.defaultLineHeightPt;
                 let spaceBeforePt = 0;
                 let spaceAfterPt = inTableCell ? 0 : +(stylesMeta.defaultAfterTwips / TWIPS_PER_PT).toFixed(2);
                 let leftChars = 0;
@@ -27991,7 +28105,7 @@ ${appStylesText}
                         const halfSteps = Math.ceil((fontBoxHeightPt / gridPitch) * 2) / 2;
                         return +(halfSteps * gridPitch).toFixed(2);
                     }
-                    return +(baseFontPt * (inTableCell ? 1.235 : 1.29)).toFixed(2);
+                    return +(baseFontPt * (inTableCell ? 1.255 : 1.29)).toFixed(2);
                 };
 
                 if (hasExplicitLinePt) {

@@ -1895,6 +1895,8 @@
         /* 印刷・ベクターPDF出力時の厳密マルチページA4制御 */
         @media print {
             html, body {
+                margin: 0 !important;
+                padding: 0 !important;
                 height: auto !important;
                 overflow: visible !important;
                 background: #ffffff !important;
@@ -1904,15 +1906,21 @@
             body > *:not(.flex-1) {
                 display: none !important;
             }
-            .no-print {
-                display: none !important;
-            }
-            .flex-1,
-            .flex-1 > div {
+            .flex-1:not(.no-print):not(.hidden),
+            .flex-1 > div:not(.no-print):not(.hidden) {
                 display: block !important;
                 overflow: visible !important;
                 height: auto !important;
                 background: #ffffff !important;
+            }
+            .no-print,
+            .hidden,
+            #rulerDock,
+            #inSheetTableQuickBar,
+            #inSheetTocQuickBar,
+            #leftOutlineSidebar,
+            #rightInspector {
+                display: none !important;
             }
             #canvasViewport {
                 display: block !important;
@@ -1922,7 +1930,8 @@
                 height: auto !important;
             }
             #sheetZoomContainer,
-            .pages-stack {
+            .pages-stack,
+            .pages-stack.spread-two-up {
                 width: auto !important;
                 height: auto !important;
                 transform: none !important;
@@ -1932,6 +1941,8 @@
                 padding: 0 !important;
             }
             .a4-sheet {
+                height: calc(var(--sheet-height-mm) * 1mm - 0.15mm) !important;
+                overflow: hidden !important;
                 box-shadow: none !important;
                 border: none !important;
                 transform: none !important;
@@ -1944,8 +1955,14 @@
                 print-color-adjust: exact !important;
             }
             .a4-sheet:last-child {
-                page-break-after: auto;
-                break-after: auto;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+            .a4-header-zone,
+            .a4-footer-zone {
+                border-color: transparent !important;
+                background: transparent !important;
+                box-shadow: none !important;
             }
             .a4-sheet.show-grid::before,
             .a4-page-body > p.active-target-p,

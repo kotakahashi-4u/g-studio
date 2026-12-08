@@ -1285,10 +1285,10 @@
       selectCell(r, c, extend = false) {
         const t = this.tab;
         const clampedR = Math.max(0, Math.min(this.MAX_ROWS_LIMIT - 1, r));
-        const clampedC = Math.max(0, Math.min(this.MAX_COLS_LIMIT - 1, c));
+        const clampedC = Math.max(0, Math.min(t.cols - 1, c));
 
-        if (clampedR >= t.rows - 5 || clampedC >= t.cols - 2) {
-          this.ensureGridCapacity(clampedR + 50, clampedC + 8);
+        if (clampedR >= t.rows - 5) {
+          this.ensureGridCapacity(clampedR + 50, t.cols);
         }
 
         if (extend) {
@@ -1728,7 +1728,7 @@
           return;
         }
 
-        this.ensureGridCapacity(startR + rows.length + 20, startC + maxPasteCols + 5);
+        this.ensureGridCapacity(startR + rows.length + 20, Math.max(t.cols, startC + maxPasteCols));
         this.pushUndo();
 
         rows.forEach((rArr, dr) => {
@@ -1840,7 +1840,7 @@
         }
 
         t.rows = Math.min(this.MAX_ROWS_LIMIT, Math.max(200, safeRowCount + 50));
-        t.cols = Math.min(this.MAX_COLS_LIMIT, Math.max(26, maxCol + 6));
+        t.cols = Math.min(this.MAX_COLS_LIMIT, Math.max(1, maxCol));
         t.colWidths = new Array(t.cols).fill(this.DEFAULT_COL_WIDTH);
         t.fileHandle = fileHandle;
         t.undoStack = [];
@@ -2527,7 +2527,7 @@
           if (e.key === 'Enter') {
             const pos = this.parseA1Ref(this.nameBox.value);
             if (pos) {
-              this.ensureGridCapacity(pos.r + 30, pos.c + 6);
+              this.ensureGridCapacity(pos.r + 30, Math.max(this.tab.cols, pos.c + 1));
               this.selectCell(pos.r, pos.c);
               this.gridScroll.focus({ preventScroll: true });
             } else {

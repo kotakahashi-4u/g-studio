@@ -227,8 +227,8 @@
             font-family: 'BIZ UDPMincho', 'Yu Mincho', 'MS Mincho', 'Noto Serif JP', serif;
             color: #000000;
             word-break: normal;
-            overflow-wrap: anywhere;
-            line-break: strict;
+            overflow-wrap: break-word;
+            line-break: normal;
         }
 
         .a4-sheet.two-columns .a4-page-body {
@@ -778,7 +778,7 @@
         }
         .ooxml-table td p,
         .ooxml-table th p {
-            line-height: 1.35;
+            line-height: 1.24;
             font-size: 10.5pt;
             letter-spacing: 0;
         }
@@ -1961,8 +1961,25 @@
             </div>
         </div>
 
-        <!-- 右側メインアクションボタン群（Material 3 Filled / Tonal / Outlined Buttons） -->
+        <!-- 右側メインアクションボタン群（見開き・ズーム常設 ＋ 新規・開く・保存・印刷） -->
         <div class="flex flex-wrap items-center gap-1.5">
+            <!-- 常設ビューコントロール（見開き2頁切替 ＆ ズームイン/アウト/フィット） -->
+            <div class="inline-flex items-center gap-0.5 bg-white border border-[#c4c7c5] rounded-full px-1.5 py-0.5 shadow-sm mr-0.5">
+                <button type="button" id="topSpreadViewBtn" onclick="toggleSpreadTwoPageView()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full hover:bg-[#edf2fa] text-[#1f1f1f] text-xs font-semibold transition" title="1ページ表示 ⇄ 2ページ見開き表示を切り替え">
+                    <span class="ms-icon ms-icon-sm text-[#0b57d0]">auto_stories</span>
+                    <span class="hidden md:inline">見開き</span>
+                </button>
+                <span class="h-3.5 w-px bg-[#e1e3e1] mx-0.5"></span>
+                <button type="button" onclick="setZoomPercent(state.zoomPercent - 10)" class="w-6 h-6 rounded-full hover:bg-[#edf2fa] inline-flex items-center justify-center text-[#444746]" title="縮小 (-10%)">
+                    <span class="ms-icon text-[16px]">remove</span>
+                </button>
+                <button type="button" onclick="setZoomPercent(100)" id="topZoomPercentBtn" class="px-1.5 py-0.5 rounded hover:bg-[#edf2fa] font-mono font-semibold text-[11px] text-[#1f1f1f] min-w-[40px] text-center" title="クリックで 100% 等倍に戻す">100%</button>
+                <button type="button" onclick="setZoomPercent(state.zoomPercent + 10)" class="w-6 h-6 rounded-full hover:bg-[#edf2fa] inline-flex items-center justify-center text-[#444746]" title="拡大 (+10%)">
+                    <span class="ms-icon text-[16px]">add</span>
+                </button>
+                <button type="button" onclick="fitSheetToViewport()" class="px-2 py-0.5 rounded-full bg-[#edf2fa] hover:bg-[#c2e7ff] text-[#001d35] text-[10.5px] font-semibold transition" title="画面幅にフィット">フィット</button>
+            </div>
+
             <button type="button" onclick="openNewDocModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#c2e7ff] hover:bg-[#a8d8f8] text-[#001d35] text-xs font-semibold transition">
                 <span class="ms-icon ms-icon-sm">note_add</span>
                 <span>新規作成</span>
@@ -2873,16 +2890,7 @@
                     </div>
                 </div>
 
-                <!-- ズームコントロール（右端まで余裕で1行収まり！） -->
-                <div class="flex items-center gap-1 bg-white border border-[#c4c7c5] rounded-lg px-2 py-0.5 ml-auto">
-                    <span class="ms-icon ms-icon-sm text-[#444746]">zoom_in</span>
-                    <input id="zoomRangeInput" type="range" min="35" max="140" value="100" oninput="setZoomPercent(this.value)" class="w-16 accent-[#0b57d0] cursor-pointer">
-                    <span id="zoomPercentLabel" class="font-mono font-semibold text-[#1f1f1f] w-9 text-[11px]">100%</span>
-                    <button type="button" onclick="fitSheetToViewport()" class="px-1.5 py-0.5 rounded bg-[#edf2fa] hover:bg-[#dde3ea] text-[10px] font-medium">フィット</button>
-                    <button type="button" id="spreadViewRibbonBtn" onclick="toggleSpreadTwoPageView()" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#edf2fa] hover:bg-[#c2e7ff] text-[#001d35] text-[10px] font-semibold transition" title="2ページ見開き表示（横2列並び）の ON / OFF">
-                        <span class="ms-icon" style="font-size:13px;">auto_stories</span><span>見開き</span>
-                    </button>
-                </div>
+                <!-- ズーム・見開きはトップアプリバーへ常設化済 -->
             </div>
 
             <!-- ================== [コンテキストリボン5: 表ツール（行高実測ステッパー・左右/上下セル配置分離・セル網掛け搭載）] ================== -->
@@ -6081,6 +6089,8 @@
                 footerHtml: src.footerHtml || '',
                 firstHeaderHtml: own.linkToPrev ? (src.firstHeaderHtml || '') : (own.firstHeaderHtml || ''),
                 firstFooterHtml: own.linkToPrev ? (src.firstFooterHtml || '') : (own.firstFooterHtml || ''),
+                evenHeaderHtml: src.evenHeaderHtml || '',
+                evenFooterHtml: src.evenFooterHtml || '',
                 sourceSectionIndex: srcIdx
             };
         }
@@ -6245,13 +6255,18 @@
                 }
 
                 const useFirstSpecial = (eff.titlePg && isSecFirst);
+                const isEvenLogical = Boolean(state.evenAndOddHeaders && (logicalPageCounter % 2 === 0));
                 const hdr = s.querySelector('.a4-header-zone');
                 if (hdr && hdr !== skipEl) {
-                    hdr.innerHTML = useFirstSpecial ? eff.firstHeaderHtml : eff.headerHtml;
+                    hdr.innerHTML = useFirstSpecial
+                        ? eff.firstHeaderHtml
+                        : ((isEvenLogical && eff.evenHeaderHtml) ? eff.evenHeaderHtml : eff.headerHtml);
                 }
                 const ftr = s.querySelector('.a4-footer-zone');
                 if (ftr && ftr !== skipEl) {
-                    const tpl = useFirstSpecial ? eff.firstFooterHtml : eff.footerHtml;
+                    const tpl = useFirstSpecial
+                        ? eff.firstFooterHtml
+                        : ((isEvenLogical && eff.evenFooterHtml) ? eff.evenFooterHtml : (eff.footerHtml || eff.evenFooterHtml));
                     ftr.innerHTML = renderFooterHtmlForPage(tpl, logicalPageCounter, totalPhysical);
                 }
             });
@@ -18525,7 +18540,7 @@ ${appStylesText}
             } else {
                 state.letterSpacingPt = 0;
                 state.charPitchPt = state.defaultFontSizePt;
-                state.defaultLineHeightPt = +(state.defaultFontSizePt * 1.295).toFixed(2);
+                state.defaultLineHeightPt = +(state.defaultFontSizePt * 1.24).toFixed(2);
             }
 
             const root = document.documentElement;
@@ -20969,8 +20984,12 @@ ${appStylesText}
             document.documentElement.style.setProperty('--zoom-scale', (p / 100).toFixed(3));
             const range = document.getElementById('zoomRangeInput');
             if (range) range.value = p;
-            document.getElementById('zoomPercentLabel').textContent = `${p}%`;
-            document.getElementById('statusZoomText').textContent = `${p}%`;
+            const ribZoomLbl = document.getElementById('zoomPercentLabel');
+            if (ribZoomLbl) ribZoomLbl.textContent = `${p}%`;
+            const topZoomBtn = document.getElementById('topZoomPercentBtn');
+            if (topZoomBtn) topZoomBtn.textContent = `${p}%`;
+            const stZoom = document.getElementById('statusZoomText');
+            if (stZoom) stZoom.textContent = `${p}%`;
             updateZoomLayoutBox();
             syncRulerHorizontalPosition();
         }
@@ -20983,13 +21002,15 @@ ${appStylesText}
             state.spreadTwoPageView = (forceState !== null) ? Boolean(forceState) : !state.spreadTwoPageView;
             editor.classList.toggle('spread-two-up', state.spreadTwoPageView);
 
-            const ribBtn = document.getElementById('spreadViewRibbonBtn');
+            const topBtn = document.getElementById('topSpreadViewBtn');
             const ftrBtn = document.getElementById('spreadViewFooterBtn');
             const ftrLbl = document.getElementById('spreadViewFooterLabel');
-            if (ribBtn) {
-                ribBtn.className = state.spreadTwoPageView
-                    ? 'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#0b57d0] text-white text-[10px] font-semibold shadow-sm transition'
-                    : 'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#edf2fa] hover:bg-[#c2e7ff] text-[#001d35] text-[10px] font-semibold transition';
+            if (topBtn) {
+                topBtn.className = state.spreadTwoPageView
+                    ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0b57d0] text-white text-xs font-semibold shadow-sm transition'
+                    : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full hover:bg-[#edf2fa] text-[#1f1f1f] text-xs font-semibold transition';
+                const ic = topBtn.querySelector('.ms-icon');
+                if (ic) ic.className = state.spreadTwoPageView ? 'ms-icon ms-icon-sm text-white' : 'ms-icon ms-icon-sm text-[#0b57d0]';
             }
             if (ftrBtn) {
                 ftrBtn.classList.toggle('bg-[#c2e7ff]', state.spreadTwoPageView);
@@ -25387,12 +25408,21 @@ ${appStylesText}
                 stack = `'Google Sans', 'Google Sans Text', 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif`;
             } else if (f === 'google sans mono' || f === 'roboto mono') {
                 stack = `'Google Sans Mono', 'BIZ UDGothic', 'Noto Sans Mono CJK JP', monospace`;
-            } else if (f === 'ｍｓ ゴシック' || f === 'ms gothic' || f === 'biz udゴシック' || f === 'biz udgothic') {
-                stack = `${safePrimary}, 'BIZ UDGothic', 'Noto Sans Mono CJK JP', monospace`;
+            } else if (f === 'ｍｓ ゴシック' || f === 'ms gothic') {
+                stack = `'ＭＳ ゴシック', 'MS Gothic', 'BIZ UDGothic', 'Noto Sans Mono CJK JP', monospace`;
+            } else if (f === 'ｍｓ ｐゴシック' || f === 'ms pgothic') {
+                stack = `'ＭＳ Ｐゴシック', 'MS PGothic', 'BIZ UDPGothic', 'Noto Sans JP', sans-serif`;
+            } else if (f === 'ｍｓ 明朝' || f === 'ms mincho') {
+                // 等幅10.5ptピッチを厳密維持（幅広プロポーショナルの UDPMincho ではなく等幅 BIZ UDMincho へフォールバック）
+                stack = `'ＭＳ 明朝', 'MS Mincho', 'BIZ UDMincho', 'Noto Serif JP', serif`;
+            } else if (f === 'ｍｓ ｐ明朝' || f === 'ms pmincho') {
+                stack = `'ＭＳ Ｐ明朝', 'MS PMincho', 'BIZ UDPMincho', 'Noto Serif JP', serif`;
+            } else if (f === 'biz udゴシック' || f === 'biz udgothic') {
+                stack = `${safePrimary}, 'ＭＳ ゴシック', 'Noto Sans Mono CJK JP', monospace`;
             } else if (f.includes('ゴシック') || f.includes('gothic') || f.includes('メイリオ') || f.includes('meiryo') || f.includes('arial') || f.includes('calibri') || f.includes('segoe') || f.includes('sans')) {
                 stack = `${safePrimary}, 'BIZ UDPGothic', 'Noto Sans JP', sans-serif`;
             } else if (f.includes('明朝') || f.includes('mincho') || f.includes('教科書') || f.includes('kyokasho') || f.includes('楷書') || f.includes('行書') || f.includes('century') || f.includes('times') || f.includes('georgia') || f.includes('serif')) {
-                stack = `${safePrimary}, 'BIZ UDPMincho', 'Noto Serif JP', serif`;
+                stack = `${safePrimary}, 'Yu Mincho', 'ＭＳ 明朝', 'Noto Serif JP', serif`;
             } else {
                 // 未知のカスタムフォントでも絶対に切り捨てず先頭に保持する
                 stack = `${safePrimary}, 'BIZ UDPMincho', 'Noto Sans JP', sans-serif`;
@@ -25939,6 +25969,7 @@ ${appStylesText}
             state.commentsModifiedByUser = false;
 
             state.defaultTabStopPt = +(state.defaultFontSizePt * 4).toFixed(2);
+            state.evenAndOddHeaders = false;
             const settingsFile = zip.file('word/settings.xml');
             if (settingsFile) {
                 const setDoc = new DOMParser().parseFromString(await settingsFile.async('string'), 'application/xml');
@@ -25947,6 +25978,7 @@ ${appStylesText}
                     const dtTw = parseInt(getAttrLocal(defTabNode, 'val'), 10);
                     if (dtTw > 0) state.defaultTabStopPt = +(dtTw / TWIPS_PER_PT).toFixed(2);
                 }
+                state.evenAndOddHeaders = isOoxmlOn(setDoc.getElementsByTagNameNS('*', 'evenAndOddHeaders')[0]);
             }
 
             const headerPartsByRelId = {};
@@ -26305,7 +26337,7 @@ ${appStylesText}
                 const pageNumStart = (pgStartAttr !== null && !Number.isNaN(parseInt(pgStartAttr, 10))) ? parseInt(pgStartAttr, 10) : null;
 
                 let hasOwnDefHdr = false, hasOwnDefFtr = false;
-                let hdrDefHtml = '', ftrDefHtml = '', hdrFirstHtml = '', ftrFirstHtml = '';
+                let hdrDefHtml = '', ftrDefHtml = '', hdrFirstHtml = '', ftrFirstHtml = '', hdrEvenHtml = '', ftrEvenHtml = '';
 
                 for (const child of Array.from(sp.children)) {
                     if (child.localName === 'headerReference') {
@@ -26316,6 +26348,8 @@ ${appStylesText}
                             hdrDefHtml = await parseHdrFtrPartToHtml(headerPartsByRelId[rId], 'right');
                         } else if (rType === 'first' && rId && headerPartsByRelId[rId]) {
                             hdrFirstHtml = await parseHdrFtrPartToHtml(headerPartsByRelId[rId], 'right');
+                        } else if (rType === 'even' && rId && headerPartsByRelId[rId]) {
+                            hdrEvenHtml = await parseHdrFtrPartToHtml(headerPartsByRelId[rId], 'left');
                         }
                     } else if (child.localName === 'footerReference') {
                         const rType = getAttrLocal(child, 'type') || 'default';
@@ -26325,9 +26359,12 @@ ${appStylesText}
                             ftrDefHtml = await parseHdrFtrPartToHtml(footerPartsByRelId[rId], 'center');
                         } else if (rType === 'first' && rId && footerPartsByRelId[rId]) {
                             ftrFirstHtml = await parseHdrFtrPartToHtml(footerPartsByRelId[rId], 'center');
+                        } else if (rType === 'even' && rId && footerPartsByRelId[rId]) {
+                            ftrEvenHtml = await parseHdrFtrPartToHtml(footerPartsByRelId[rId], 'center');
                         }
                     }
                 }
+                if (!ftrDefHtml && ftrEvenHtml) ftrDefHtml = ftrEvenHtml;
 
                 const spDocGrid = findFirstChildByLocal(sp, 'docGrid');
                 const spGridType = spDocGrid ? (getAttrLocal(spDocGrid, 'type') || 'default') : 'default';
@@ -26335,7 +26372,7 @@ ${appStylesText}
                 const spPitchTw = spPitchAttr !== null ? parseInt(spPitchAttr, 10) : 0;
                 const spCharSpace = spDocGrid ? parseInt(getAttrLocal(spDocGrid, 'charSpace') || '0', 10) : 0;
                 const spHasGrid = (spGridType === 'linesAndChars' || spGridType === 'lines' || spGridType === 'snapToChars') && spPitchTw > 0;
-                const spLinePitchPt = spHasGrid ? +(spPitchTw / TWIPS_PER_PT).toFixed(2) : +(state.defaultFontSizePt * 1.295).toFixed(2);
+                const spLinePitchPt = spHasGrid ? +(spPitchTw / TWIPS_PER_PT).toFixed(2) : +(state.defaultFontSizePt * 1.24).toFixed(2);
                 const spLetterSpPt = (spGridType === 'linesAndChars') ? +(spCharSpace / 4096).toFixed(2) : 0;
                 const spCharPitchPt = +(state.defaultFontSizePt + spLetterSpPt).toFixed(2);
 
@@ -26358,7 +26395,9 @@ ${appStylesText}
                     headerHtml: hdrDefHtml,
                     footerHtml: ftrDefHtml,
                     firstHeaderHtml: hdrFirstHtml,
-                    firstFooterHtml: ftrFirstHtml
+                    firstFooterHtml: ftrFirstHtml,
+                    evenHeaderHtml: hdrEvenHtml,
+                    evenFooterHtml: ftrEvenHtml,
                 });
             };
 
@@ -26408,7 +26447,7 @@ ${appStylesText}
                     const rawPitchAttr = getAttrLocal(docGrid, 'linePitch');
                     const linePitchTw = rawPitchAttr !== null ? parseInt(rawPitchAttr, 10) : 0;
                     const charSpaceDxt = parseInt(getAttrLocal(docGrid, 'charSpace') || '0', 10);
-                    const exactLinePitchPt = linePitchTw > 0 ? +(linePitchTw / TWIPS_PER_PT).toFixed(2) : +(state.defaultFontSizePt * 1.295).toFixed(2);
+                    const exactLinePitchPt = linePitchTw > 0 ? +(linePitchTw / TWIPS_PER_PT).toFixed(2) : +(state.defaultFontSizePt * 1.24).toFixed(2);
                     const estLines = linePitchTw > 0
                         ? Math.max(12, Math.min(65, Math.floor((printableH + 20) / Math.max(180, linePitchTw))))
                         : Math.max(12, Math.min(65, Math.round((printableH / TWIPS_PER_PT) / exactLinePitchPt)));
@@ -26432,12 +26471,12 @@ ${appStylesText}
                     } else {
                         state.docGridType = 'default';
                         applyDocGrid(Math.round(printableW / state.defaultFontSizePt), estLines, false, false);
-                        state.defaultLineHeightPt = +(state.defaultFontSizePt * 1.295).toFixed(2);
+                        state.defaultLineHeightPt = +(state.defaultFontSizePt * 1.24).toFixed(2);
                         document.documentElement.style.setProperty('--doc-line-pitch-pt', state.defaultLineHeightPt);
                     }
                 } else {
-                    // <w:docGrid> 不在文書（Googleドキュメント出力・システム生成文書等）はグリッド拘束なし (default) で単一行送り 1.295×fontPt を適用
-                    const naturalLinePt = +(state.defaultFontSizePt * 1.295).toFixed(2);
+                    // <w:docGrid> 不在文書（Googleドキュメント出力・システム生成文書等）はグリッド拘束なし (default) で単一行送り 1.24×fontPt を適用
+                    const naturalLinePt = +(state.defaultFontSizePt * 1.24).toFixed(2);
                     const estLines = Math.max(12, Math.min(65, Math.round((printableH / TWIPS_PER_PT) / naturalLinePt)));
                     state.docGridType = 'default';
                     applyDocGrid(Math.round(printableW / state.defaultFontSizePt), estLines, false, false);
@@ -26516,7 +26555,7 @@ ${appStylesText}
                 let explicitLineRule = stylesMeta.defaultLineRule || 'auto';
                 let explicitLineVal = (!inTableCell && stylesMeta.defaultLineTwips > 0) ? stylesMeta.defaultLineTwips : 0;
                 let snapToGridOff = false;
-                let linePt = inTableCell ? +(fontPt * 1.295).toFixed(2) : state.defaultLineHeightPt;
+                let linePt = inTableCell ? +(fontPt * 1.24).toFixed(2) : state.defaultLineHeightPt;
                 let spaceBeforePt = 0;
                 let spaceAfterPt = inTableCell ? 0 : +(stylesMeta.defaultAfterTwips / TWIPS_PER_PT).toFixed(2);
                 let leftChars = 0;
@@ -27817,7 +27856,7 @@ ${appStylesText}
                         const halfSteps = Math.ceil((fontBoxHeightPt / gridPitch) * 2) / 2;
                         return +(halfSteps * gridPitch).toFixed(2);
                     }
-                    return +(baseFontPt * 1.295).toFixed(2);
+                    return +(baseFontPt * (inTableCell ? 1.21 : 1.24)).toFixed(2);
                 };
 
                 if (hasExplicitLinePt) {
@@ -28054,9 +28093,12 @@ ${appStylesText}
                             }
                         }
                         const colgroup = document.createElement('colgroup');
+                        const useExactPtCols = (tableEl.dataset.tblWType === 'dxa' || !tableEl.dataset.tblWType);
                         colTwips.forEach(w => {
                             const col = document.createElement('col');
-                            col.style.width = `${((w / totalTw) * 100).toFixed(2)}%`;
+                            col.style.width = useExactPtCols
+                                ? `${+(w / TWIPS_PER_PT).toFixed(2)}pt`
+                                : `${((w / totalTw) * 100).toFixed(3)}%`;
                             colgroup.appendChild(col);
                         });
                         tableEl.appendChild(colgroup);

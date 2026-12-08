@@ -279,15 +279,24 @@
             text-orientation: sideways;
         }
 
-        /* Wordヘビーユーザー必須：編集記号（段落記号 ¶）の可視化 */
-        .show-formatting-marks .a4-page-body p::after {
-            content: "↵";
-            color: #94a3b8;
-            font-size: 8.5pt;
-            font-weight: normal;
-            margin-left: 2px;
+        /* Wordヘビーユーザー必須：編集記号（↵ / ↓ / · / □）のゼロ・リフロー非破壊SVGオーバーレイ */
+        .a4-fmt-marks-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
             pointer-events: none;
             user-select: none;
+            overflow: visible;
+            z-index: 7;
+        }
+        .pdf-exporting .a4-fmt-marks-overlay {
+            display: none !important;
+        }
+        @media print {
+            .a4-fmt-marks-overlay {
+                display: none !important;
+            }
         }
 
         /* 日本語組版：ルビ (w:ruby) ＆ 傍点・圏点 (w:em w:val="dot") */
@@ -2506,8 +2515,8 @@
                         </div>
                     </div>
 
-                    <!-- Word定番：編集記号（改行マーク ↵）の表示/非表示 -->
-                    <button type="button" id="fmtMarksBtn" onmousedown="event.preventDefault()" onclick="toggleFormattingMarks()" class="md-icon-btn font-mono font-bold text-xs" title="編集記号（段落改行マーク ↵）の表示/非表示">
+                    <!-- Word定番：編集記号（改行 ↵・Shift改行 ↓・半角空白 ·・全角空白 □・タブ →）の表示/非表示 -->
+                    <button type="button" id="fmtMarksBtn" onmousedown="event.preventDefault()" onclick="toggleFormattingMarks()" class="md-icon-btn font-mono font-bold text-xs" title="編集記号（改行 ↵・Shift改行 ↓・半角スペース ·・全角スペース □・タブ →）の表示/非表示">
                         <span>¶</span>
                     </button>
                 </div>
@@ -7256,6 +7265,7 @@
 
             renderAllPageFootnotes();
             recomputeAllDocumentTabs();
+            if (state.showFormattingMarks) renderAllFormattingMarksOverlays();
             checkPageOverflow();
             updateStatusBarStats();
             if (state.activeInspectorTab === 'hf') renderHfManagerUI(true);
@@ -11735,11 +11745,283 @@
             commitHistorySnapshot();
         }
 
+        function scheduleFormattingMarksRender() {
+            if (!state.showFormattingMarks) return;
+            if (state.fmtMarksRafId) cancelAnimationFrame(state.fmtMarksRafId);
+            state.fmtMarksRafId = requestAnimationFrame(() => {
+                state.fmtMarksRafId = null;
+                if (state.showFormattingMarks && !state.isPaginating) {
+                    renderAllFormattingMarksOverlays();
+                }
+            });
+        }
+
+        function renderSheetFormattingMarksOverlay(sheet, lastSplitFragMap = null) {
+            if (!sheet || !sheet.isConnected) return;
+            let svg = sheet.querySelector(':scope > svg.a4-fmt-marks-overlay');
+            if (!state.showFormattingMarks) {
+                if (svg) svg.remove();
+                return;
+            }
+            const body = sheet.querySelector(':scope > .a4-page-body');
+            if (!body) return;
+
+            const scale = (state.zoomPercent || 100) / 100;
+            const sheetRect = sheet.getBoundingClientRect();
+            if (sheetRect.width <= 0 || sheetRect.height <= 0) return;
+
+            const isVert = sheet.classList.contains('vertical-writing');
+            const cleanFinal = Boolean(state.cleanFinalView);
+            const range = document.createRange();
+            const svgParts = [];
+
+            const toLocalRect = (r) => ({
+                x: (r.left - sheetRect.left) / scale,
+                y: (r.top - sheetRect.top) / scale,
+                w: r.width / scale,
+                h: r.height / scale
+            });
+
+            // 1. 半角スペース (·) ＆ 全角スペース (□) の精密計測（本文・表セル・テキストボックス・均等割付すべて対応）
+            const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, null);
+            let tn;
+            while ((tn = walker.nextNode())) {
+                const val = tn.nodeValue;
+                if (!val) continue;
+                if (val.indexOf(' ') === -1 && val.indexOf('\u3000') === -1 && val.indexOf('\u00A0') === -1) continue;
+
+                const parent = tn.parentElement;
+                if (!parent) continue;
+                if (parent.closest('.no-print, .a4-page-chip, .ooxml-page-break, .ooxml-list-marker, .ooxml-tab, sup.ooxml-footnote-ref, rt, .ooxml-tbx-drag-handle, .ooxml-autoshape, span[data-sel-bm]')) continue;
+                if (cleanFinal && parent.closest('del.ooxml-del, table.ooxml-tc-tbl-del, tr.ooxml-tc-tr-del, del.ooxml-tc-tbx-del')) continue;
+
+                for (let i = 0; i < val.length; i++) {
+                    const code = val.charCodeAt(i);
+                    if (code !== 0x0020 && code !== 0x3000 && code !== 0x00A0) continue;
+
+                    range.setStart(tn, i);
+                    range.setEnd(tn, i + 1);
+                    const rects = range.getClientRects();
+                    if (!rects || rects.length === 0) continue;
+                    const loc = toLocalRect(rects[0]);
+                    if (loc.w < 0.6 || loc.h < 1) continue;
+
+                    if (code === 0x3000) {
+                        const side = Math.max(4.5, Math.min(loc.w * 0.64, loc.h * 0.56, 10.5));
+                        const sx = +(loc.x + (loc.w - side) / 2).toFixed(1);
+                        const sy = +(loc.y + (loc.h - side) / 2).toFixed(1);
+                        const sw = +side.toFixed(1);
+                        svgParts.push(`<rect x="${sx}" y="${sy}" width="${sw}" height="${sw}" fill="none" stroke="#94a3b8" stroke-width="0.85" rx="0.4"/>`);
+                    } else {
+                        const cx = +(loc.x + loc.w / 2).toFixed(1);
+                        const cy = +(loc.y + loc.h * 0.52).toFixed(1);
+                        const rad = Math.max(1.0, Math.min(1.75, Math.min(loc.w, loc.h) * 0.14)).toFixed(2);
+                        svgParts.push(`<circle cx="${cx}" cy="${cy}" r="${rad}" fill="#8492a6"/>`);
+                    }
+                }
+            }
+
+            // <br> が contenteditable 末尾の高さ維持用ダミーか、実際の Shift+Enter 行内改行かを厳密判定
+            const isTrailingDummyBr = (brEl, hostP) => {
+                const selfTbx = hostP.closest('.ooxml-textbox');
+                let cur = brEl;
+                while (cur && cur !== hostP) {
+                    let sib = cur.nextSibling;
+                    while (sib) {
+                        if (sib.nodeType === 3 && (sib.nodeValue || '').replace(/\u200B/g, '').length > 0) {
+                            return false;
+                        }
+                        if (sib.nodeType === 1) {
+                            if (!sib.classList.contains('ooxml-anchor-overlay') &&
+                                !sib.classList.contains('no-print') &&
+                                !sib.classList.contains('ooxml-tbx-drag-handle') &&
+                                !sib.classList.contains('ooxml-autoshape') &&
+                                !sib.dataset?.selBm &&
+                                !(cleanFinal && (sib.tagName === 'DEL' || sib.classList.contains('ooxml-del')))) {
+                                if (sib.classList.contains('ooxml-textbox')) {
+                                    return false;
+                                }
+                                if (sib.closest('.ooxml-textbox') === selfTbx) {
+                                    if (sib.tagName === 'BR' || sib.tagName === 'IMG' || sib.classList.contains('ooxml-tab') || (sib.textContent || '').replace(/\u200B/g, '').length > 0 || sib.querySelector?.('br, img, .ooxml-tab')) {
+                                        return false;
+                                    }
+                                }
+                            }
+                        }
+                        sib = sib.nextSibling;
+                    }
+                    cur = cur.parentElement;
+                }
+                return true;
+            };
+
+            const measureEmptyParaStart = (pEl) => {
+                const pRect = pEl.getBoundingClientRect();
+                const locP = toLocalRect(pRect);
+                const comp = window.getComputedStyle(pEl);
+                const fontPx = parseFloat(comp.fontSize) || 14;
+                const padL = parseFloat(comp.paddingLeft) || 0;
+                const padR = parseFloat(comp.paddingRight) || 0;
+                const tInd = parseFloat(comp.textIndent) || 0;
+                const aln = (comp.textAlign || 'left').toLowerCase();
+                let x = locP.x + padL + tInd;
+                if (aln === 'center' || aln === '-webkit-center') {
+                    x = locP.x + padL + (locP.w - padL - padR) / 2;
+                } else if (aln === 'right' || aln === 'end') {
+                    x = Math.max(locP.x + padL, locP.x + locP.w - padR - fontPx * 0.6);
+                }
+                return { x, y: locP.y + Math.max(0, (locP.h - fontPx) / 2), w: 0, h: Math.max(10, fontPx) };
+            };
+
+            const measureBrLocalBox = (brEl, hostP) => {
+                const brRect = brEl.getBoundingClientRect();
+                if (brRect.height > 0 && (brRect.left > 0 || brRect.top > 0)) {
+                    return toLocalRect(brRect);
+                }
+                try {
+                    range.setStartBefore(brEl);
+                    range.collapse(true);
+                    const cr = range.getClientRects()[0] || range.getBoundingClientRect();
+                    if (cr && cr.height > 0 && (cr.left > 0 || cr.top > 0)) {
+                        return toLocalRect(cr);
+                    }
+                } catch (_) {}
+                return measureEmptyParaStart(hostP);
+            };
+
+            const findLastFlowPointInPara = (pEl) => {
+                const selfTbx = pEl.closest('.ooxml-textbox');
+                const scanRev = (container) => {
+                    for (let i = container.childNodes.length - 1; i >= 0; i--) {
+                        const ch = container.childNodes[i];
+                        if (ch.nodeType === 3) {
+                            const s = ch.nodeValue || '';
+                            for (let k = s.length - 1; k >= 0; k--) {
+                                if (s.charAt(k) !== '\u200B') {
+                                    return { kind: 'char', node: ch, index: k };
+                                }
+                            }
+                        } else if (ch.nodeType === 1) {
+                            if (ch.classList.contains('ooxml-anchor-overlay') ||
+                                ch.classList.contains('no-print') ||
+                                ch.classList.contains('ooxml-tbx-drag-handle') ||
+                                ch.classList.contains('ooxml-autoshape') ||
+                                ch.classList.contains('ooxml-list-marker') ||
+                                ch.dataset?.selBm) continue;
+                            if (cleanFinal && (ch.tagName === 'DEL' || ch.classList.contains('ooxml-del'))) continue;
+                            if (ch.tagName === 'BR') return { kind: 'br', el: ch };
+                            if (ch.tagName === 'IMG' || ch.tagName === 'RUBY' || ch.classList.contains('ooxml-tab') || ch.classList.contains('official-seal') || ch.classList.contains('ooxml-footnote-ref') || (ch.classList.contains('ooxml-textbox') && ch !== selfTbx)) {
+                                return { kind: 'box', el: ch };
+                            }
+                            const nested = scanRev(ch);
+                            if (nested) return nested;
+                        }
+                    }
+                    return null;
+                };
+                const found = scanRev(pEl);
+                if (found) return found;
+                const marker = pEl.querySelector(':scope > .ooxml-list-marker');
+                if (marker) return { kind: 'box', el: marker };
+                return { kind: 'empty', el: pEl };
+            };
+
+            const pushGlyphMark = (symbol, anchorLoc, isShiftBr = false) => {
+                if (!anchorLoc || anchorLoc.h <= 0) return;
+                const fPx = +Math.max(9.5, Math.min(12, anchorLoc.h * 0.62)).toFixed(1);
+                const color = isShiftBr ? '#64748b' : '#94a3b8';
+                if (isVert) {
+                    const gx = +(anchorLoc.x + anchorLoc.w / 2).toFixed(1);
+                    const gy = +(anchorLoc.y + anchorLoc.h + fPx * 0.55).toFixed(1);
+                    svgParts.push(`<text x="${gx}" y="${gy}" fill="${color}" font-size="${fPx}px" font-family="'Inter','Noto Sans JP',sans-serif" text-anchor="middle" dominant-baseline="central">${symbol}</text>`);
+                } else {
+                    const gx = +(anchorLoc.x + anchorLoc.w + 1.2).toFixed(1);
+                    const gy = +(anchorLoc.y + anchorLoc.h * 0.52).toFixed(1);
+                    svgParts.push(`<text x="${gx}" y="${gy}" fill="${color}" font-size="${fPx}px" font-family="'Inter','Noto Sans JP',sans-serif" dominant-baseline="central">${symbol}</text>`);
+                }
+            };
+
+            // 2. Shift+Enter (↓) ＆ 段落改行 (↵) の走査
+            Array.from(body.querySelectorAll('p')).forEach(p => {
+                if (p.dataset.collapsedPageBottomSpacer === '1') return;
+                if (p.closest('tr.ooxml-repeated-tbl-header')) return;
+                if (cleanFinal && p.closest('del.ooxml-del, table.ooxml-tc-tbl-del, tr.ooxml-tc-tr-del, del.ooxml-tc-tbx-del')) return;
+
+                const selfTbx = p.closest('.ooxml-textbox');
+
+                // 2-A. 段落内の手動行内改行 Shift+Enter (<br>) に ↓ を描画
+                Array.from(p.querySelectorAll('br')).forEach(brEl => {
+                    if (brEl.closest('.ooxml-textbox') !== selfTbx) return;
+                    if (cleanFinal && brEl.closest('del.ooxml-del')) return;
+                    if (!cleanFinal && brEl.closest('ins.ooxml-tc-br-ins')) return;
+                    if (isTrailingDummyBr(brEl, p)) return;
+                    const brLoc = measureBrLocalBox(brEl, p);
+                    pushGlyphMark('↓', brLoc, true);
+                });
+
+                // 2-B. ページ跨ぎ自動分割の途中フラグメントには段落記号 ↵ を出さず、真の段落末尾にのみ ↵ を描画
+                if (p.classList.contains('ooxml-p-split-head')) return;
+                if (p.dataset.pSplitId && lastSplitFragMap && lastSplitFragMap.get(p.dataset.pSplitId) !== p) return;
+
+                const lastPt = findLastFlowPointInPara(p);
+                let endLoc = null;
+                if (lastPt.kind === 'char') {
+                    range.setStart(lastPt.node, lastPt.index);
+                    range.setEnd(lastPt.node, lastPt.index + 1);
+                    const rects = range.getClientRects();
+                    if (rects && rects.length > 0) {
+                        endLoc = toLocalRect(rects[rects.length - 1]);
+                    }
+                } else if (lastPt.kind === 'br') {
+                    endLoc = measureBrLocalBox(lastPt.el, p);
+                } else if (lastPt.kind === 'box') {
+                    const bRect = lastPt.el.getBoundingClientRect();
+                    if (bRect.height > 0) endLoc = toLocalRect(bRect);
+                }
+                if (!endLoc) {
+                    endLoc = measureEmptyParaStart(p);
+                }
+                pushGlyphMark('↵', endLoc, false);
+            });
+
+            if (!svg) {
+                svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.setAttribute('class', 'no-print a4-fmt-marks-overlay');
+                svg.setAttribute('aria-hidden', 'true');
+                sheet.appendChild(svg);
+            }
+            svg.innerHTML = svgParts.join('');
+        }
+
+        function renderAllFormattingMarksOverlays() {
+            const editor = document.getElementById('editorContent');
+            if (!editor) return;
+            if (!state.showFormattingMarks) {
+                editor.querySelectorAll('svg.a4-fmt-marks-overlay').forEach(el => el.remove());
+                return;
+            }
+            const lastSplitFragMap = new Map();
+            editor.querySelectorAll('.a4-page-body p[data-p-split-id]').forEach(p => {
+                lastSplitFragMap.set(p.dataset.pSplitId, p);
+            });
+            getAllSheets().forEach(sheet => renderSheetFormattingMarksOverlay(sheet, lastSplitFragMap));
+        }
+
         function toggleFormattingMarks() {
             state.showFormattingMarks = !state.showFormattingMarks;
             document.getElementById('editorContent').classList.toggle('show-formatting-marks', state.showFormattingMarks);
-            document.getElementById('fmtMarksBtn')?.classList.toggle('bg-[#c2e7ff]', state.showFormattingMarks);
-            showToast(state.showFormattingMarks ? '編集記号（段落改行マーク ↵）を表示しました' : '編集記号を非表示にしました', 'info');
+            const btn = document.getElementById('fmtMarksBtn');
+            if (btn) {
+                btn.classList.toggle('bg-[#c2e7ff]', state.showFormattingMarks);
+                btn.classList.toggle('text-[#001d35]', state.showFormattingMarks);
+            }
+            renderAllFormattingMarksOverlays();
+            showToast(
+                state.showFormattingMarks
+                    ? '編集記号（改行 ↵・Shift改行 ↓・半角空白 ·・全角空白 □・タブ →）を表示しました'
+                    : '編集記号を非表示にしました',
+                'info'
+            );
         }
 
         function setWritingDirection(dir, notify = true, forceAllSections = false) {
@@ -13632,6 +13914,7 @@
                     ? 'py-1.5 px-2 rounded-xl bg-[#0b57d0] text-white border border-[#0b57d0] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap shadow-sm transition'
                     : 'py-1.5 px-2 rounded-xl bg-white hover:bg-[#edf2fa] border border-[#c4c7c5] text-[#444746] font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap transition';
             }
+            if (state.showFormattingMarks) scheduleFormattingMarksRender();
             showToast(state.cleanFinalView ? '最終版（赤入れ非表示）プレビューに切り替えました' : '変更履歴（赤入れ）表示に戻しました', 'info');
         }
 
@@ -17077,6 +17360,7 @@ ${appStylesText}
             objEl.dataset.posLeftMm = String(+leftMm.toFixed(1));
             objEl.dataset.posTopMm = String(+cssTopMm.toFixed(1));
             if (objEl.classList.contains('ooxml-autoshape')) objEl.dataset.shapeMovedByUser = '1';
+            if (state.showFormattingMarks) scheduleFormattingMarksRender();
         }
 
         function moveSelectedObjectToAdjacentPage(delta) {
@@ -18871,6 +19155,9 @@ ${appStylesText}
             }
             if (!state.isPaginating && pEl.isConnected && pEl.querySelector('.ooxml-tab')) {
                 requestAnimationFrame(() => recomputeParagraphTabs(pEl));
+            }
+            if (!state.isPaginating && state.showFormattingMarks && pEl.isConnected) {
+                scheduleFormattingMarksRender();
             }
         }
 
@@ -21414,6 +21701,7 @@ ${appStylesText}
             renderTrackedChangesList();
             scheduleLeftNavigationRender();
             scheduleLivePreflightCheck(750);
+            if (state.showFormattingMarks) scheduleFormattingMarksRender();
         }
 
         function updateRoundTripVaultUI(fileName, mediaCount) {

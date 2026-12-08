@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f9fbfd">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <title>CommaSheets</title>
+  <title>無題のCSV - CommaSheets</title>
 
   <!-- PWA Manifest & 本家と同じ横長比率（約1.38:1）のブラウザタブ用透過SVGファビコン -->
   <link rel="manifest" href="./manifest.json?v=1.0.7">
@@ -284,9 +284,81 @@
       margin-left: auto;
     }
 
+    #printContainer {
+      display: none;
+    }
+
+    @page {
+      margin: 10mm;
+    }
+
     @media print {
-      header, #toolbarSection, #formulaSection, footer {
+      html, body {
+        height: auto !important;
+        width: 100% !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
+      header,
+      #toolbarSection,
+      #formulaSection,
+      #workspaceMain,
+      footer,
+      #floatingDropdownMenu,
+      #commandPaletteModal,
+      #rawCsvModal,
+      #appDialogModal,
+      #toastBanner {
         display: none !important;
+      }
+      #printContainer {
+        display: block !important;
+        width: 100% !important;
+      }
+      .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: auto;
+        font-size: 10.5px;
+        line-height: 1.4;
+        color: #1f1f1f;
+      }
+      .print-table.mono-cells {
+        font-family: 'JetBrains Mono', 'Noto Sans JP', monospace;
+        font-size: 10px;
+      }
+      .print-table th,
+      .print-table td {
+        border: 1px solid #c7c7c7;
+        padding: 4px 6px;
+        text-align: left;
+        vertical-align: top;
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+      }
+      .print-table.no-gridlines th,
+      .print-table.no-gridlines td {
+        border-color: transparent;
+      }
+      .print-table thead {
+        display: table-header-group;
+      }
+      .print-table thead th {
+        background-color: #f1f3f4 !important;
+        font-weight: 600;
+        border-bottom: 1.5px solid #9aa0a6;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .print-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .print-table tr.zebra-row td {
+        background-color: #fafbfc !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
     }
   </style>
@@ -621,6 +693,9 @@
       <span id="statusGridMeta">UTF-8 (BOM) | CSV (,) | CRLF</span>
     </div>
   </footer>
+
+  <!-- 印刷専用テーブル出力領域（実データ範囲のみ全列・全行を展開） -->
+  <div id="printContainer" aria-hidden="true"></div>
 
   <!-- フローティングドロップダウンメニュー -->
   <div
@@ -1926,23 +2001,56 @@
         this.showToast(`「${fileName}」をダウンロードしました`);
       }
 
-      loadSampleCsv() {
-        const sample = [
-          ['端末管理ID', '拠点名', 'モデル名', 'OSバージョン', '割当部署', 'メモリGB', 'ステータス', '最終点検日'],
-          ['CB-1001', '東京本社', 'Chromebook Plus 14', 'ChromeOS 132', 'プロダクト開発部', '16', '稼働中', '2025-02-10'],
-          ['CB-1002', '東京本社', 'Chromebook Plus 14', 'ChromeOS 132', 'データ基盤チーム', '16', '稼働中', '2025-02-11'],
-          ['CB-1003', '大阪支社', 'Chromebook Spin 714', 'ChromeOS 131', 'カスタマーサクセス', '8', '稼働中', '2025-01-28'],
-          ['CB-1004', '福岡ラボ', 'Chromebook Enterprise', 'ChromeOS 132', 'セキュリティ監査室', '16', '予備機', '2025-02-04'],
-          ['CB-1005', '札幌オフィス', 'Chromebook Plus 14', 'ChromeOS 132', 'インサイドセールス', '8', '稼働中', '2025-02-14'],
-          ['CB-1006', '東京本社', 'Chromebook Dragonfly', 'ChromeOS 132', 'コーポレートIT', '32', '稼働中', '2025-02-15']
-        ];
-        this.resetDocument('chromebook_inventory');
-        this.tab.delimiter = ',';
-        this.freezeHeader = true;
-        document.getElementById('btnFreezeHeader').classList.add('active');
-        this.populateMatrix(sample, 'chromebook_inventory.csv', null);
-        this.markDirty(false);
-        this.showToast('サンプルCSVを読み込みました');
+      preparePrintView() {
+        if (this.isEditing) this.commitEditing();
+        const container = document.getElementById('printContainer');
+        container.replaceChildren();
+
+        const t = this.tab;
+        const { maxRow, maxCol } = this.getDataBounds(t);
+        if (maxRow < 0 || maxCol < 0) return;
+
+        const table = document.createElement('table');
+        let cls = 'print-table';
+        if (!this.showGridlines) cls += ' no-gridlines';
+        if (this.monospace) cls += ' mono-cells';
+        table.className = cls;
+
+        let startRow = 0;
+        if (this.freezeHeader) {
+          const thead = document.createElement('thead');
+          const tr = document.createElement('tr');
+          for (let c = 0; c <= maxCol; c++) {
+            const th = document.createElement('th');
+            th.textContent = t.data.get(`0,${c}`) ?? '';
+            tr.appendChild(th);
+          }
+          thead.appendChild(tr);
+          table.appendChild(thead);
+          startRow = 1;
+        }
+
+        if (startRow <= maxRow) {
+          const tbody = document.createElement('tbody');
+          for (let r = startRow; r <= maxRow; r++) {
+            const tr = document.createElement('tr');
+            if (this.zebraRows && r % 2 === 1) tr.className = 'zebra-row';
+            for (let c = 0; c <= maxCol; c++) {
+              const td = document.createElement('td');
+              td.textContent = t.data.get(`${r},${c}`) ?? '';
+              tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+          }
+          table.appendChild(tbody);
+        }
+
+        container.appendChild(table);
+      }
+
+      printDocument() {
+        this.preparePrintView();
+        window.print();
       }
 
       findMatches(query) {
@@ -2030,13 +2138,12 @@
           file: [
             { icon: 'note_add', label: '新規作成', shortcut: '', action: () => this.requestNewDocument() },
             { icon: 'folder_open', label: 'ローカルのCSV / TSVを開く...', shortcut: 'Ctrl+O', action: () => this.openFileDialog() },
-            { icon: 'table_view', label: 'サンプルCSVデータを読み込む', shortcut: '', action: () => this.loadSampleCsv() },
             { divider: true },
             { icon: 'save', label: '上書き保存 / ダウンロード', shortcut: 'Ctrl+S', action: () => this.saveFile(false) },
             { icon: 'save_as', label: '名前を付けて保存...', shortcut: 'Ctrl+Shift+S', action: () => this.saveFile(true) },
             { divider: true },
             { icon: 'code', label: 'Raw CSVソースを表示・編集', shortcut: '', action: () => this.openRawCsvModal() },
-            { icon: 'print', label: '印刷', shortcut: 'Ctrl+P', action: () => window.print() }
+            { icon: 'print', label: '印刷', shortcut: 'Ctrl+P', action: () => this.printDocument() }
           ],
           edit: [
             { icon: 'undo', label: '元に戻す', shortcut: 'Ctrl+Z', action: () => this.undo() },
@@ -2381,6 +2488,10 @@
       bindEvents() {
         this.gridScroll.addEventListener('scroll', () => this.renderViewport(), { passive: true });
         window.addEventListener('resize', () => this.renderViewport());
+        window.addEventListener('beforeprint', () => this.preparePrintView());
+        window.addEventListener('afterprint', () => {
+          document.getElementById('printContainer').replaceChildren();
+        });
 
         window.addEventListener('beforeunload', (e) => {
           if (this.tab && this.tab.isDirty) {
@@ -2431,7 +2542,7 @@
             const actions = {
               undo: () => this.undo(),
               redo: () => this.redo(),
-              print: () => window.print(),
+              print: () => this.printDocument(),
               insertRowAbove: () => this.insertRowAt(this.tab.sel.ar),
               insertRowBelow: () => this.insertRowAt(this.tab.sel.ar + 1),
               deleteRow: () => this.deleteSelectedRows(),

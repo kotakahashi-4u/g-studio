@@ -2146,8 +2146,17 @@
                                     <span class="inline-flex items-center gap-3"><span class="ms-icon">spellcheck</span><span>公用文・表記チェックを実行</span></span>
                                 </button>
                                 <button type="button" onclick="closeAllSubmenus(); openHelpGuideModal('privacy')" class="file-menu-item">
-                                    <span class="inline-flex items-center gap-3"><span class="ms-icon">verified_user</span><span>プライバシー保護・ゼロ通信仕様</span></span>
+                                    <span class="inline-flex items-center gap-3"><span class="ms-icon">verified_user</span><span>プライバシー保護・法人/庁内導入</span></span>
                                 </button>
+                                <div class="my-1.5 border-t border-[#e1e3e1]"></div>
+                                <a href="https://www.youtube.com/@google-school" target="_blank" rel="noopener noreferrer" onclick="closeAllSubmenus()" class="file-menu-item">
+                                    <span class="inline-flex items-center gap-3"><span class="ms-icon">smart_display</span><span>GWS活用動画（YouTube）</span></span>
+                                    <span class="ms-icon text-[14px] text-[#5f6368]">open_in_new</span>
+                                </a>
+                                <a href="https://corp-4u.com/contact/" target="_blank" rel="noopener noreferrer" onclick="closeAllSubmenus()" class="file-menu-item">
+                                    <span class="inline-flex items-center gap-3"><span class="ms-icon">mail</span><span>GWS導入・庁内設置のご相談</span></span>
+                                    <span class="ms-icon text-[14px] text-[#5f6368]">open_in_new</span>
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -3989,6 +3998,13 @@
             </button>
             <span id="statusZoomText" class="font-mono font-medium text-[#1f1f1f]">100%</span>
             <span class="h-3 w-px bg-[#dadce0]"></span>
+            <a href="https://www.youtube.com/@google-school" target="_blank" rel="noopener noreferrer" class="hidden md:inline-flex items-center gap-0.5 text-[10.5px] text-[#5f6368] hover:text-[#0b57d0] transition whitespace-nowrap" title="YouTubeチャンネル（Google Workspace 活用解説）">
+                <span class="ms-icon text-[13px]">smart_display</span>
+                <span>YouTube</span>
+            </a>
+            <a href="https://corp-4u.com/contact/" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center gap-0.5 text-[10.5px] text-[#5f6368] hover:text-[#0b57d0] transition whitespace-nowrap" title="GWS移行支援・庁内クローズド設置・カスタマイズのご相談">
+                <span>お問い合わせ</span>
+            </a>
             <a href="https://corp-4u.com" target="_blank" rel="noopener noreferrer" class="text-[10.5px] text-[#444746] hover:text-[#0b57d0] hover:underline font-medium transition whitespace-nowrap" title="株式会社4U (4U Inc.)">© 4U Inc.</a>
         </div>
     </footer>
@@ -4182,6 +4198,32 @@
                 <div class="p-3.5 rounded-2xl bg-[#f0fdf4] border border-[#86efac] space-y-1.5">
                     <div class="font-bold text-[#137333] flex items-center gap-1.5"><span class="ms-icon ms-icon-sm">verified_user</span><span>4. 外部送信ゼロ・完全ローカル完結</span></div>
                     <p class="text-[#14532d]">開いた文書・画像・自動退避データはすべてお使いの端末（ブラウザメモリ／IndexedDB）内でのみ処理され、外部サーバーやAIへの通信は一切行われません。庁内・機密文書も安全に編集できます。</p>
+                </div>
+            </div>
+
+            <!-- 法人・自治体向けエンタープライズ案内 ＆ GWS学習・相談リンク（控えめなインフォメーション枠） -->
+            <div id="helpEnterpriseCard" class="p-4 rounded-2xl bg-[#f8fafd] border border-[#dadce0] space-y-2.5 leading-relaxed">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="font-bold text-[#1f1f1f] flex items-center gap-1.5">
+                        <span class="ms-icon ms-icon-sm text-[#0b57d0]">domain</span>
+                        <span>法人・自治体様向け 庁内クローズド設置・GWS移行支援のご案内</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-[#e8f0fe] text-[#0b57d0] text-[10.5px] font-semibold">Web公開版は永久無料</span>
+                </div>
+                <p class="text-[#444746] text-[11.5px]">
+                    本Web公開版は登録不要・無償でどなたでもご利用いただけます。インターネットから隔離された<b>LGWAN環境や社内イントラネット内への専用ホスティングパッケージ提供</b>、自治体・企業固有の<b>公用文ルールや独自様式テンプレートを組み込んだ専用版（ホワイトラベル）構築</b>、および <b>Google Workspace 導入・研修支援</b>については個別にご相談を承っております。
+                </p>
+                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <a href="https://corp-4u.com/contact/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-[#e8f0fe] text-[#0b57d0] border border-[#0b57d0]/40 font-semibold text-[11.5px] transition">
+                        <span class="ms-icon text-[15px]">mail</span>
+                        <span>導入・カスタマイズ・GWS支援のご相談</span>
+                        <span class="ms-icon text-[13px]">open_in_new</span>
+                    </a>
+                    <a href="https://www.youtube.com/@google-school" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-[#f1f3f4] text-[#444746] border border-[#c4c7c5] font-medium text-[11.5px] transition">
+                        <span class="ms-icon text-[15px] text-[#dc2626]">smart_display</span>
+                        <span>YouTube（Google Workspace 活用解説）</span>
+                        <span class="ms-icon text-[13px]">open_in_new</span>
+                    </a>
                 </div>
             </div>
 
@@ -15120,7 +15162,9 @@ ${appStylesText}
             { label: '公用文・表記ゆれチェック', icon: 'spellcheck', keys: '公用文 チェック 表記ゆれ 校正 送り仮名', run: () => openAndRunPreflightChecker() },
             { label: '文書比較（新旧 .docx 赤入れ対照）', icon: 'difference', keys: '比較 差分 新旧 diff compare', run: () => openDocCompareModal() },
             { label: '差し込み印刷（CSV / スプレッドシート）', icon: 'dynamic_feed', keys: '差し込み 差込 一括 スプレッドシート csv mail merge', run: () => openMailMergeModal() },
-            { label: 'キーボード ショートカット一覧', icon: 'keyboard', shortcut: 'Ctrl+/', keys: 'ショートカット キー 操作 help', run: () => openShortcutsModal() }
+            { label: 'キーボード ショートカット一覧', icon: 'keyboard', shortcut: 'Ctrl+/', keys: 'ショートカット キー 操作 help', run: () => openShortcutsModal() },
+            { label: '法人・自治体向け 庁内設置(LGWAN)・GWS導入相談', icon: 'domain', keys: '問い合わせ 相談 lgwan イントラ 法人 自治体 カスタマイズ 研修 contact', run: () => window.open('https://corp-4u.com/contact/', '_blank', 'noopener,noreferrer') },
+            { label: 'GWS活用解説 YouTubeチャンネルを開く', icon: 'smart_display', keys: 'youtube 動画 解説 使い方 チャンネル google塾', run: () => window.open('https://www.youtube.com/@google-school', '_blank', 'noopener,noreferrer') }
         ];
 
         let activeHelpSearchMatches = [];

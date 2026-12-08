@@ -4,12 +4,12 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'commasheets-v1.0.6';
+const CACHE_VERSION = 'commasheets-v1.0.7';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './manifest.json?v=1.0.6'
+  './manifest.json?v=1.0.7'
 ];
 
 // 外部リソースは信頼済みのフォント・スタイルCDNのみ許可（キャッシュ汚染防止）

@@ -6324,6 +6324,8 @@
                                     while (contCell.firstChild) {
                                         headCell.appendChild(contCell.firstChild);
                                     }
+                                    // セル内部で折り返し行分割されていた段落 (data-p-continuation="true") も元の1段落へ再結合
+                                    mergeSplitFragmentsInContainer(headCell);
                                 });
                                 r.remove();
                             } else {
@@ -6341,6 +6343,13 @@
             }
 
             merged.forEach(el => {
+                if (el.tagName === 'P' && el.dataset.collapsedPageBottomSpacer === '1') {
+                    delete el.dataset.collapsedPageBottomSpacer;
+                    el.style.height = '';
+                    el.style.overflow = '';
+                    const origLp = parseFloat(el.dataset.linePt) || state.defaultLineHeightPt;
+                    el.style.lineHeight = `${origLp}pt`;
+                }
                 if (el.tagName === 'P' && el.dataset.pSplitId) {
                     el.classList.remove('ooxml-p-split-head');
                     if (el.dataset.origSpecialType) {
@@ -6570,27 +6579,40 @@
                 const rowRect = ovRow.getBoundingClientRect();
                 const availForOvPx = (limitBottom - rowRect.top) / scale;
 
-                if (ovRow.dataset.cantSplit !== '1' && !hasRowSpanInOv && availForOvPx >= 22) {
+                if (ovRow.dataset.cantSplit !== '1' && !hasRowSpanInOv && availForOvPx >= 15) {
                     const cellParaLists = Array.from(ovRow.cells).map(cell =>
                         Array.from(cell.children).filter(ch => ch.tagName === 'P' || ch.tagName === 'TABLE')
                     );
                     const maxBlocksInCell = Math.max(0, ...cellParaLists.map(list => list.length));
 
-                    if (maxBlocksInCell >= 2) {
+                    if (maxBlocksInCell >= 1) {
                         let canKeepAtLeastOneInMain = false;
                         let hasOverflowInAnyCell = false;
-                        const keepCounts = cellParaLists.map(list => {
+                        const partialTailParas = Array(ovRow.cells.length).fill(null);
+
+                        const keepCounts = cellParaLists.map((list, cIdx) => {
                             let keep = 0;
                             for (let bIdx = 0; bIdx < list.length; bIdx++) {
-                                const bRect = list[bIdx].getBoundingClientRect();
-                                if (bRect.bottom <= limitBottom + 1.5) {
+                                const blk = list[bIdx];
+                                const bRect = blk.getBoundingClientRect();
+                                if (bRect.bottom <= limitBottom + 1.8) {
                                     keep = bIdx + 1;
                                 } else {
                                     hasOverflowInAnyCell = true;
+                                    // 境界に掛かった段落の上端から limitBottom までに1行分 (15px以上) の空きがある場合、段落を折り返し行で分割する！
+                                    const remForParaPx = (limitBottom - bRect.top) / scale;
+                                    if (blk.tagName === 'P' && remForParaPx >= 15 && !blk.querySelector('img, .ooxml-textbox, .ooxml-autoshape')) {
+                                        const subTailP = splitParagraphToFit(blk, currentBody, printableHeightPx);
+                                        if (subTailP) {
+                                            partialTailParas[cIdx] = subTailP;
+                                            keep = bIdx + 1;
+                                            canKeepAtLeastOneInMain = true;
+                                        }
+                                    }
                                     break;
                                 }
                             }
-                            if (list.length >= 2 && keep >= 1 && keep < list.length) {
+                            if (keep >= 1 && (keep < list.length || partialTailParas[cIdx])) {
                                 canKeepAtLeastOneInMain = true;
                             }
                             return keep;
@@ -6608,16 +6630,19 @@
                             Array.from(ovRow.cells).forEach((origCell, cIdx) => {
                                 const list = cellParaLists[cIdx];
                                 const keepN = keepCounts[cIdx];
+                                const subTail = partialTailParas[cIdx];
                                 const tailCell = origCell.cloneNode(false);
                                 tailCell.style.height = '';
 
-                                if (keepN < list.length) {
+                                if (subTail || keepN < list.length) {
+                                    if (subTail) {
+                                        tailCell.appendChild(subTail);
+                                    }
                                     for (let k = keepN; k < list.length; k++) {
                                         tailCell.appendChild(list[k]);
                                     }
-                                    if (keepN === 0) {
-                                        const dummyHeadP = createEmptyTableCell().firstChild;
-                                        origCell.appendChild(dummyHeadP);
+                                    if (keepN === 0 && !subTail) {
+                                        origCell.appendChild(createEmptyTableCell().firstChild);
                                     }
                                 } else {
                                     tailCell.dataset.cellDummyEmpty = '1';
@@ -7027,6 +7052,22 @@
 
                     // 印刷可能領域を超過した場合の改ページ・行単位分割処理
                     if (block.tagName === 'P') {
+                        // Word互換：表(TABLE)の直後に置かれた区切り用の空段落がページ下端境界に掛かった場合、次頁先頭に空行を送らず下余白境界へ吸収する
+                        const prevBlk = block.previousElementSibling;
+                        if (prevBlk && prevBlk.tagName === 'TABLE' && queue.length > 0) {
+                            const isPureEmptySpacer = !((block.textContent || '').replace(/[\s\u200B]+/g, '')) &&
+                                !block.querySelector('img, .ooxml-textbox, .ooxml-autoshape, .ooxml-list-marker') &&
+                                !block.dataset.headingLevel;
+                            if (isPureEmptySpacer) {
+                                block.style.lineHeight = '0px';
+                                block.style.height = '0px';
+                                block.style.overflow = 'hidden';
+                                block.dataset.collapsedPageBottomSpacer = '1';
+                                openNextPage();
+                                continue;
+                            }
+                        }
+
                         const availPx = effectivePrintablePx - block.offsetTop;
                         const linePt = parseFloat(block.dataset.linePt || block.style.lineHeight) || state.defaultLineHeightPt;
                         const linePx = linePt * (96 / 72);
@@ -26306,34 +26347,41 @@ ${appStylesText}
                                 return;
                             }
                             if (ch.localName === 'r') {
-                                const fldChar = findFirstChildByLocal(ch, 'fldChar');
-                                if (fldChar) {
-                                    const fct = getAttrLocal(fldChar, 'fldCharType');
-                                    if (fct === 'begin') { inComplexField = true; complexInstr = ''; emittedComplexToken = false; }
-                                    else if (fct === 'separate') {
-                                        const up = complexInstr.toUpperCase();
-                                        if (up.includes('NUMPAGES')) { lineHtml += '{NUMPAGES}'; emittedComplexToken = true; }
-                                        else if (up.includes('PAGE')) { lineHtml += '{PAGE}'; emittedComplexToken = true; }
-                                    } else if (fct === 'end') {
-                                        if (!emittedComplexToken) {
-                                            const up = complexInstr.toUpperCase();
-                                            if (up.includes('NUMPAGES')) lineHtml += '{NUMPAGES}';
-                                            else if (up.includes('PAGE')) lineHtml += '{PAGE}';
-                                        }
-                                        inComplexField = false; complexInstr = ''; emittedComplexToken = false;
-                                    }
-                                    return;
-                                }
-                                const instrNode = findFirstChildByLocal(ch, 'instrText');
-                                if (instrNode && inComplexField) {
-                                    complexInstr += ' ' + (instrNode.textContent || '');
-                                    return;
-                                }
-                                if (inComplexField && emittedComplexToken) return;
+                                // Google Docs出力等では1つの <w:r> 内に fldChar(begin) -> instrText(PAGE) -> fldChar(separate) -> fldChar(end) が同居するため子要素順に逐次評価する！
                                 Array.from(ch.children).forEach(rc => {
-                                    if (rc.localName === 't') lineHtml += escapeXml(rc.textContent || '');
-                                    else if (rc.localName === 'tab' || rc.localName === 'ptab') lineHtml += ' ';
-                                    else if (rc.localName === 'drawing' || rc.localName === 'pict') {
+                                    if (rc.localName === 'fldChar') {
+                                        const fct = getAttrLocal(rc, 'fldCharType');
+                                        if (fct === 'begin') {
+                                            inComplexField = true;
+                                            complexInstr = '';
+                                            emittedComplexToken = false;
+                                        } else if (fct === 'separate') {
+                                            const up = complexInstr.toUpperCase();
+                                            if (up.includes('NUMPAGES')) { lineHtml += '{NUMPAGES}'; emittedComplexToken = true; }
+                                            else if (up.includes('PAGE')) { lineHtml += '{PAGE}'; emittedComplexToken = true; }
+                                        } else if (fct === 'end') {
+                                            if (!emittedComplexToken) {
+                                                const up = complexInstr.toUpperCase();
+                                                if (up.includes('NUMPAGES')) lineHtml += '{NUMPAGES}';
+                                                else if (up.includes('PAGE')) lineHtml += '{PAGE}';
+                                            }
+                                            inComplexField = false;
+                                            complexInstr = '';
+                                            emittedComplexToken = false;
+                                        }
+                                        return;
+                                    }
+                                    if (rc.localName === 'instrText') {
+                                        if (inComplexField) complexInstr += ' ' + (rc.textContent || '');
+                                        return;
+                                    }
+                                    if (inComplexField && emittedComplexToken) return; // separate〜end 間のキャッシュ数字は二重出力しない
+
+                                    if (rc.localName === 't') {
+                                        if (!inComplexField) lineHtml += escapeXml(rc.textContent || '');
+                                    } else if (rc.localName === 'tab' || rc.localName === 'ptab') {
+                                        if (!inComplexField) lineHtml += ' ';
+                                    } else if (rc.localName === 'drawing' || rc.localName === 'pict') {
                                         const imgTag = extractHfImageHtml(rc);
                                         if (imgTag) lineHtml += imgTag;
                                         const txbx = rc.getElementsByTagNameNS('*', 'txbxContent')[0];

@@ -6311,8 +6311,28 @@
                         const prevTbody = prev.tBodies[0] || prev;
                         const curRows = Array.from(el.rows);
                         curRows.forEach(r => {
-                            if (r.dataset.repeatedHeader === '1') r.remove();
-                            else prevTbody.appendChild(r);
+                            if (r.dataset.repeatedHeader === '1') {
+                                r.remove();
+                                return;
+                            }
+                            const lastPrevRow = prevTbody.rows[prevTbody.rows.length - 1];
+                            if (r.dataset.trContinuation === 'true' && r.dataset.trSplitId && lastPrevRow && lastPrevRow.dataset.trSplitId === r.dataset.trSplitId) {
+                                Array.from(r.cells).forEach((contCell, cIdx) => {
+                                    const headCell = lastPrevRow.cells[cIdx];
+                                    if (!headCell) return;
+                                    if (contCell.dataset.cellDummyEmpty === '1') return;
+                                    while (contCell.firstChild) {
+                                        headCell.appendChild(contCell.firstChild);
+                                    }
+                                });
+                                r.remove();
+                            } else {
+                                prevTbody.appendChild(r);
+                            }
+                        });
+                        Array.from(prevTbody.rows).forEach(pr => {
+                            delete pr.dataset.trSplitId;
+                            delete pr.dataset.trContinuation;
                         });
                         continue;
                     }
@@ -6515,15 +6535,15 @@
 
         function splitTableToFit(tableEl, currentBody, printableHeightPx) {
             const rows = Array.from(tableEl.rows);
-            if (rows.length < 2) return null;
+            if (rows.length < 1) return null;
 
             const scale = state.zoomPercent / 100;
             const bodyRect = currentBody.getBoundingClientRect();
             const limitBottom = bodyRect.top + printableHeightPx * scale;
 
-            // 縦結合 (rowSpan) の途中で分断しない安全な行境界を算出
             let activeRowSpanEnd = 0;
             let fitRowCount = 0;
+            let overflowRowIdx = -1;
 
             for (let r = 0; r < rows.length; r++) {
                 const tr = rows[r];
@@ -6532,16 +6552,86 @@
                     if (rs > 1) activeRowSpanEnd = Math.max(activeRowSpanEnd, r + rs - 1);
                 });
                 const trRect = tr.getBoundingClientRect();
-                if (trRect.bottom <= limitBottom + 1.5) {
+                if (trRect.bottom <= limitBottom + 2.0) {
                     if (r >= activeRowSpanEnd) {
                         fitRowCount = r + 1;
                     }
                 } else {
+                    overflowRowIdx = r;
                     break;
                 }
             }
 
-            if (fitRowCount <= 0 || fitRowCount >= rows.length) return null;
+            // Word本家準拠：溢れた行 (cantSplit !== '1' かつ rowSpan 跨ぎ無し) の内部に複数段落があり、残り高さに1段落以上入る場合は行内セル分割を行う！
+            let splitTailRow = null;
+            if (overflowRowIdx >= 0 && overflowRowIdx >= activeRowSpanEnd) {
+                const ovRow = rows[overflowRowIdx];
+                const hasRowSpanInOv = Array.from(ovRow.cells).some(c => (c.rowSpan || 1) > 1);
+                const rowRect = ovRow.getBoundingClientRect();
+                const availForOvPx = (limitBottom - rowRect.top) / scale;
+
+                if (ovRow.dataset.cantSplit !== '1' && !hasRowSpanInOv && availForOvPx >= 22) {
+                    const cellParaLists = Array.from(ovRow.cells).map(cell =>
+                        Array.from(cell.children).filter(ch => ch.tagName === 'P' || ch.tagName === 'TABLE')
+                    );
+                    const maxBlocksInCell = Math.max(0, ...cellParaLists.map(list => list.length));
+
+                    if (maxBlocksInCell >= 2) {
+                        let canKeepAtLeastOneInMain = false;
+                        let hasOverflowInAnyCell = false;
+                        const keepCounts = cellParaLists.map(list => {
+                            let keep = 0;
+                            for (let bIdx = 0; bIdx < list.length; bIdx++) {
+                                const bRect = list[bIdx].getBoundingClientRect();
+                                if (bRect.bottom <= limitBottom + 1.5) {
+                                    keep = bIdx + 1;
+                                } else {
+                                    hasOverflowInAnyCell = true;
+                                    break;
+                                }
+                            }
+                            if (list.length >= 2 && keep >= 1 && keep < list.length) {
+                                canKeepAtLeastOneInMain = true;
+                            }
+                            return keep;
+                        });
+
+                        if (canKeepAtLeastOneInMain && hasOverflowInAnyCell) {
+                            const trSplitId = ovRow.dataset.trSplitId || `trs_${++state.splitSeq}`;
+                            ovRow.dataset.trSplitId = trSplitId;
+                            splitTailRow = ovRow.cloneNode(false);
+                            splitTailRow.dataset.trSplitId = trSplitId;
+                            splitTailRow.dataset.trContinuation = 'true';
+                            splitTailRow.style.height = '';
+                            delete splitTailRow.dataset.rowHeightMm;
+
+                            Array.from(ovRow.cells).forEach((origCell, cIdx) => {
+                                const list = cellParaLists[cIdx];
+                                const keepN = keepCounts[cIdx];
+                                const tailCell = origCell.cloneNode(false);
+                                tailCell.style.height = '';
+
+                                if (keepN < list.length) {
+                                    for (let k = keepN; k < list.length; k++) {
+                                        tailCell.appendChild(list[k]);
+                                    }
+                                    if (keepN === 0) {
+                                        const dummyHeadP = createEmptyTableCell().firstChild;
+                                        origCell.appendChild(dummyHeadP);
+                                    }
+                                } else {
+                                    tailCell.dataset.cellDummyEmpty = '1';
+                                    tailCell.appendChild(createEmptyTableCell().firstChild);
+                                }
+                                splitTailRow.appendChild(tailCell);
+                            });
+                            fitRowCount = overflowRowIdx + 1;
+                        }
+                    }
+                }
+            }
+
+            if (fitRowCount <= 0 || (fitRowCount >= rows.length && !splitTailRow)) return null;
 
             const splitId = tableEl.dataset.tblSplitId || `ts_${++state.splitSeq}`;
             tableEl.dataset.tblSplitId = splitId;
@@ -6553,8 +6643,8 @@
             if (colgroup) contTable.appendChild(colgroup.cloneNode(true));
 
             const contTbody = document.createElement('tbody');
-            // Wordの「タイトル行の繰り返し (w:tblHeader)」が設定された連続先頭行を次ページにも複製表示
-            for (let h = 0; h < fitRowCount; h++) {
+            const headerScanLimit = splitTailRow ? (fitRowCount - 1) : fitRowCount;
+            for (let h = 0; h < headerScanLimit; h++) {
                 if (rows[h].dataset.tblHeader === '1') {
                     const headerClone = rows[h].cloneNode(true);
                     headerClone.dataset.repeatedHeader = '1';
@@ -6565,6 +6655,9 @@
                 } else {
                     break;
                 }
+            }
+            if (splitTailRow) {
+                contTbody.appendChild(splitTailRow);
             }
             for (let r = fitRowCount; r < rows.length; r++) {
                 contTbody.appendChild(rows[r]);
@@ -18540,7 +18633,7 @@ ${appStylesText}
             } else {
                 state.letterSpacingPt = 0;
                 state.charPitchPt = state.defaultFontSizePt;
-                state.defaultLineHeightPt = +(state.defaultFontSizePt * 1.24).toFixed(2);
+                state.defaultLineHeightPt = +(state.defaultFontSizePt * 1.29).toFixed(2);
             }
 
             const root = document.documentElement;
@@ -26125,28 +26218,14 @@ ${appStylesText}
                 }
 
                 const pDoc = parseSafeXmlDocument(await zip.file(zipPath).async('string'), zipPath);
-                // <w:sdt><w:sdtContent> や <w:tbl>、<mc:Choice> 内テキストボックスに包まれたページ番号段落も重複なく収集
                 const pNodes = [];
                 const collectHfParas = (container) => {
                     Array.from(container.children || []).forEach(ch => {
-                        if (ch.localName === 'AlternateContent') {
-                            const branch = findFirstChildByLocal(ch, 'Choice') || findFirstChildByLocal(ch, 'Fallback');
-                            if (branch) collectHfParas(branch);
-                            return;
-                        }
                         if (ch.localName === 'p') {
                             pNodes.push(ch);
-                            // 段落自体に文字が無く内部にページ番号用テキストボックスを持つケースも回収
-                            Array.from(ch.children).forEach(rc => {
-                                if (rc.localName === 'r') collectHfParas(rc);
-                                else if (rc.localName === 'AlternateContent') {
-                                    const br = findFirstChildByLocal(rc, 'Choice') || findFirstChildByLocal(rc, 'Fallback');
-                                    if (br) collectHfParas(br);
-                                }
-                            });
-                            return;
+                        } else if (ch.localName === 'sdt' || ch.localName === 'sdtContent' || ch.localName === 'tbl' || ch.localName === 'tr' || ch.localName === 'tc') {
+                            collectHfParas(ch);
                         }
-                        collectHfParas(ch);
                     });
                 };
                 collectHfParas(pDoc.documentElement);
@@ -26254,12 +26333,21 @@ ${appStylesText}
                                 Array.from(ch.children).forEach(rc => {
                                     if (rc.localName === 't') lineHtml += escapeXml(rc.textContent || '');
                                     else if (rc.localName === 'tab' || rc.localName === 'ptab') lineHtml += ' ';
-                                    else if (rc.localName === 'drawing' || rc.localName === 'pict') lineHtml += extractHfImageHtml(rc);
-                                    else if (rc.localName === 'AlternateContent') {
+                                    else if (rc.localName === 'drawing' || rc.localName === 'pict') {
+                                        const imgTag = extractHfImageHtml(rc);
+                                        if (imgTag) lineHtml += imgTag;
+                                        const txbx = rc.getElementsByTagNameNS('*', 'txbxContent')[0];
+                                        if (txbx) walkHfInline(txbx);
+                                    } else if (rc.localName === 'AlternateContent') {
                                         const branch = findFirstChildByLocal(rc, 'Choice') || findFirstChildByLocal(rc, 'Fallback');
                                         if (branch) {
                                             Array.from(branch.children).forEach(bc => {
-                                                if (bc.localName === 'drawing' || bc.localName === 'pict') lineHtml += extractHfImageHtml(bc);
+                                                if (bc.localName === 'drawing' || bc.localName === 'pict') {
+                                                    const imgTag = extractHfImageHtml(bc);
+                                                    if (imgTag) lineHtml += imgTag;
+                                                    const txbx = bc.getElementsByTagNameNS('*', 'txbxContent')[0];
+                                                    if (txbx) walkHfInline(txbx);
+                                                }
                                             });
                                         }
                                     }
@@ -26372,7 +26460,7 @@ ${appStylesText}
                 const spPitchTw = spPitchAttr !== null ? parseInt(spPitchAttr, 10) : 0;
                 const spCharSpace = spDocGrid ? parseInt(getAttrLocal(spDocGrid, 'charSpace') || '0', 10) : 0;
                 const spHasGrid = (spGridType === 'linesAndChars' || spGridType === 'lines' || spGridType === 'snapToChars') && spPitchTw > 0;
-                const spLinePitchPt = spHasGrid ? +(spPitchTw / TWIPS_PER_PT).toFixed(2) : +(state.defaultFontSizePt * 1.24).toFixed(2);
+                const spLinePitchPt = spHasGrid ? +(spPitchTw / TWIPS_PER_PT).toFixed(2) : +(state.defaultFontSizePt * 1.29).toFixed(2);
                 const spLetterSpPt = (spGridType === 'linesAndChars') ? +(spCharSpace / 4096).toFixed(2) : 0;
                 const spCharPitchPt = +(state.defaultFontSizePt + spLetterSpPt).toFixed(2);
 
@@ -26397,7 +26485,7 @@ ${appStylesText}
                     firstHeaderHtml: hdrFirstHtml,
                     firstFooterHtml: ftrFirstHtml,
                     evenHeaderHtml: hdrEvenHtml,
-                    evenFooterHtml: ftrEvenHtml,
+                    evenFooterHtml: ftrEvenHtml
                 });
             };
 
@@ -26447,7 +26535,7 @@ ${appStylesText}
                     const rawPitchAttr = getAttrLocal(docGrid, 'linePitch');
                     const linePitchTw = rawPitchAttr !== null ? parseInt(rawPitchAttr, 10) : 0;
                     const charSpaceDxt = parseInt(getAttrLocal(docGrid, 'charSpace') || '0', 10);
-                    const exactLinePitchPt = linePitchTw > 0 ? +(linePitchTw / TWIPS_PER_PT).toFixed(2) : +(state.defaultFontSizePt * 1.24).toFixed(2);
+                    const exactLinePitchPt = linePitchTw > 0 ? +(linePitchTw / TWIPS_PER_PT).toFixed(2) : +(state.defaultFontSizePt * 1.29).toFixed(2);
                     const estLines = linePitchTw > 0
                         ? Math.max(12, Math.min(65, Math.floor((printableH + 20) / Math.max(180, linePitchTw))))
                         : Math.max(12, Math.min(65, Math.round((printableH / TWIPS_PER_PT) / exactLinePitchPt)));
@@ -26471,12 +26559,11 @@ ${appStylesText}
                     } else {
                         state.docGridType = 'default';
                         applyDocGrid(Math.round(printableW / state.defaultFontSizePt), estLines, false, false);
-                        state.defaultLineHeightPt = +(state.defaultFontSizePt * 1.24).toFixed(2);
+                        state.defaultLineHeightPt = +(state.defaultFontSizePt * 1.29).toFixed(2);
                         document.documentElement.style.setProperty('--doc-line-pitch-pt', state.defaultLineHeightPt);
                     }
                 } else {
-                    // <w:docGrid> 不在文書（Googleドキュメント出力・システム生成文書等）はグリッド拘束なし (default) で単一行送り 1.24×fontPt を適用
-                    const naturalLinePt = +(state.defaultFontSizePt * 1.24).toFixed(2);
+                    const naturalLinePt = +(state.defaultFontSizePt * 1.29).toFixed(2);
                     const estLines = Math.max(12, Math.min(65, Math.round((printableH / TWIPS_PER_PT) / naturalLinePt)));
                     state.docGridType = 'default';
                     applyDocGrid(Math.round(printableW / state.defaultFontSizePt), estLines, false, false);
@@ -26555,7 +26642,7 @@ ${appStylesText}
                 let explicitLineRule = stylesMeta.defaultLineRule || 'auto';
                 let explicitLineVal = (!inTableCell && stylesMeta.defaultLineTwips > 0) ? stylesMeta.defaultLineTwips : 0;
                 let snapToGridOff = false;
-                let linePt = inTableCell ? +(fontPt * 1.24).toFixed(2) : state.defaultLineHeightPt;
+                let linePt = inTableCell ? +(fontPt * 1.235).toFixed(2) : state.defaultLineHeightPt;
                 let spaceBeforePt = 0;
                 let spaceAfterPt = inTableCell ? 0 : +(stylesMeta.defaultAfterTwips / TWIPS_PER_PT).toFixed(2);
                 let leftChars = 0;
@@ -27856,7 +27943,7 @@ ${appStylesText}
                         const halfSteps = Math.ceil((fontBoxHeightPt / gridPitch) * 2) / 2;
                         return +(halfSteps * gridPitch).toFixed(2);
                     }
-                    return +(baseFontPt * (inTableCell ? 1.21 : 1.24)).toFixed(2);
+                    return +(baseFontPt * (inTableCell ? 1.235 : 1.29)).toFixed(2);
                 };
 
                 if (hasExplicitLinePt) {

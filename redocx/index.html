@@ -22,8 +22,6 @@
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoeqMV/TJlSKda6FXzoEyYGjTe+vXA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=BIZ+UDPMincho:wght@400;700&amp;family=Dela+Gothic+One&amp;family=Google+Sans+Mono:wght@400;600&amp;family=Inter:wght@400;500;600;700&amp;family=Klee+One:wght@400;600&amp;family=M+PLUS+1p:wght@400;500;700&amp;family=Mochiy+Pop+One&amp;family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Serif+JP:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;500;700&amp;family=RocknRoll+One&amp;family=Shippori+Mincho:wght@400;700&amp;family=Train+One&amp;family=Yuji+Syuku&amp;family=Zen+Kurenaido&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400..500,0,0&amp;display=swap" rel="stylesheet">
@@ -175,22 +173,67 @@
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
         }
 
-        /* Google Workspace 準拠のクリーンなファイルメニュー項目 */
+        /* Google ドキュメント準拠のフラットメニューバー ＆ ドロップダウンメニュー */
+        .gdocs-menubar-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 13.5px;
+            line-height: 20px;
+            font-weight: 400;
+            color: #1f1f1f;
+            transition: background-color 0.1s ease, color 0.1s ease;
+            user-select: none;
+            white-space: nowrap;
+        }
+        .gdocs-menubar-btn:hover {
+            background-color: #e8ebee;
+        }
+        .gdocs-menubar-btn.menu-open {
+            background-color: #e8ebee;
+            box-shadow: inset 0 0 0 1.5px #0b57d0;
+        }
+        .gdocs-menubar-btn.active-tab {
+            background-color: #e8f0fe;
+            color: #0b57d0;
+            font-weight: 600;
+        }
+        .gdocs-dropdown {
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #dadce0;
+            box-shadow: 0 2px 6px 2px rgba(60, 64, 67, 0.15), 0 1px 2px 0 rgba(60, 64, 67, 0.3);
+        }
         .file-menu-item {
             width: 100%;
-            padding: 7px 14px;
+            padding: 6px 16px;
             text-align: left;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            font-size: 12px;
-            font-weight: 500;
+            gap: 12px;
+            font-size: 13px;
+            line-height: 20px;
+            font-weight: 400;
             color: #1f1f1f;
-            transition: background-color 0.1s ease;
+            transition: background-color 0.08s ease;
         }
         .file-menu-item:hover {
-            background-color: #edf2fa;
+            background-color: #f1f3f4;
+        }
+        .file-menu-item .ms-icon {
+            color: #444746;
+            font-size: 18px;
+        }
+        .file-menu-shortcut {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            color: #5f6368;
+            letter-spacing: 0;
+            flex-shrink: 0;
         }
 
         /* A4物理シート（1頁縦並び ＆ 見開き2頁横並び切替対応・twips整合レンダリング） */
@@ -1950,11 +1993,12 @@
     <input id="compareDocxFileInput" type="file" accept=".docx" class="hidden">
     <input id="mailMergeCsvInput" type="file" accept=".csv,.tsv,.txt" class="hidden">
 
-    <!-- ==================== 1. トップアプリバー（z-50：最上位固定） ==================== -->
-    <header class="no-print relative bg-[#f8fafd] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 z-50 shrink-0">
-        <div class="flex items-center gap-2 min-w-0">
-            <div class="w-8 h-8 flex items-center justify-center shrink-0 select-none" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" class="w-8 h-8 drop-shadow-sm">
+    <!-- ==================== 1. Google ドキュメント準拠 2段ヘッダー＆フラットメニューバー（z-50） ==================== -->
+    <header class="no-print relative bg-[#f9fbfd] px-3 pt-1.5 pb-1 flex flex-wrap items-center justify-between gap-2 z-50 shrink-0">
+        <!-- 左側：2段通しアプリアイコン ＋（上段：ドキュメント名・状態バッジ ／ 下段：メニューバー） -->
+        <div class="flex items-center gap-2.5 min-w-0">
+            <button type="button" onclick="openHelpGuideModal('about')" class="w-9 h-9 flex items-center justify-center shrink-0 select-none rounded-lg hover:bg-[#e8ebee]/70 transition" title="Re:Docx — 公文書・OOXMLブラウザ完結エディタ">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" class="w-9 h-9 drop-shadow-sm">
                     <defs>
                         <linearGradient id="appLogoGrad" x1="0.1" y1="0" x2="0.9" y2="1">
                             <stop offset="0%" stop-color="#1d63ed"/>
@@ -1972,201 +2016,203 @@
                     <circle cx="128" cy="101" r="8.5" fill="#4ade80"/>
                     <circle cx="128" cy="143" r="8.5" fill="#4ade80"/>
                 </svg>
-            </div>
-            <span class="font-bold text-sm tracking-tight text-[#1f1f1f] shrink-0 select-none">Re:Docx</span>
-            <span class="h-4 w-px bg-[#dadce0] mx-0.5 shrink-0"></span>
-            <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-                <input id="docTitleInput" type="text" value="無題のドキュメント.docx" class="font-medium text-xs sm:text-sm text-[#1f1f1f] bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-[#c4c7c5] focus:border-[#0b57d0] rounded-md px-2 py-0.5 outline-none w-48 sm:w-72 truncate transition" title="ドキュメント名">
-                <span id="fileHandleLinkedBadge" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#e6f4ea] text-[#137333] border border-[#137333]/30" title="ローカルファイルと直結中：Ctrl+S で元ファイルへ直接上書き保存します">
-                    <span class="ms-icon text-[13px]">link</span>
-                    <span>上書き直結</span>
-                </span>
-                <span id="dirtyStateBadge" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-100 text-amber-900 border border-amber-300" title="未保存の変更があります（端末内には自動退避中）">
-                    <span>● 未保存</span>
-                </span>
+            </button>
+
+            <div class="flex flex-col min-w-0">
+                <!-- 上段：ドキュメントタイトル入力 ＆ 直結・未保存ステータス -->
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <input id="docTitleInput" type="text" value="無題のドキュメント.docx" class="text-[17px] leading-[22px] font-normal text-[#1f1f1f] bg-transparent hover:border-[#747775] focus:bg-white focus:border-[#0b57d0] border border-transparent rounded-[4px] px-1.5 py-[1px] outline-none w-52 sm:w-80 truncate transition" title="ドキュメント名を変更">
+                    <span id="fileHandleLinkedBadge" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#e6f4ea] text-[#137333] border border-[#137333]/30 shrink-0" title="ローカルファイルと直結中：Ctrl+S で元ファイルへ直接上書き保存します">
+                        <span class="ms-icon text-[13px]">cloud_done</span>
+                        <span>上書き直結</span>
+                    </span>
+                    <span id="dirtyStateBadge" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-100 text-amber-900 border border-amber-300 shrink-0" title="未保存の変更があります（Ctrl+S で保存 ／ 端末内には自動退避中）">
+                        <span>● 未保存</span>
+                    </span>
+                </div>
+
+                <!-- 下段：Google ドキュメント準拠フラットメニューバー（ファイル / ホーム / 挿入 / レイアウト / 校閲・表示 / ヘルプ） -->
+                <div class="flex flex-wrap items-center gap-0.5 -ml-0.5 mt-[1px]">
+                    <!-- [ファイル] ドロップダウンメニュー -->
+                    <div class="relative submenu-wrapper">
+                        <button type="button" id="menubarFileBtn" onclick="toggleSubmenu('fileSubmenu', event)" class="gdocs-menubar-btn">
+                            <span>ファイル</span>
+                        </button>
+                        <div id="fileSubmenu" class="submenu-popover gdocs-dropdown absolute left-0 top-full mt-0.5 w-72 py-1.5 z-50 hidden">
+                            <button type="button" onclick="closeAllSubmenus(); openNewDocModal()" class="file-menu-item">
+                                <span class="inline-flex items-center gap-3"><span class="ms-icon">note_add</span><span>新規作成</span></span>
+                            </button>
+                            <button type="button" onclick="closeAllSubmenus(); openDocxWithNativePicker()" class="file-menu-item">
+                                <span class="inline-flex items-center gap-3"><span class="ms-icon">folder_open</span><span>開く</span></span>
+                                <span class="file-menu-shortcut">Ctrl+O</span>
+                            </button>
+                            <button type="button" onclick="closeAllSubmenus(); exportToDocx(false)" class="file-menu-item">
+                                <span class="inline-flex items-center gap-3"><span id="topPrimarySaveIcon" class="ms-icon">save</span><span id="topPrimarySaveLabel">上書き保存 (.docx)</span></span>
+                                <span class="file-menu-shortcut">Ctrl+S</span>
+                            </button>
+                            <button type="button" onclick="closeAllSubmenus(); exportToDocx(true)" class="file-menu-item">
+                                <span class="inline-flex items-center gap-3"><span class="ms-icon">file_copy</span><span>コピーを作成（別名保存）</span></span>
+                                <span class="file-menu-shortcut">Ctrl+Shift+S</span>
+                            </button>
+
+                            <div class="my-1.5 border-t border-[#e1e3e1]"></div>
+
+                            <button type="button" onclick="closeAllSubmenus(); exportCleanStandaloneHtml(true)" class="file-menu-item">
+                                <span class="inline-flex items-center gap-3"><span class="ms-icon">download</span><span>閲覧専用 HTML をダウンロード</span></span>
+                                <span class="file-menu-shortcut">.html</span>
+                            </button>
+
+                            <div class="my-1.5 border-t border-[#e1e3e1]"></div>
+
+                            <button type="button" onclick="closeAllSubmenus(); focusRenameDocumentTitle()" class="file-menu-item">
+                                <span class="inline-flex items-center gap-3"><span class="ms-icon">edit</span><span>名前を変更</span></span>
+                            </button>
+                            <button type="button" id="pwaInstallMenuBtn" onclick="closeAllSubmenus(); triggerPwaInstallPrompt()" class="hidden file-menu-item">
+                                <span class="inline-flex items-center gap-3"><span class="ms-icon">install_desktop</span><span>アプリとしてインストール</span></span>
+                            </button>
+                            <div class="px-2 py-0.5 flex items-center justify-between gap-1">
+                                <button type="button" id="autoBackupToggleMenuBtn" onclick="toggleAutoBackupEnabled()" class="flex-1 py-1 px-2 rounded-lg hover:bg-[#f0f4f9] flex items-center justify-between text-[11px] font-medium text-[#137333] transition" title="ブラウザ内(IndexedDB)への自動下書き退避 ON/OFF（外部通信なし）">
+                                    <span class="inline-flex items-center gap-1.5"><span class="ms-icon text-[14px]">shield_lock</span><span>自動下書き保護</span></span>
+                                    <span class="px-1.5 py-0 rounded bg-[#e6f4ea] text-[#137333] text-[9.5px] font-bold">ON</span>
+                                </button>
+                                <button type="button" onclick="closeAllSubmenus(); clearAutoSavedDraftManually()" class="w-7 h-7 rounded-lg hover:bg-red-50 text-[#444746] hover:text-[#b3261e] inline-flex items-center justify-center shrink-0 transition" title="端末内の下書きキャッシュを今すぐ消去">
+                                    <span class="ms-icon text-[15px]">delete_sweep</span>
+                                </button>
+                            </div>
+
+                            <div class="my-1.5 border-t border-[#e1e3e1]"></div>
+
+                            <button type="button" onclick="closeAllSubmenus(); openRightDrawer('page')" class="file-menu-item">
+                                <span class="inline-flex items-center gap-3"><span class="ms-icon">article</span><span>ページ設定</span></span>
+                            </button>
+                            <button type="button" onclick="closeAllSubmenus(); triggerBrowserPrint()" class="file-menu-item">
+                                <span class="inline-flex items-center gap-3"><span class="ms-icon">print</span><span>印刷</span></span>
+                                <span class="file-menu-shortcut">Ctrl+P</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ツールバー切替メニュー項目 -->
+                    <button type="button" id="ribbonTabBtn-home" onclick="switchRibbonTab('home')" class="ribbon-tab-btn gdocs-menubar-btn active-tab">ホーム</button>
+                    <button type="button" id="ribbonTabBtn-insert" onclick="switchRibbonTab('insert')" class="ribbon-tab-btn gdocs-menubar-btn">挿入</button>
+                    <button type="button" id="ribbonTabBtn-layout" onclick="switchRibbonTab('layout')" class="ribbon-tab-btn gdocs-menubar-btn">レイアウト</button>
+                    <button type="button" id="ribbonTabBtn-review" onclick="switchRibbonTab('review')" class="ribbon-tab-btn gdocs-menubar-btn">
+                        <span>校閲・表示</span>
+                        <span id="ribbonReviewTabBadge" class="hidden px-1.5 py-0 rounded-full bg-[#b3261e] text-white font-mono text-[10px] font-bold leading-4">0</span>
+                    </button>
+                    <button type="button" id="ribbonTabBtn-table" onclick="switchRibbonTab('table')" class="hidden ribbon-tab-btn gdocs-menubar-btn">表ツール</button>
+                    <button type="button" id="ribbonTabBtn-image" onclick="switchRibbonTab('image')" class="hidden ribbon-tab-btn gdocs-menubar-btn"><span id="objToolTabLabel">ボックス調整</span></button>
+
+                    <!-- [ヘルプ] ドロップダウンメニュー（Google ドキュメント風 メニュー検索付き） -->
+                    <div class="relative submenu-wrapper">
+                        <button type="button" id="menubarHelpBtn" onclick="toggleSubmenu('helpSubmenu', event); focusHelpSearchIfOpen();" class="gdocs-menubar-btn">
+                            <span>ヘルプ</span>
+                        </button>
+                        <div id="helpSubmenu" class="submenu-popover gdocs-dropdown absolute left-0 top-full mt-0.5 w-80 py-2 z-50 hidden">
+                            <div class="px-3 pb-2 border-b border-[#e1e3e1]">
+                                <div class="flex items-center gap-2 bg-[#f1f3f4] focus-within:bg-white border border-transparent focus-within:border-[#0b57d0] rounded-lg px-2.5 py-1.5 transition">
+                                    <span class="ms-icon text-[16px] text-[#5f6368]">search</span>
+                                    <input id="helpMenuSearchInput" type="text" oninput="renderHelpCommandSearchResults(this.value)" onkeydown="handleHelpSearchKeydown(event)" placeholder="メニューを検索 (例: 余白, 表, 縦書き, 印刷)" class="w-full bg-transparent text-[12.5px] text-[#1f1f1f] outline-none">
+                                </div>
+                            </div>
+                            <div id="helpSearchResultsBox" class="hidden max-h-64 overflow-y-auto py-1"></div>
+                            <div id="helpDefaultItemsBox" class="pt-1">
+                                <button type="button" onclick="closeAllSubmenus(); openHelpGuideModal('guide')" class="file-menu-item">
+                                    <span class="inline-flex items-center gap-3"><span class="ms-icon">help</span><span>Re:Docx ヘルプ・使い方ガイド</span></span>
+                                </button>
+                                <button type="button" onclick="closeAllSubmenus(); openShortcutsModal()" class="file-menu-item">
+                                    <span class="inline-flex items-center gap-3"><span class="ms-icon">keyboard</span><span>キーボード ショートカット</span></span>
+                                    <span class="file-menu-shortcut">Ctrl+/</span>
+                                </button>
+                                <div class="my-1.5 border-t border-[#e1e3e1]"></div>
+                                <button type="button" onclick="closeAllSubmenus(); openAndRunPreflightChecker()" class="file-menu-item">
+                                    <span class="inline-flex items-center gap-3"><span class="ms-icon">spellcheck</span><span>公用文・表記チェックを実行</span></span>
+                                </button>
+                                <button type="button" onclick="closeAllSubmenus(); openHelpGuideModal('privacy')" class="file-menu-item">
+                                    <span class="inline-flex items-center gap-3"><span class="ms-icon">verified_user</span><span>プライバシー保護・ゼロ通信仕様</span></span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- 右側メインアクションボタン群（見開き・ズーム常設 ＋ 新規・開く・保存・印刷） -->
+        <!-- 右側：ページナビ・見開き＆ズーム・サイドパネル切替（スリム集約） -->
         <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="trackChangesActiveChip" onclick="openRightDrawer('inspect')" class="hidden items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-100 hover:bg-red-50 text-red-800 border border-red-300 transition" title="クリックして変更履歴一覧を開く">
+                <span class="ms-icon text-[14px]">edit_note</span>
+                <span>変更履歴記録中</span>
+            </button>
+
+            <!-- ページ移動 ＆ 収まりバッジ -->
+            <div class="hidden md:inline-flex items-center gap-1 bg-white border border-[#dadce0] rounded-full pl-1.5 pr-2 py-0.5 text-[11px] font-medium text-[#1f1f1f]">
+                <button type="button" onclick="jumpToPage(-1)" class="w-5 h-5 rounded-full hover:bg-[#edf2fa] inline-flex items-center justify-center text-[#444746]" title="前のページへ">
+                    <span class="ms-icon text-[15px]">chevron_left</span>
+                </button>
+                <span id="pageNavLabel" class="px-1 font-mono font-semibold text-[#0b57d0]">1 / 1 頁</span>
+                <button type="button" onclick="jumpToPage(1)" class="w-5 h-5 rounded-full hover:bg-[#edf2fa] inline-flex items-center justify-center text-[#444746]" title="次のページへ">
+                    <span class="ms-icon text-[15px]">chevron_right</span>
+                </button>
+            </div>
+            <div id="pageFitBadge" class="hidden 2xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#e6f4ea] text-[#137333]"><span class="ms-icon text-[15px]">check_circle</span><span>A4 1頁収まり良好</span></div>
+
             <!-- 常設ビューコントロール（見開き2頁切替 ＆ ズームイン/アウト/フィット） -->
-            <div class="inline-flex items-center gap-0.5 bg-white border border-[#c4c7c5] rounded-full px-1.5 py-0.5 shadow-sm mr-0.5">
+            <div class="inline-flex items-center gap-0.5 bg-white border border-[#dadce0] rounded-full px-1.5 py-0.5">
                 <button type="button" id="topSpreadViewBtn" onclick="toggleSpreadTwoPageView()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full hover:bg-[#edf2fa] text-[#1f1f1f] text-xs font-semibold transition" title="1ページ表示 ⇄ 2ページ見開き表示を切り替え">
                     <span class="ms-icon ms-icon-sm text-[#0b57d0]">auto_stories</span>
-                    <span class="hidden md:inline">見開き</span>
+                    <span class="hidden sm:inline">見開き</span>
                 </button>
                 <span class="h-3.5 w-px bg-[#e1e3e1] mx-0.5"></span>
                 <button type="button" onclick="setZoomPercent(state.zoomPercent - 10)" class="w-6 h-6 rounded-full hover:bg-[#edf2fa] inline-flex items-center justify-center text-[#444746]" title="縮小 (-10%)">
                     <span class="ms-icon text-[16px]">remove</span>
                 </button>
-                <button type="button" onclick="setZoomPercent(100)" id="topZoomPercentBtn" class="px-1.5 py-0.5 rounded hover:bg-[#edf2fa] font-mono font-semibold text-[11px] text-[#1f1f1f] min-w-[40px] text-center" title="クリックで 100% 等倍に戻す">100%</button>
+                <button type="button" onclick="setZoomPercent(100)" id="topZoomPercentBtn" class="px-1 py-0.5 rounded hover:bg-[#edf2fa] font-mono font-semibold text-[11px] text-[#1f1f1f] min-w-[38px] text-center" title="クリックで 100% 等倍に戻す">100%</button>
                 <button type="button" onclick="setZoomPercent(state.zoomPercent + 10)" class="w-6 h-6 rounded-full hover:bg-[#edf2fa] inline-flex items-center justify-center text-[#444746]" title="拡大 (+10%)">
                     <span class="ms-icon text-[16px]">add</span>
                 </button>
                 <button type="button" onclick="fitSheetToViewport()" class="px-2 py-0.5 rounded-full bg-[#edf2fa] hover:bg-[#c2e7ff] text-[#001d35] text-[10.5px] font-semibold transition" title="画面幅にフィット">フィット</button>
             </div>
 
-            <button type="button" onclick="openNewDocModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#c2e7ff] hover:bg-[#a8d8f8] text-[#001d35] text-xs font-semibold transition">
-                <span class="ms-icon ms-icon-sm">note_add</span>
-                <span>新規作成</span>
-            </button>
-            <button type="button" onclick="openDocxWithNativePicker()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-[#edf2fa] text-[#1f1f1f] border border-[#747775] text-xs font-medium transition" title="ローカルの .docx を開く (Ctrl+O)">
-                <span class="ms-icon ms-icon-sm">folder_open</span>
-                <span>開く</span>
-            </button>
-            <div class="relative submenu-wrapper inline-flex items-center">
-                <button type="button" id="topPrimarySaveBtn" onclick="exportToDocx(false)" class="inline-flex items-center gap-1.5 pl-3.5 pr-2.5 py-1.5 rounded-l-full bg-[#0b57d0] hover:bg-[#0842a0] text-white text-xs font-semibold shadow-sm transition" title="保存 (Ctrl+S：開いたファイルがあれば元ファイルへ直接上書き保存)">
-                    <span id="topPrimarySaveIcon" class="ms-icon ms-icon-sm">save</span>
-                    <span id="topPrimarySaveLabel">.docx 保存</span>
-                </button>
-                <button type="button" onclick="toggleSubmenu('saveSplitSubmenu', event)" class="inline-flex items-center justify-center px-1.5 py-1.5 rounded-r-full bg-[#0b57d0] hover:bg-[#0842a0] text-white border-l border-white/25 text-xs shadow-sm transition" title="保存オプション（名前を付けて保存 Ctrl+Shift+S）">
-                    <span class="ms-icon ms-icon-sm">arrow_drop_down</span>
-                </button>
-                <div id="saveSplitSubmenu" class="submenu-popover hidden absolute right-0 top-full mt-1 w-60 bg-white rounded-2xl shadow-2xl border border-[#e1e3e1] py-1.5 z-50 text-xs">
-                    <button type="button" onclick="closeAllSubmenus(); exportToDocx(false)" class="file-menu-item font-semibold text-[#0b57d0]">
-                        <span class="inline-flex items-center gap-2.5"><span class="ms-icon ms-icon-sm">save</span><span>上書き保存 (.docx)</span></span>
-                        <span class="text-[10px] font-mono text-[#444746]">Ctrl+S</span>
-                    </button>
-                    <button type="button" onclick="closeAllSubmenus(); exportToDocx(true)" class="file-menu-item">
-                        <span class="inline-flex items-center gap-2.5"><span class="ms-icon ms-icon-sm text-[#444746]">save_as</span><span>名前を付けて保存...</span></span>
-                        <span class="text-[10px] font-mono text-[#444746]">Ctrl+Shift+S</span>
-                    </button>
-                </div>
-            </div>
-            <button type="button" onclick="openPrintPdfModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-[#edf2fa] text-[#444746] border border-[#c4c7c5] text-xs font-medium transition" title="A4 PDF出力・プリンタ印刷 (Ctrl+P)">
-                <span class="ms-icon ms-icon-sm">print</span>
-                <span class="hidden sm:inline">印刷 / PDF</span>
-            </button>
-            <button type="button" id="leftOutlineToggleBtn" onclick="toggleLeftOutlineDrawer()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-[#edf2fa] text-[#1f1f1f] border border-[#c4c7c5] text-xs font-medium transition" title="左側の見出しアウトライン・ページ一覧ナビゲーションを表示／非表示 (Alt+O)">
+            <!-- 左アウトライン ＆ 右サイドパネル切替 -->
+            <button type="button" id="leftOutlineToggleBtn" onclick="toggleLeftOutlineDrawer()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white hover:bg-[#edf2fa] text-[#1f1f1f] border border-[#dadce0] text-xs font-medium transition" title="左側の見出しアウトライン・ページ一覧を表示／非表示 (Alt+O)">
                 <span class="ms-icon ms-icon-sm text-[#0b57d0]">format_list_bulleted</span>
-                <span class="hidden sm:inline">見出し・頁一覧</span>
+                <span class="hidden xl:inline">見出し・頁</span>
             </button>
-            <button type="button" id="rightDrawerToggleBtn" onclick="toggleRightDrawer()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#edf2fa] hover:bg-[#dde3ea] text-[#1f1f1f] border border-[#c4c7c5] text-xs font-medium transition" title="右側の設定・校閲（変更履歴・コメント）パネルを表示／非表示">
-                <span class="ms-icon ms-icon-sm">view_sidebar</span>
-                <span>設定・校閲パネル</span>
+            <button type="button" id="rightDrawerToggleBtn" onclick="toggleRightDrawer()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#edf2fa] hover:bg-[#dde3ea] text-[#1f1f1f] border border-[#dadce0] text-xs font-medium transition" title="右側の段落・ページ・校閲パネルを表示／非表示">
+                <span class="ms-icon ms-icon-sm">dock_to_left</span>
+                <span class="hidden lg:inline">設定・校閲</span>
             </button>
-            <a id="openStandaloneTabBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden items-center gap-1 px-3 py-1.5 rounded-full bg-[#137333] hover:bg-[#0d652d] text-white text-xs font-semibold shadow-sm transition" title="別タブで全画面起動します（Ctrl+S での元ファイル直接上書き保存が有効になります）">
+            <a id="openStandaloneTabBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden items-center gap-1 px-3 py-1.5 rounded-full bg-[#137333] hover:bg-[#0d652d] text-white text-xs font-semibold shadow-sm transition" title="別タブで全画面起動します">
                 <span class="ms-icon ms-icon-sm">open_in_new</span>
-                <span>全画面・直結モード</span>
+                <span>全画面</span>
             </a>
         </div>
     </header>
 
-    <!-- ==================== 2. Material Design 3 ツールバー＆サブメニュー（z-40：ルーラーより確実に前面表示） ==================== -->
-    <nav class="no-print relative bg-[#f8fafd] border-b border-[#e1e3e1] px-3.5 pb-2 z-40 shrink-0">
-        <!-- タブナビゲーション列（左端に全タブ共通の Undo / Redo を常設） -->
-        <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5">
-            <div class="flex flex-wrap items-center gap-1">
-                <!-- 常設クイック Undo / Redo（表ツール・画像ツール・レイアウト等どのタブからでも即実行可能） -->
-                <div class="inline-flex items-center gap-0.5 bg-white border border-[#c4c7c5] rounded-full px-1.5 py-0.5 mr-0.5 shadow-sm">
-                    <button type="button" id="undoToolbarBtn" onmousedown="event.preventDefault()" onclick="performUndo()" title="元に戻す (Ctrl+Z)" class="md-icon-btn rounded-full" style="min-width:24px; height:24px;">
-                        <span class="ms-icon text-[17px]">undo</span>
-                    </button>
-                    <button type="button" id="redoToolbarBtn" onmousedown="event.preventDefault()" onclick="performRedo()" title="やり直し (Ctrl+Y / Ctrl+Shift+Z)" class="md-icon-btn rounded-full" style="min-width:24px; height:24px;" disabled="">
-                        <span class="ms-icon text-[17px]">redo</span>
-                    </button>
-                </div>
-
-                <!-- ファイルサブメニュー（Google Workspace 準拠のクリーン4階層） -->
-                <div class="relative submenu-wrapper">
-                    <button type="button" onclick="toggleSubmenu('fileSubmenu', event)" class="inline-flex items-center gap-1 px-3 py-1 rounded-full hover:bg-[#e1e5ea]/70 text-[#1f1f1f] text-xs font-medium transition">
-                        <span class="ms-icon ms-icon-sm">menu</span>
-                        <span>ファイル</span>
-                        <span class="ms-icon ms-icon-sm">arrow_drop_down</span>
-                    </button>
-                    <div id="fileSubmenu" class="submenu-popover absolute left-0 top-full mt-1 w-64 bg-white rounded-2xl shadow-2xl border border-[#e1e3e1] pt-1.5 pb-2 z-50 text-xs hidden" style="left: 0px; right: auto;">
-                        <!-- 1. 新規・開く -->
-                        <button type="button" onclick="closeAllSubmenus(); openNewDocModal()" class="file-menu-item">
-                            <span class="inline-flex items-center gap-2.5"><span class="ms-icon ms-icon-sm text-[#0b57d0]">note_add</span><span>新規作成・ひな形...</span></span>
-                        </button>
-                        <button type="button" onclick="closeAllSubmenus(); openDocxWithNativePicker()" class="file-menu-item">
-                            <span class="inline-flex items-center gap-2.5"><span class="ms-icon ms-icon-sm text-[#444746]">folder_open</span><span>開く (.docx)...</span></span>
-                            <span class="text-[10px] text-[#444746] font-mono">Ctrl+O</span>
-                        </button>
-
-                        <div class="my-1 border-t border-[#e1e3e1]"></div>
-
-                        <!-- 2. 保存 (.docx) -->
-                        <button type="button" onclick="closeAllSubmenus(); exportToDocx(false)" class="file-menu-item font-semibold text-[#0b57d0]">
-                            <span class="inline-flex items-center gap-2.5"><span class="ms-icon ms-icon-sm">save</span><span>上書き保存 (.docx)</span></span>
-                            <span class="text-[10px] text-[#444746] font-mono font-normal">Ctrl+S</span>
-                        </button>
-                        <button type="button" onclick="closeAllSubmenus(); exportToDocx(true)" class="file-menu-item">
-                            <span class="inline-flex items-center gap-2.5"><span class="ms-icon ms-icon-sm text-[#444746]">save_as</span><span>名前を付けて保存...</span></span>
-                            <span class="text-[10px] text-[#444746] font-mono">Ctrl+Shift+S</span>
-                        </button>
-
-                        <div class="my-1 border-t border-[#e1e3e1]"></div>
-
-                        <!-- 3. 書き出し・印刷 -->
-                        <button type="button" onclick="closeAllSubmenus(); exportCleanStandaloneHtml(true)" class="file-menu-item">
-                            <span class="inline-flex items-center gap-2.5"><span class="ms-icon ms-icon-sm text-[#137333]">html</span><span>閲覧専用 HTML を出力</span></span>
-                            <span class="text-[10px] text-[#444746] font-mono">.html</span>
-                        </button>
-                        <button type="button" onclick="closeAllSubmenus(); openPrintPdfModal()" class="file-menu-item">
-                            <span class="inline-flex items-center gap-2.5"><span class="ms-icon ms-icon-sm text-[#444746]">print</span><span>印刷 / PDF出力...</span></span>
-                            <span class="text-[10px] text-[#444746] font-mono">Ctrl+P</span>
-                        </button>
-
-                        <button type="button" id="pwaInstallMenuBtn" onclick="closeAllSubmenus(); triggerPwaInstallPrompt()" class="hidden file-menu-item text-[#0b57d0]">
-                            <span class="inline-flex items-center gap-2.5"><span class="ms-icon ms-icon-sm">install_desktop</span><span>アプリとして端末に登録</span></span>
-                        </button>
-
-                        <!-- 4. 端末内自動バックアップ（コンパクト1行フッター） -->
-                        <div class="mt-1.5 mx-2.5 pt-1.5 border-t border-[#e1e3e1] flex items-center justify-between gap-1">
-                            <button type="button" id="autoBackupToggleMenuBtn" onclick="toggleAutoBackupEnabled()" class="flex-1 py-1 px-2 rounded-lg hover:bg-[#f0f4f9] flex items-center justify-between text-[11px] font-medium text-[#137333] transition" title="ブラウザ内(IndexedDB)への自動下書き退避 ON/OFF（外部通信なし）">
-                                <span class="inline-flex items-center gap-1.5"><span class="ms-icon text-[14px]">shield_lock</span><span>自動下書き保護</span></span>
-                                <span class="px-1.5 py-0 rounded bg-[#e6f4ea] text-[#137333] text-[9.5px] font-bold">ON</span>
-                            </button>
-                            <button type="button" onclick="closeAllSubmenus(); clearAutoSavedDraftManually()" class="w-7 h-7 rounded-lg hover:bg-red-50 text-[#444746] hover:text-[#b3261e] inline-flex items-center justify-center shrink-0 transition" title="端末内の下書きキャッシュを今すぐ消去">
-                                <span class="ms-icon text-[15px]">delete_sweep</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <button type="button" id="ribbonTabBtn-home" onclick="switchRibbonTab('home')" class="ribbon-tab-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#c2e7ff] text-[#001d35] text-xs font-semibold transition">
-                    <span class="ms-icon ms-icon-sm">home</span><span>ホーム</span>
+    <!-- ==================== 2. Google ドキュメント風 ピル型ツールバー（#edf2fa：左端に検索・元に戻す・やり直し・保存・印刷を常設） ==================== -->
+    <nav class="no-print relative bg-[#f9fbfd] border-b border-[#e1e3e1] px-3 pb-1.5 z-40 shrink-0">
+        <div class="bg-[#edf2fa] rounded-[20px] px-2.5 py-1 flex flex-wrap xl:flex-nowrap items-center gap-1">
+            <!-- Google ドキュメント準拠：全タブ共通クイック操作クラスター（メニュー検索・Undo・Redo・上書き保存・印刷） -->
+            <div class="flex items-center gap-0.5 shrink-0">
+                <button type="button" onmousedown="event.preventDefault()" onclick="openHelpQuickSearch(event)" class="inline-flex items-center gap-1 px-2 h-[26px] rounded-full bg-white/80 hover:bg-white text-[#444746] hover:text-[#1f1f1f] text-[11.5px] font-medium transition" title="メニューを検索 (Alt+/)">
+                    <span class="ms-icon text-[16px]">search</span>
+                    <span class="hidden 2xl:inline">メニュー</span>
                 </button>
-                <button type="button" id="ribbonTabBtn-insert" onclick="switchRibbonTab('insert')" class="ribbon-tab-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full hover:bg-[#e1e5ea]/70 text-[#444746] text-xs font-medium transition">
-                    <span class="ms-icon ms-icon-sm">add_box</span><span>挿入</span>
+                <button type="button" id="undoToolbarBtn" onmousedown="event.preventDefault()" onclick="performUndo()" title="元に戻す (Ctrl+Z)" class="md-icon-btn" style="min-width:26px; height:26px;">
+                    <span class="ms-icon text-[18px]">undo</span>
                 </button>
-                <button type="button" id="ribbonTabBtn-layout" onclick="switchRibbonTab('layout')" class="ribbon-tab-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full hover:bg-[#e1e5ea]/70 text-[#444746] text-xs font-medium transition">
-                    <span class="ms-icon ms-icon-sm">page_info</span><span>レイアウト</span>
+                <button type="button" id="redoToolbarBtn" onmousedown="event.preventDefault()" onclick="performRedo()" title="やり直し (Ctrl+Y / Ctrl+Shift+Z)" class="md-icon-btn" style="min-width:26px; height:26px;" disabled="">
+                    <span class="ms-icon text-[18px]">redo</span>
                 </button>
-                <button type="button" id="ribbonTabBtn-review" onclick="switchRibbonTab('review')" class="ribbon-tab-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full hover:bg-[#e1e5ea]/70 text-[#444746] text-xs font-medium transition">
-                    <span class="ms-icon ms-icon-sm">rate_review</span><span>校閲・表示</span>
-                    <span id="ribbonReviewTabBadge" class="hidden px-1.5 py-0 rounded-full bg-[#b3261e] text-white font-mono text-[10px] font-bold leading-4">0</span>
+                <button type="button" onmousedown="event.preventDefault()" onclick="exportToDocx(false)" title="上書き保存 (.docx / Ctrl+S)" class="md-icon-btn" style="min-width:26px; height:26px;">
+                    <span class="ms-icon text-[17px]">save</span>
                 </button>
-                <button type="button" id="ribbonTabBtn-table" onclick="switchRibbonTab('table')" class="hidden ribbon-tab-btn items-center gap-1.5 px-3 py-1 rounded-full bg-[#ceead6] text-[#0d652d] text-xs font-semibold transition">
-                    <span class="ms-icon ms-icon-sm">table_chart</span><span>表ツール</span>
+                <button type="button" onmousedown="event.preventDefault()" onclick="triggerBrowserPrint()" title="印刷 (Ctrl+P)" class="md-icon-btn" style="min-width:26px; height:26px;">
+                    <span class="ms-icon text-[18px]">print</span>
                 </button>
-                <button type="button" id="ribbonTabBtn-image" onclick="switchRibbonTab('image')" class="hidden ribbon-tab-btn items-center gap-1.5 px-3 py-1 rounded-full bg-[#e8def8] text-[#1d192b] text-xs font-semibold transition">
-                    <span class="ms-icon ms-icon-sm">dashboard_customize</span><span id="objToolTabLabel">ボックス調整</span>
-                </button>
+                <div class="h-4 w-px bg-[#c4c7c5] mx-0.5"></div>
             </div>
-
-            <!-- マルチページ移動ナビゲーター ＆ 変更履歴バッジ ＆ ページ収まりチップ -->
-            <div class="flex items-center gap-1.5">
-                <button type="button" id="trackChangesActiveChip" onclick="openRightDrawer('inspect')" class="hidden items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 hover:bg-red-50 text-red-800 border border-red-300 transition" title="クリックして変更履歴一覧を開く">
-                    <span class="ms-icon text-[14px]">edit_note</span>
-                    <span>変更履歴記録中</span>
-                </button>
-                <div class="inline-flex items-center gap-0.5 bg-white border border-[#c4c7c5] rounded-full px-1.5 py-0.5 text-[11px] font-medium text-[#1f1f1f]">
-                    <button type="button" onclick="jumpToPage(-1)" class="w-5 h-5 rounded-full hover:bg-[#edf2fa] inline-flex items-center justify-center text-[#444746]" title="前のページへ">
-                        <span class="ms-icon text-[15px]">chevron_left</span>
-                    </button>
-                    <span id="pageNavLabel" class="px-1.5 font-mono font-semibold text-[#0b57d0]">1 / 1 頁</span>
-                    <button type="button" onclick="jumpToPage(1)" class="w-5 h-5 rounded-full hover:bg-[#edf2fa] inline-flex items-center justify-center text-[#444746]" title="次のページへ">
-                        <span class="ms-icon text-[15px]">chevron_right</span>
-                    </button>
-                </div>
-                <div id="pageFitBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#e6f4ea] text-[#137333]"><span class="ms-icon text-[15px]">check_circle</span><span>A4 1頁収まり良好</span></div>
-            </div>
-        </div>
-
-        <!-- Material 3 ピル型ツールバーコンテナ (#edf2fa) -->
-        <div class="bg-[#edf2fa] rounded-2xl px-3 py-1.5">
 
             <!-- ================== [リボン1: ホーム] ================== -->
             <div id="ribbonPanel-home" class="ribbon-panel items-center gap-1 text-xs flex">
@@ -4090,60 +4136,86 @@
         </div>
     </div>
 
-    <!-- ==================== モーダル4: ベクターテキストPDF出力 ＆ 直接ダウンロードPDF ==================== -->
-    <div id="printPdfModal" class="no-print fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-3xl shadow-2xl border border-[#e1e3e1] w-full max-w-lg p-6 space-y-4 text-xs">
+    <!-- ==================== モーダル4-A: Re:Docx ヘルプ・使い方ガイド ＆ ゼロ通信セキュリティ仕様 ==================== -->
+    <div id="helpGuideModal" class="no-print fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-[108]">
+        <div class="bg-white rounded-3xl shadow-2xl border border-[#e1e3e1] w-full max-w-2xl p-6 space-y-4 max-h-[88vh] overflow-y-auto text-xs">
             <div class="flex items-center justify-between border-b border-[#e1e3e1] pb-3">
                 <h2 class="inline-flex items-center gap-2 font-semibold text-base text-[#1f1f1f]">
-                    <span class="ms-icon text-[#0b57d0]">print</span>
-                    <span>印刷 / A4 PDF出力</span>
+                    <span class="ms-icon text-[#0b57d0]">help</span>
+                    <span>Re:Docx ヘルプ・使い方ガイド</span>
                 </h2>
-                <button type="button" onclick="closePrintPdfModal()" class="md-icon-btn">
+                <button type="button" onclick="closeHelpGuideModal()" class="md-icon-btn">
                     <span class="ms-icon">close</span>
                 </button>
             </div>
 
-            <label class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#f8fafd] border border-[#e1e3e1] cursor-pointer">
-                <div class="flex items-center gap-2">
-                    <span class="ms-icon text-[#137333]">verified</span>
-                    <div>
-                        <div class="font-semibold text-[#1f1f1f]">最終版としてクリーン出力（推奨）</div>
-                        <div class="text-[10.5px] text-[#444746]">変更履歴の赤下線・取消線やコメントの黄色ハイライトを非表示にして出力</div>
-                    </div>
+            <div class="grid sm:grid-cols-2 gap-3 leading-relaxed">
+                <div class="p-3.5 rounded-2xl bg-[#f8fafd] border border-[#e1e3e1] space-y-1.5">
+                    <div class="font-bold text-[#0b57d0] flex items-center gap-1.5"><span class="ms-icon ms-icon-sm">save</span><span>1. 開いた .docx への直接上書き保存</span></div>
+                    <p class="text-[#444746]">「ファイル ＞ 開く（<code>Ctrl+O</code>）」またはドラッグ＆ドロップで開いた <code>.docx</code> は<b>上書き直結モード</b>になります。編集後に <code>Ctrl+S</code> を押すだけで元のファイルへ直接上書き保存されます。</p>
                 </div>
-                <input id="pdfExportCleanFinalChk" type="checkbox" checked="" class="w-4 h-4 rounded text-[#0b57d0]">
-            </label>
+                <div class="p-3.5 rounded-2xl bg-[#f8fafd] border border-[#e1e3e1] space-y-1.5">
+                    <div class="font-bold text-[#0b57d0] flex items-center gap-1.5"><span class="ms-icon ms-icon-sm">grid_4x4</span><span>2. Word 公文書の厳密組版再現</span></div>
+                    <p class="text-[#444746]">文字数×行数グリッド（40字×36行等）、ぶら下げインデント、均等割付、表のページ跨ぎ分割、縦書き・縦中横、自由配置テキスト枠・図形を実寸 A4/A3/B4/B5 で忠実再現します。</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-[#f8fafd] border border-[#e1e3e1] space-y-1.5">
+                    <div class="font-bold text-[#0b57d0] flex items-center gap-1.5"><span class="ms-icon ms-icon-sm">rate_review</span><span>3. 校閲・文書比較・差し込み印刷</span></div>
+                    <p class="text-[#444746]">「校閲・表示」から変更履歴（赤入れ）記録、コメント付与、公用文表記チェック、旧版 <code>.docx</code> との差分比較を実行できます。「挿入 ＞ 差し込み印刷」ではスプレッドシート貼付からの一括生成にも対応します。</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-[#f0fdf4] border border-[#86efac] space-y-1.5">
+                    <div class="font-bold text-[#137333] flex items-center gap-1.5"><span class="ms-icon ms-icon-sm">verified_user</span><span>4. 外部送信ゼロ・完全ローカル完結</span></div>
+                    <p class="text-[#14532d]">開いた文書・画像・自動退避データはすべてお使いの端末（ブラウザメモリ／IndexedDB）内でのみ処理され、外部サーバーやAIへの通信は一切行われません。庁内・機密文書も安全に編集できます。</p>
+                </div>
+            </div>
 
-            <div class="space-y-2.5">
-                <button type="button" onclick="triggerVectorPdfExport()" class="w-full p-3.5 rounded-2xl bg-[#0b57d0] hover:bg-[#0842a0] text-white text-left flex items-center justify-between gap-3 shadow-sm transition">
-                    <div class="flex items-center gap-3">
-                        <span class="ms-icon ms-icon-lg">print</span>
-                        <div>
-                            <div class="flex items-center gap-1.5">
-                                <span class="font-semibold text-sm">プリンタ印刷 / ベクターテキスト PDF 保存</span>
-                                <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold">最推奨・高精細</span>
-                            </div>
-                            <div class="text-[11px] text-blue-100 mt-0.5">文字検索可能・劣化ゼロ・縦横混在ページ自動対応（送信先でプリンタまたは「PDFに保存」を選択）</div>
-                        </div>
-                    </div>
-                </button>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#e1e3e1]">
+                <span class="text-[11px] text-[#5f6368]">Re:Docx — OOXML Native Web Editor | Provided by 4U Inc.</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeHelpGuideModal(); openShortcutsModal()" class="px-3.5 py-1.5 rounded-full bg-[#edf2fa] hover:bg-[#c2e7ff] text-[#001d35] font-semibold transition">ショートカット一覧を見る</button>
+                    <button type="button" onclick="closeHelpGuideModal()" class="px-4 py-1.5 rounded-full bg-[#0b57d0] hover:bg-[#0842a0] text-white font-semibold transition">閉じる</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-                <button type="button" id="directPdfBtn" onclick="downloadDirectPdf()" class="w-full p-3.5 rounded-2xl bg-[#f8fafd] hover:bg-[#edf2fa] border border-[#c4c7c5] text-[#1f1f1f] text-left flex items-center justify-between gap-3 transition">
-                    <div class="flex items-center gap-3">
-                        <span class="ms-icon ms-icon-lg text-[#0b57d0]">picture_as_pdf</span>
-                        <div>
-                            <div class="font-semibold text-sm">ワンクリック直接ダウンロード (.pdf)</div>
-                            <div class="text-[11px] text-[#444746] mt-0.5">印刷ダイアログを開かずに直接 .pdf ファイルを生成（高精細描画＋検索用透明テキスト層付）</div>
-                        </div>
-                    </div>
+    <!-- ==================== モーダル4-B: キーボード ショートカット一覧 (Ctrl+/) ==================== -->
+    <div id="shortcutsModal" class="no-print fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-[108]">
+        <div class="bg-white rounded-3xl shadow-2xl border border-[#e1e3e1] w-full max-w-xl p-6 space-y-4 max-h-[88vh] overflow-y-auto text-xs">
+            <div class="flex items-center justify-between border-b border-[#e1e3e1] pb-3">
+                <h2 class="inline-flex items-center gap-2 font-semibold text-base text-[#1f1f1f]">
+                    <span class="ms-icon text-[#0b57d0]">keyboard</span>
+                    <span>キーボード ショートカット一覧</span>
+                </h2>
+                <button type="button" onclick="closeShortcutsModal()" class="md-icon-btn">
+                    <span class="ms-icon">close</span>
                 </button>
             </div>
 
-            <div class="flex items-center justify-between pt-1 border-t border-[#e1e3e1]">
-                <button type="button" onclick="closePrintPdfModal(); exportCleanStandaloneHtml(true)" class="text-[11px] text-[#0b57d0] hover:underline font-medium inline-flex items-center gap-1">
-                    <span class="ms-icon text-[14px]">html</span><span>Web閲覧用の単体 .html 出力はこちら</span>
-                </button>
-                <button type="button" onclick="closePrintPdfModal()" class="px-4 py-1.5 rounded-full hover:bg-[#edf2fa] font-medium text-[#444746]">閉じる</button>
+            <div class="grid sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <div class="font-bold text-[#0b57d0] pb-1 border-b border-[#e1e3e1]">ファイル・表示・ヘルプ</div>
+                    <div class="flex justify-between py-0.5"><span>ファイルを開く</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Ctrl + O</kbd></div>
+                    <div class="flex justify-between py-0.5"><span>上書き保存 (.docx)</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Ctrl + S</kbd></div>
+                    <div class="flex justify-between py-0.5"><span>名前を付けて保存</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Ctrl + Shift + S</kbd></div>
+                    <div class="flex justify-between py-0.5"><span>印刷 / PDFに保存</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Ctrl + P</kbd></div>
+                    <div class="flex justify-between py-0.5"><span>見出し・頁一覧 切替</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Alt + O</kbd></div>
+                    <div class="flex justify-between py-0.5"><span>メニューを検索</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Alt + /</kbd></div>
+                    <div class="flex justify-between py-0.5"><span>ショートカット一覧</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Ctrl + /</kbd></div>
+                </div>
+                <div class="space-y-1.5">
+                    <div class="font-bold text-[#0b57d0] pb-1 border-b border-[#e1e3e1]">編集・書式・組版</div>
+                    <div class="flex justify-between py-0.5"><span>元に戻す / やり直し</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Ctrl + Z / Y</kbd></div>
+                    <div class="flex justify-between py-0.5"><span>検索と置換</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Ctrl + F / H</kbd></div>
+                    <div class="flex justify-between py-0.5"><span>書式なし貼り付け</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Ctrl + Shift + V</kbd></div>
+                    <div class="flex justify-between py-0.5"><span>太字 / 斜体 / 下線</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Ctrl + B / I / U</kbd></div>
+                    <div class="flex justify-between py-0.5"><span>リンクを挿入</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Ctrl + K</kbd></div>
+                    <div class="flex justify-between py-0.5"><span>改ページを挿入</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Ctrl + Enter</kbd></div>
+                    <div class="flex justify-between py-0.5"><span>段落・表の行を上下移動</span><kbd class="px-1.5 py-0.5 rounded bg-[#f1f3f4] font-mono text-[11px]">Alt + Shift + ↑↓</kbd></div>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2 border-t border-[#e1e3e1]">
+                <button type="button" onclick="closeShortcutsModal()" class="px-5 py-1.5 rounded-full bg-[#0b57d0] hover:bg-[#0842a0] text-white font-semibold transition">閉じる</button>
             </div>
         </div>
     </div>
@@ -8581,7 +8653,8 @@
                     if (!document.getElementById('commentModal')?.classList.contains('hidden')) { e.preventDefault(); closeCommentModal(); return; }
                     if (!document.getElementById('linkModal')?.classList.contains('hidden')) { e.preventDefault(); closeLinkModal(); return; }
                     if (!document.getElementById('rubyModal')?.classList.contains('hidden')) { e.preventDefault(); closeRubyModal(); return; }
-                    if (!document.getElementById('printPdfModal')?.classList.contains('hidden')) { e.preventDefault(); closePrintPdfModal(); return; }
+                    if (!document.getElementById('helpGuideModal')?.classList.contains('hidden')) { e.preventDefault(); closeHelpGuideModal(); return; }
+                    if (!document.getElementById('shortcutsModal')?.classList.contains('hidden')) { e.preventDefault(); closeShortcutsModal(); return; }
                     if (!document.getElementById('newDocModal')?.classList.contains('hidden')) { e.preventDefault(); closeNewDocModal(); return; }
                     if (!document.getElementById('findReplaceModal')?.classList.contains('hidden')) { e.preventDefault(); closeFindReplaceModal(); return; }
                     clearCrossPageSelection();
@@ -8649,7 +8722,13 @@
                     openDocxWithNativePicker();
                 } else if ((e.ctrlKey || e.metaKey) && key === 'p') {
                     e.preventDefault();
-                    openPrintPdfModal();
+                    triggerBrowserPrint();
+                } else if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+                    e.preventDefault();
+                    openShortcutsModal();
+                } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === '/') {
+                    e.preventDefault();
+                    openHelpQuickSearch();
                 } else if ((e.ctrlKey || e.metaKey) && (key === 'f' || key === 'h')) {
                     e.preventDefault();
                     openFindReplaceModal();
@@ -14422,59 +14501,33 @@
         }
 
         /* =========================================================================
-- ベクターテキストPDF出力 ＆ 検索透明レイヤー付A4直接PDFダウンロードエンジン
+- ブラウザネイティブ・ベクター印刷エンジン（A4/A3/B4/B5 縦横混在 @page 完全対応）
 - ========================================================================= */
-        function openPrintPdfModal() {
-            const m = document.getElementById('printPdfModal');
-            m.classList.remove('hidden');
-            m.classList.add('flex');
-        }
-
-        function closePrintPdfModal() {
-            const m = document.getElementById('printPdfModal');
-            m.classList.add('hidden');
-            m.classList.remove('flex');
-        }
-
         function getPdfBaseFileName() {
             return (document.getElementById('docTitleInput')?.value || 'document').trim().replace(/\.docx$/i, '') || 'document';
         }
 
-        function triggerVectorPdfExport() {
-            const useCleanFinal = Boolean(document.getElementById('pdfExportCleanFinalChk')?.checked);
-            closePrintPdfModal();
+        function closePrintPdfModal() {}
 
+        function triggerBrowserPrint() {
+            closeAllSubmenus();
+            hideFloatingMenus();
             const sheets = getAllSheets();
             if (sheets.length === 0) return;
 
             const baseName = getPdfBaseFileName();
-            const editor = document.getElementById('editorContent');
             const origDocTitle = document.title;
 
-            // 各シートに data-orientation を確実に刻印して Named @page (縦横混在) を発火させる
             sheets.forEach(s => {
                 const sIdx = parseInt(s.dataset.sectionIndex || '0', 10) || 0;
                 const lay = getSectionLayoutMetrics(sIdx);
+                s.dataset.paperSize = lay.paperSize || 'A4';
                 s.dataset.orientation = lay.orientation;
             });
 
-            // iframe サンドボックス内で window.print() がブロックされる環境かどうかを判定し、必要時のみ別ウィンドウ印刷へ自動フォールバック
-            const isSandboxedFrame = (() => {
-                try { return window.self !== window.top; } catch (_) { return true; }
-            })();
-
-            if (isSandboxedFrame) {
-                openCleanVectorPrintWindow(baseName, useCleanFinal);
-                return;
-            }
-
-            // 通常ブラウザ（Chromebook / Windows Chrome / Edge）：フォント再読込ゼロで即座にネイティブ・ベクターPDF画面を起動
-            document.title = baseName; // 「PDFに保存」時のデフォルトファイル名を現在の文書名に一致させる
-            if (useCleanFinal) editor.classList.add('pdf-clean-final');
-
+            document.title = baseName;
             const cleanupAfterPrint = () => {
                 document.title = origDocTitle;
-                editor.classList.remove('pdf-clean-final');
                 window.removeEventListener('afterprint', cleanupAfterPrint);
             };
             window.addEventListener('afterprint', cleanupAfterPrint);
@@ -14482,33 +14535,17 @@
             requestAnimationFrame(() => {
                 setTimeout(() => {
                     window.print();
-                    // 一部ブラウザで afterprint が遅延する場合の安全クリーンアップ
                     setTimeout(cleanupAfterPrint, 1200);
-                }, 60);
+                }, 40);
             });
         }
 
-        function openCleanVectorPrintWindow(baseName = 'document', useCleanFinal = true) {
-            const sheets = getAllSheets();
-            const styles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]')).map(el => el.outerHTML).join('\n');
-            const rootVars = document.documentElement.getAttribute('style') || '';
-            const win = window.open('', '_blank', 'width=980,height=840');
-            if (!win) {
-                const editor = document.getElementById('editorContent');
-                if (useCleanFinal) editor?.classList.add('pdf-clean-final');
-                window.print();
-                setTimeout(() => editor?.classList.remove('pdf-clean-final'), 1000);
-                return;
-            }
-            const cleanCls = useCleanFinal ? ' pdf-clean-final' : '';
-            const pagesHtml = sheets.map(s => {
-                const sIdx = parseInt(s.dataset.sectionIndex || '0', 10) || 0;
-                const orient = getSectionLayoutMetrics(sIdx).orientation;
-                return `<div class="${s.className} pdf-exporting" data-orientation="${orient}" style="${s.getAttribute('style') || ''}">${s.innerHTML}</div>`;
-            }).join('\n');
+        function openPrintPdfModal() {
+            triggerBrowserPrint();
+        }
 
-            win.document.write(`<!DOCTYPE html><html lang="ja" style="${rootVars} --zoom-scale:1;"><head><meta charset="UTF-8"><title>${escapeXml(baseName)}</title>${styles}<style>body { background: #ffffff !important; margin: 0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }</style></head><body><div class="flex-1"><div><main id="canvasViewport"><div id="sheetZoomContainer"><div class="pages-stack${cleanCls}">${pagesHtml}</div></div></main></div></div><script>document.fonts ? document.fonts.ready.then(function(){ setTimeout(function(){ window.print(); }, 180); }) : window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 350); });<\/script></body></html>`);
-            win.document.close();
+        function triggerVectorPdfExport() {
+            triggerBrowserPrint();
         }
 
         // 閲覧専用クリーン単体HTML保存（目次・ブックマーク・相互参照・脚注の本物のアンカーリンク＆スムーズスクロール完備）
@@ -14897,137 +14934,9 @@ ${appStylesText}
             showToast(`閲覧専用ドキュメント「${baseName}.html」（全 ${sheets.length} 頁・目次リンク付）を保存しました`, 'success');
         }
 
-        // 直接PDFダウンロード時、ASCII英数字・記号・数値を正確な物理mm座標の不可視ベクターテキストとして埋め込み検索・選択を可能にする補助関数
-        function embedInvisibleSearchableTextLayer(pdf, sheetEl) {
-            try {
-                const sheetRect = sheetEl.getBoundingClientRect();
-                if (sheetRect.width <= 0) return;
-                const walker = document.createTreeWalker(sheetEl, NodeFilter.SHOW_TEXT, null);
-                const range = document.createRange();
-                let tn;
-                while ((tn = walker.nextNode())) {
-                    const pEl = tn.parentElement;
-                    if (!pEl || pEl.closest('.no-print, .a4-page-chip, .ooxml-page-break, del.ooxml-del')) continue;
-                    const raw = (tn.nodeValue || '').replace(/[\u200B\r\n]+/g, '').trim();
-                    if (!raw) continue;
-                    // jsPDF標準フォントが文字化けせず埋め込めるASCII英数字・日付・金額・単位・コード類を優先配置
-                    const asciiMatches = raw.match(/[A-Za-z0-9.,:/%()\-+_@]+/g);
-                    if (!asciiMatches) continue;
-
-                    let searchFrom = 0;
-                    asciiMatches.forEach(token => {
-                        const idx = tn.nodeValue.indexOf(token, searchFrom);
-                        if (idx < 0) return;
-                        searchFrom = idx + token.length;
-                        range.setStart(tn, idx);
-                        range.setEnd(tn, idx + token.length);
-                        const r = range.getBoundingClientRect();
-                        if (r.width <= 0 || r.height <= 0) return;
-                        const xMm = (r.left - sheetRect.left) / PX_PER_MM;
-                        const yMm = (r.bottom - sheetRect.top) / PX_PER_MM - 0.6;
-                        const fontPt = Math.max(6, Math.min(72, parseFloat(window.getComputedStyle(pEl).fontSize) * 0.75 || 10.5));
-                        pdf.setFontSize(fontPt);
-                        pdf.text(token, xMm, yMm, { renderingMode: 'invisible' });
-                    });
-                }
-            } catch (_) {}
-        }
-
-        function requestCancelDirectPdf() {
-            state.pdfExportCancelRequested = true;
-        }
-
-        async function downloadDirectPdf() {
-            const btn = document.getElementById('directPdfBtn');
-            const sheets = getAllSheets();
-            if (sheets.length === 0 || !window.html2canvas || !window.jspdf) {
-                showToast('PDF生成ライブラリの読み込みを確認してください', 'error');
-                return;
-            }
-            if (state.isGeneratingDirectPdf) {
-                requestCancelDirectPdf();
-                return;
-            }
-
-            state.isGeneratingDirectPdf = true;
-            state.pdfExportCancelRequested = false;
-            const useCleanFinal = Boolean(document.getElementById('pdfExportCleanFinalChk')?.checked);
-            const editor = document.getElementById('editorContent');
-            const prevHtml = btn.innerHTML;
-
-            const savedZoom = state.zoomPercent;
-            try {
-                document.documentElement.style.setProperty('--zoom-scale', '1');
-                if (useCleanFinal) editor.classList.add('pdf-clean-final');
-                sheets.forEach(s => s.classList.add('pdf-exporting'));
-                await new Promise(r => setTimeout(r, 80));
-
-                const { jsPDF } = window.jspdf;
-                const firstLay = getSectionLayoutMetrics(parseInt(sheets[0]?.dataset?.sectionIndex || '0', 10) || 0);
-                const pdf = new jsPDF({
-                    orientation: firstLay.orientation,
-                    unit: 'mm',
-                    format: [firstLay.widthMm, firstLay.heightMm],
-                    compress: true
-                });
-
-                // ページ数やA3等の大判サイズに応じてメモリ逼迫を起こさない最適レンダリング倍率を自動選択
-                const baseScale = sheets.length > 25 ? 1.8 : (sheets.length > 12 ? 2.1 : 2.4);
-
-                for (let i = 0; i < sheets.length; i++) {
-                    if (state.pdfExportCancelRequested) {
-                        showToast('PDF生成をキャンセルしました', 'info');
-                        return;
-                    }
-                    const sIdx = parseInt(sheets[i]?.dataset?.sectionIndex || '0', 10) || 0;
-                    const lay = getSectionLayoutMetrics(sIdx);
-                    const pageW = lay.widthMm;
-                    const pageH = lay.heightMm;
-                    const pageScale = pageW >= 350 ? Math.min(baseScale, 1.9) : baseScale;
-
-                    btn.innerHTML = `<div class="w-full flex items-center justify-between gap-2 text-[#0b57d0]"><span class="inline-flex items-center gap-2"><span class="ms-icon animate-spin">progress_activity</span><span class="font-semibold text-sm">高精細PDF生成中 (${i + 1} / ${sheets.length} 頁)...</span></span><span class="px-2.5 py-0.5 rounded-full bg-red-50 text-[#b3261e] border border-red-200 text-[11px] font-semibold">中断</span></div>`;
-
-                    if (i > 0) pdf.addPage([pageW, pageH], lay.orientation);
-
-                    let canvas = await window.html2canvas(sheets[i], {
-                        scale: pageScale,
-                        useCORS: true,
-                        backgroundColor: '#ffffff',
-                        logging: false
-                    });
-                    const imgData = canvas.toDataURL('image/jpeg', 0.94);
-                    // GPU / RAM 上の Canvas ピクセルバッファを1ページごとに即座にゼロ解放してクラッシュを根絶
-                    canvas.width = 0;
-                    canvas.height = 0;
-                    canvas = null;
-
-                    pdf.addImage(imgData, 'JPEG', 0, 0, pageW, pageH, undefined, 'FAST');
-                    embedInvisibleSearchableTextLayer(pdf, sheets[i]);
-
-                    // UIスレッドとガベージコレクタに息継ぎさせる
-                    await new Promise(r => setTimeout(r, 15));
-                }
-
-                const baseName = getPdfBaseFileName();
-                pdf.save(`${baseName}.pdf`);
-                closePrintPdfModal();
-                showToast(`全 ${sheets.length} ページのPDF「${baseName}.pdf」をダウンロードしました`, 'success');
-            } catch (err) {
-                console.error(err);
-                showToast(`PDF出力エラー: ${err.message}`, 'error');
-            } finally {
-                state.isGeneratingDirectPdf = false;
-                state.pdfExportCancelRequested = false;
-                editor.classList.remove('pdf-clean-final');
-                sheets.forEach(s => s.classList.remove('pdf-exporting'));
-                setZoomPercent(savedZoom);
-                btn.innerHTML = prevHtml;
-            }
-        }
-
         /* =========================================================================
-         * リボンタブ＆サブメニュー制御（Material Design 3 ピルタブ対応）
-         * ========================================================================= */
+- Google ドキュメント風メニューバー・ツールバー切替 ＆ ヘルプ／メニュー検索エンジン
+- ========================================================================= */
         function switchRibbonTab(tabId) {
             state.activeRibbonTab = tabId;
             document.querySelectorAll('.ribbon-panel').forEach(p => {
@@ -15045,16 +14954,185 @@ ${appStylesText}
                 const isContextImg = btn.id === 'ribbonTabBtn-image';
                 const isHidden = btn.classList.contains('hidden');
                 if (btn.id === `ribbonTabBtn-${tabId}`) {
-                    if (isContextTable) btn.className = 'ribbon-tab-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#137333] text-white text-xs font-semibold shadow-sm transition';
-                    else if (isContextImg) btn.className = 'ribbon-tab-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0b57d0] text-white text-xs font-semibold shadow-sm transition';
-                    else btn.className = 'ribbon-tab-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#c2e7ff] text-[#001d35] text-xs font-semibold transition';
+                    if (isContextTable) btn.className = 'ribbon-tab-btn gdocs-menubar-btn bg-[#e6f4ea] text-[#137333] font-semibold';
+                    else if (isContextImg) btn.className = 'ribbon-tab-btn gdocs-menubar-btn bg-[#e8f0fe] text-[#0b57d0] font-semibold';
+                    else btn.className = 'ribbon-tab-btn gdocs-menubar-btn active-tab';
                 } else {
-                    if (isContextTable) btn.className = `${isHidden ? 'hidden ' : 'inline-flex '}ribbon-tab-btn items-center gap-1.5 px-3 py-1 rounded-full bg-[#ceead6] text-[#0d652d] text-xs font-semibold transition`;
-                    else if (isContextImg) btn.className = `${isHidden ? 'hidden ' : 'inline-flex '}ribbon-tab-btn items-center gap-1.5 px-3 py-1 rounded-full bg-[#e8def8] text-[#1d192b] text-xs font-semibold transition`;
-                    else btn.className = 'ribbon-tab-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full hover:bg-[#e1e5ea]/70 text-[#444746] text-xs font-medium transition';
+                    if (isContextTable) btn.className = `${isHidden ? 'hidden ' : ''}ribbon-tab-btn gdocs-menubar-btn text-[#137333] font-medium`;
+                    else if (isContextImg) btn.className = `${isHidden ? 'hidden ' : ''}ribbon-tab-btn gdocs-menubar-btn text-[#0b57d0] font-medium`;
+                    else btn.className = 'ribbon-tab-btn gdocs-menubar-btn';
                 }
             });
             closeAllSubmenus();
+        }
+
+        function toggleSubmenu(menuId, evt) {
+            if (evt) evt.stopPropagation();
+            const menu = document.getElementById(menuId);
+            if (!menu) return;
+            const wasHidden = menu.classList.contains('hidden');
+            closeAllSubmenus();
+            if (wasHidden) {
+                menu.style.left = '0px';
+                menu.style.right = 'auto';
+                menu.classList.remove('hidden');
+                if (menuId === 'fileSubmenu') document.getElementById('menubarFileBtn')?.classList.add('menu-open');
+                if (menuId === 'helpSubmenu') document.getElementById('menubarHelpBtn')?.classList.add('menu-open');
+                const rect = menu.getBoundingClientRect();
+                if (rect.right > window.innerWidth - 8) {
+                    menu.style.left = 'auto';
+                    menu.style.right = '0px';
+                }
+            }
+        }
+
+        function closeAllSubmenus() {
+            document.querySelectorAll('.submenu-popover').forEach(el => el.classList.add('hidden'));
+            document.getElementById('menubarFileBtn')?.classList.remove('menu-open');
+            document.getElementById('menubarHelpBtn')?.classList.remove('menu-open');
+        }
+
+        function focusRenameDocumentTitle() {
+            const inp = document.getElementById('docTitleInput');
+            if (!inp) return;
+            inp.focus();
+            const val = inp.value || '';
+            const dotIdx = val.toLowerCase().lastIndexOf('.docx');
+            if (dotIdx > 0) inp.setSelectionRange(0, dotIdx);
+            else inp.select();
+        }
+
+        function openHelpGuideModal() {
+            const m = document.getElementById('helpGuideModal');
+            if (!m) return;
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeHelpGuideModal() {
+            const m = document.getElementById('helpGuideModal');
+            if (!m) return;
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function openShortcutsModal() {
+            const m = document.getElementById('shortcutsModal');
+            if (!m) return;
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeShortcutsModal() {
+            const m = document.getElementById('shortcutsModal');
+            if (!m) return;
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        const HELP_MENU_COMMANDS = [
+            { label: '新規作成・公文書ひな形', icon: 'note_add', keys: '新規 ひな形 テンプレート 白紙 new', run: () => openNewDocModal() },
+            { label: 'ファイルを開く (.docx)', icon: 'folder_open', shortcut: 'Ctrl+O', keys: '開く open docx 読み込み', run: () => openDocxWithNativePicker() },
+            { label: '上書き保存 (.docx)', icon: 'save', shortcut: 'Ctrl+S', keys: '保存 上書き save docx', run: () => exportToDocx(false) },
+            { label: 'コピーを作成（名前を付けて保存）', icon: 'file_copy', shortcut: 'Ctrl+Shift+S', keys: '別名 名前を付けて保存 コピー save as', run: () => exportToDocx(true) },
+            { label: '印刷 / PDFに保存', icon: 'print', shortcut: 'Ctrl+P', keys: '印刷 プリント pdf print', run: () => triggerBrowserPrint() },
+            { label: '閲覧専用 HTML をダウンロード', icon: 'download', keys: 'html web 書き出し ダウンロード', run: () => exportCleanStandaloneHtml(true) },
+            { label: 'ドキュメントの名前を変更', icon: 'edit', keys: '名前 タイトル ファイル名 rename', run: () => focusRenameDocumentTitle() },
+            { label: '検索と置換', icon: 'find_replace', shortcut: 'Ctrl+F', keys: '検索 置換 find replace', run: () => openFindReplaceModal() },
+            { label: 'ページ設定・余白・用紙サイズ', icon: 'article', keys: '余白 用紙 a4 a3 b4 b5 ページ設定 margin', run: () => openRightDrawer('page') },
+            { label: '文字数・行数グリッド (40字×36行等)', icon: 'grid_4x4', keys: '文字数 行数 グリッド マス目 公文書 docgrid', run: () => openRightDrawer('grid') },
+            { label: '見開き 2ページ表示の切り替え', icon: 'auto_stories', keys: '見開き 2ページ spread view', run: () => toggleSpreadTwoPageView() },
+            { label: '画面幅にフィット表示', icon: 'fit_screen', keys: 'ズーム フィット 拡大 縮小 zoom fit', run: () => fitSheetToViewport() },
+            { label: '編集記号（改行・スペース・タブ）表示切替', icon: 'format_paragraph', keys: '編集記号 改行 スペース 空白 タブ ¶', run: () => toggleFormattingMarks() },
+            { label: '縦書き / 横書きの切り替え', icon: 'text_rotate_vertical', keys: '縦書き 横書き 方向 vertical', run: () => setWritingDirection(state.verticalWriting ? 'horz' : 'vert') },
+            { label: '縦中横（数字を横並び1マス化）', icon: 'swap_horiz', keys: '縦中横 数字 たてちゅうよこ', run: () => toggleTateChuYoko() },
+            { label: '均等割付（4字幅）', icon: 'width_normal', keys: '均等割付 割付 fittext', run: () => applyFitTextChars(4) },
+            { label: 'ルビ（ふりがな）を振る', icon: 'translate', keys: 'ルビ ふりがな 振り仮名 ruby', run: () => openRubyModal() },
+            { label: '表を挿入', icon: 'grid_on', keys: '表 テーブル 挿入 table', run: () => { switchRibbonTab('insert'); setTimeout(() => { toggleSubmenu('tableInsertSubmenu'); buildTableGridPicker(); }, 20); } },
+            { label: '画像を挿入', icon: 'add_photo_alternate', keys: '画像 写真 図 挿入 image', run: () => document.getElementById('imageFileInput')?.click() },
+            { label: 'テキストボックスを挿入', icon: 'text_fields_alt', keys: 'テキストボックス 枠 四角 textbox', run: () => insertTextBoxElement() },
+            { label: '自動目次 (TOC) の挿入・更新', icon: 'toc', keys: '目次 自動目次 toc', run: () => openTocSettingsModal() },
+            { label: 'ハイパーリンクを挿入', icon: 'link', shortcut: 'Ctrl+K', keys: 'リンク url hyperlink', run: () => openLinkModal() },
+            { label: '脚注を挿入', icon: 'notes', keys: '脚注 注記 footnote', run: () => openFootnoteModal() },
+            { label: '改ページを挿入', icon: 'insert_page_break', shortcut: 'Ctrl+Enter', keys: '改ページ 区切り page break', run: () => insertPageBreak() },
+            { label: 'セクション区切りを挿入', icon: 'view_agenda', keys: 'セクション区切り 別余白 横置き混在 section', run: () => insertSectionBreakNextPage() },
+            { label: 'ヘッダー・ページ番号を編集', icon: 'pin', keys: 'ヘッダー フッター ページ番号 ノンブル', run: () => focusSheetHeaderOrFooterZone('footer') },
+            { label: '変更履歴（赤入れ）記録 ON / OFF', icon: 'edit_note', keys: '変更履歴 赤入れ 校閲 track changes', run: () => toggleTrackChanges() },
+            { label: '校閲コメントを追加', icon: 'add_comment', keys: 'コメント 付箋 メモ comment', run: () => openCommentModal() },
+            { label: '公用文・表記ゆれチェック', icon: 'spellcheck', keys: '公用文 チェック 表記ゆれ 校正 送り仮名', run: () => openAndRunPreflightChecker() },
+            { label: '文書比較（新旧 .docx 赤入れ対照）', icon: 'difference', keys: '比較 差分 新旧 diff compare', run: () => openDocCompareModal() },
+            { label: '差し込み印刷（CSV / スプレッドシート）', icon: 'dynamic_feed', keys: '差し込み 差込 一括 スプレッドシート csv mail merge', run: () => openMailMergeModal() },
+            { label: 'キーボード ショートカット一覧', icon: 'keyboard', shortcut: 'Ctrl+/', keys: 'ショートカット キー 操作 help', run: () => openShortcutsModal() }
+        ];
+
+        let activeHelpSearchMatches = [];
+
+        function focusHelpSearchIfOpen() {
+            const menu = document.getElementById('helpSubmenu');
+            const inp = document.getElementById('helpMenuSearchInput');
+            if (!menu || menu.classList.contains('hidden') || !inp) return;
+            inp.value = '';
+            renderHelpCommandSearchResults('');
+            setTimeout(() => inp.focus(), 20);
+        }
+
+        function openHelpQuickSearch(evt) {
+            if (evt) evt.stopPropagation();
+            const menu = document.getElementById('helpSubmenu');
+            if (!menu) return;
+            closeAllSubmenus();
+            menu.style.left = '0px';
+            menu.style.right = 'auto';
+            menu.classList.remove('hidden');
+            document.getElementById('menubarHelpBtn')?.classList.add('menu-open');
+            focusHelpSearchIfOpen();
+        }
+
+        function renderHelpCommandSearchResults(query) {
+            const resBox = document.getElementById('helpSearchResultsBox');
+            const defBox = document.getElementById('helpDefaultItemsBox');
+            if (!resBox || !defBox) return;
+            const q = (query || '').trim().toLowerCase();
+            if (!q) {
+                activeHelpSearchMatches = [];
+                resBox.classList.add('hidden');
+                defBox.classList.remove('hidden');
+                return;
+            }
+            defBox.classList.add('hidden');
+            resBox.classList.remove('hidden');
+
+            activeHelpSearchMatches = HELP_MENU_COMMANDS.filter(c =>
+                c.label.toLowerCase().includes(q) || c.keys.toLowerCase().includes(q) || (c.shortcut || '').toLowerCase().includes(q)
+            ).slice(0, 8);
+
+            if (activeHelpSearchMatches.length === 0) {
+                resBox.innerHTML = `<div class="px-4 py-3 text-xs text-[#5f6368]">一致する機能が見つかりません</div>`;
+                return;
+            }
+            resBox.innerHTML = activeHelpSearchMatches.map((cmd, idx) => `
+                <button type="button" onclick="executeHelpSearchMatch(${idx})" class="file-menu-item">
+                    <span class="inline-flex items-center gap-3 min-w-0"><span class="ms-icon">${cmd.icon}</span><span class="truncate">${escapeXml(cmd.label)}</span></span>
+                    ${cmd.shortcut ? `<span class="file-menu-shortcut">${escapeXml(cmd.shortcut)}</span>` : ''}
+                </button>
+            `).join('');
+        }
+
+        function executeHelpSearchMatch(idx) {
+            const cmd = activeHelpSearchMatches[idx];
+            if (!cmd) return;
+            closeAllSubmenus();
+            cmd.run();
+        }
+
+        function handleHelpSearchKeydown(e) {
+            if (e.key === 'Enter' && activeHelpSearchMatches.length > 0) {
+                e.preventDefault();
+                executeHelpSearchMatch(0);
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                closeAllSubmenus();
+            }
         }
 
         function toggleSubmenu(menuId, evt) {

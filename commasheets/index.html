@@ -7,9 +7,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
   <title>CommaSheets</title>
 
-  <!-- PWA Manifest & ブラウザタブ用フルサイズ透過SVGファビコン -->
+  <!-- PWA Manifest & 本家と同じ横長比率（約1.38:1）のブラウザタブ用透過SVGファビコン -->
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='8' y1='96' x2='168' y2='96' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%230fa958'/%3E%3Cstop offset='52%25' stop-color='%231eb980'/%3E%3Cstop offset='100%25' stop-color='%2352c7ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='154' y='46' width='30' height='100' rx='12' fill='%230d8a47'/%3E%3Crect x='8' y='20' width='160' height='152' rx='30' fill='url(%23g)' stroke='%230f9d58' stroke-width='12'/%3E%3Cpath d='M56 46V124M32 72H112' stroke='white' stroke-width='16' stroke-linecap='round'/%3E%3Ccircle cx='132' cy='112' r='13' fill='white'/%3E%3Cpath d='M139 116C139 132 129 143 117 148' stroke='white' stroke-width='13.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='11' y1='96' x2='163' y2='96' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%230fa958'/%3E%3Cstop offset='52%25' stop-color='%231eb980'/%3E%3Cstop offset='100%25' stop-color='%2352c7ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='158' y='54' width='28' height='84' rx='10' fill='%230d8a47'/%3E%3Crect x='11' y='36' width='152' height='120' rx='21' fill='url(%23g)' stroke='%230f9d58' stroke-width='10'/%3E%3Cpath d='M50 53V121M29 75H108' stroke='white' stroke-width='12' stroke-linecap='round'/%3E%3Ccircle cx='133' cy='110' r='10.5' fill='white'/%3E%3Cpath d='M138.5 113.5C138.5 126.5 130 136 119.5 140.5' stroke='white' stroke-width='10.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
 
   <!-- Google Fonts & Material Symbols Outlined（絵文字不使用） -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -296,7 +296,7 @@
   <!-- 1. トップヘッダー（星・準備完了・右上ボタンを排除した本家準拠のミニマルヘッダー） -->
   <header id="topHeaderSection" class="flex items-center px-3 pt-1.5 pb-0.5 bg-[#f9fbfd] shrink-0">
     <div class="flex items-center gap-2 min-w-0">
-      <!-- CommaSheets カスタムアイコン -->
+      <!-- CommaSheets カスタムアイコン（本家と同じ横長比率 180:130） -->
       <button
         id="appLogoBtn"
         type="button"
@@ -305,22 +305,22 @@
       >
         <svg viewBox="0 0 192 192" class="w-8 h-8" aria-hidden="true">
           <defs>
-            <linearGradient id="headerSheetGrad" x1="8" y1="96" x2="168" y2="96" gradientUnits="userSpaceOnUse">
+            <linearGradient id="headerSheetGrad" x1="11" y1="96" x2="163" y2="96" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#0fa958"/>
               <stop offset="52%" stop-color="#1eb980"/>
               <stop offset="100%" stop-color="#52c7ff"/>
             </linearGradient>
           </defs>
-          <rect x="154" y="46" width="30" height="100" rx="12" fill="#0d8a47"/>
-          <rect x="8" y="20" width="160" height="152" rx="30" fill="url(#headerSheetGrad)" stroke="#0f9d58" stroke-width="12"/>
-          <path d="M56 46V124M32 72H112" stroke="#ffffff" stroke-width="16" stroke-linecap="round"/>
-          <circle cx="132" cy="112" r="13" fill="#ffffff"/>
-          <path d="M139 116C139 132 129 143 117 148" stroke="#ffffff" stroke-width="13.5" stroke-linecap="round" fill="none"/>
+          <rect x="158" y="54" width="28" height="84" rx="10" fill="#0d8a47"/>
+          <rect x="11" y="36" width="152" height="120" rx="21" fill="url(#headerSheetGrad)" stroke="#0f9d58" stroke-width="10"/>
+          <path d="M50 53V121M29 75H108" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+          <circle cx="133" cy="110" r="10.5" fill="#ffffff"/>
+          <path d="M138.5 113.5C138.5 126.5 130 136 119.5 140.5" stroke="#ffffff" stroke-width="10.5" stroke-linecap="round" fill="none"/>
         </svg>
       </button>
 
       <div class="flex flex-col min-w-0">
-        <!-- ファイル名編集欄のみ（星やクラウド同期表示なし） -->
+        <!-- ファイル名編集欄のみ -->
         <div class="flex items-center pl-0.5">
           <input
             id="docTitleInput"
@@ -346,7 +346,7 @@
     </div>
   </header>
 
-  <!-- 2. CSV専用ピル型ツールバー（装飾系ボタンを全廃し、CSV操作に特化） -->
+  <!-- 2. CSV専用ピル型ツールバー -->
   <section id="toolbarSection" class="px-3 py-1 bg-[#f9fbfd] shrink-0">
     <div class="h-[40px] bg-[#edf2fa] rounded-full px-2.5 flex items-center gap-0.5 overflow-x-auto">
       <!-- メニュー検索ピル -->
@@ -484,7 +484,7 @@
         <span class="hidden lg:inline">Raw</span>
       </button>
 
-      <!-- 右端：ヘッダー折りたたみ（本家右端のシェブロン） -->
+      <!-- 右端：ヘッダー折りたたみ -->
       <div class="ml-auto flex items-center pl-1">
         <button type="button" id="toggleHeaderCollapseBtn" class="tb-btn" title="メニューを折りたたむ">
           <span id="collapseChevronIcon" class="material-symbols-outlined">keyboard_arrow_up</span>
@@ -495,7 +495,6 @@
 
   <!-- 3. アドレスボックス（A1） & プレーンテキスト値バー -->
   <section id="formulaSection" class="h-[29px] bg-white border-t border-b border-[#e1e3e1] flex items-center px-2 shrink-0">
-    <!-- セル番地 -->
     <div class="flex items-center w-[86px] shrink-0">
       <input
         id="nameBoxInput"
@@ -509,12 +508,10 @@
 
     <div class="h-4 w-[1px] bg-[#dadce0] mx-2"></div>
 
-    <!-- テキストアイコン（数式を持たない純粋CSVのため notes アイコン） -->
     <div class="text-[#5f6368] flex items-center justify-center px-1.5" title="選択セルの生テキスト値">
       <span class="material-symbols-outlined icon-sm">notes</span>
     </div>
 
-    <!-- 値編集入力バー -->
     <input
       id="formulaBarInput"
       type="text"
@@ -613,7 +610,7 @@
     </div>
   </main>
 
-  <!-- 5. 下部スリムステータスバー（シートタブを撤廃し、CSVの行数・集計・フォーマット情報のみ表示） -->
+  <!-- 5. 下部スリムステータスバー（シートタブなし） -->
   <footer class="h-[28px] bg-[#f9fbfd] border-t border-[#e1e3e1] px-3 flex items-center justify-between shrink-0 text-[11px] text-[#5f6368]">
     <div class="flex items-center gap-2 min-w-0">
       <span id="statusDataBounds">データなし</span>
@@ -625,13 +622,13 @@
     </div>
   </footer>
 
-  <!-- フローティングドロップダウンメニュー（上部メニュー・右クリックメニュー共通） -->
+  <!-- フローティングドロップダウンメニュー -->
   <div
     id="floatingDropdownMenu"
     class="hidden fixed z-50 min-w-[240px] py-1.5 bg-white rounded-lg shadow-xl border border-[#dadce0]"
   ></div>
 
-  <!-- コマンド検索パレット（メニュー検索ピル / Alt+/） -->
+  <!-- コマンド検索パレット -->
   <div id="commandPaletteModal" class="hidden fixed inset-0 z-50 bg-black/25 flex items-start justify-center pt-16 px-4">
     <div class="w-full max-w-md bg-white rounded-xl shadow-2xl border border-[#dadce0] overflow-hidden">
       <div class="flex items-center gap-2 px-3.5 py-2.5 border-b border-[#e1e3e1]">
@@ -680,7 +677,7 @@
     </div>
   </div>
 
-  <!-- 汎用カスタムダイアログ（alert / confirm 不使用） -->
+  <!-- 汎用カスタムダイアログ -->
   <div id="appDialogModal" class="hidden fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-[#dadce0] p-5">
       <h3 id="appDialogTitle" class="text-base font-semibold text-[#1f1f1f] mb-2"></h3>
@@ -811,10 +808,6 @@
         return rows;
       }
 
-      /**
-       * セル配列をCSV/TSVテキストへ直列化
-       * オプションでCSV数式インジェクション対策（= + - @ 先頭エスケープ）を実行可能
-       */
       static serialize(dataMap, maxRow, maxCol, delimiter = ',', lineEnding = '\r\n', sanitizeFormulas = false) {
         if (maxRow < 0 || maxCol < 0) return '';
         const lines = [];
@@ -873,13 +866,12 @@
       constructor() {
         this.ROW_HEIGHT = 21;
         this.DEFAULT_COL_WIDTH = 110;
-        this.MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50MB 上限 (DoS対策)
+        this.MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
         this.MAX_ROWS_LIMIT = 100000;
         this.MAX_COLS_LIMIT = 1000;
 
         this.doc = null;
 
-        // 表示・セキュリティ設定
         this.showGridlines = true;
         this.zebraRows = false;
         this.monospace = false;
@@ -888,7 +880,6 @@
         this.isHeaderCollapsed = false;
         this.zoom = 1;
 
-        // UI / インタラクション状態
         this.isSelecting = false;
         this.isFilling = false;
         this.fillTargetRange = null;
@@ -900,7 +891,6 @@
         this.dialogConfirmHandler = null;
         this.toastTimer = null;
 
-        // 主要DOM参照
         this.gridScroll = document.getElementById('gridScrollContainer');
         this.gridCanvas = document.getElementById('gridCanvas');
         this.cellsLayer = document.getElementById('cellsLayer');
@@ -930,9 +920,6 @@
         this.syncSelectionUI();
       }
 
-      /**
-       * ファイル名サニタイズ（制御文字・パストラバーサル除去）
-       */
       sanitizeFileName(rawName) {
         const cleaned = String(rawName ?? '')
           .replace(/[\x00-\x1f\x80-\x9f]/g, '')
@@ -1087,9 +1074,6 @@
         this.tab.isDirty = dirty;
       }
 
-      /**
-       * 仮想スクロール描画エンジン（見えている領域のセルのみDOM生成・XSSゼロのcreateElement方式）
-       */
       renderViewport() {
         const t = this.tab;
         const scrollTop = this.gridScroll.scrollTop / this.zoom;
@@ -1110,7 +1094,6 @@
         const minC = Math.min(t.sel.c1, t.sel.c2);
         const maxC = Math.max(t.sel.c1, t.sel.c2);
 
-        // 1. 列ヘッダー描画
         const colFrag = document.createDocumentFragment();
         for (let c = startCol; c <= endCol; c++) {
           const left = t.colOffsets[c] * this.zoom;
@@ -1130,7 +1113,6 @@
         }
         this.colHeaderTrack.replaceChildren(colFrag);
 
-        // 2. 行ヘッダー描画
         const rowFrag = document.createDocumentFragment();
         for (let r = startRow; r <= endRow; r++) {
           const top = r * this.ROW_HEIGHT * this.zoom;
@@ -1145,7 +1127,6 @@
         }
         this.rowHeaderTrack.replaceChildren(rowFrag);
 
-        // 3. セル描画
         this.cellsLayer.classList.toggle('no-gridlines', !this.showGridlines);
         this.cellsLayer.classList.toggle('mono-cells', this.monospace);
 
@@ -1228,7 +1209,6 @@
         const rawVal = t.data.get(`${ar},${ac}`) ?? '';
         this.formulaBar.value = rawVal;
 
-        // ツールバーのCSVフォーマット状態同期
         const encSelect = document.getElementById('encodingSelect');
         encSelect.value = t.encoding.startsWith('UTF-8') && t.encoding !== 'UTF-8-BOM' ? 'UTF-8' : 'UTF-8-BOM';
 
@@ -1249,7 +1229,6 @@
           boundsEl.textContent = maxRow >= 0 ? `${maxRow + 1} 行 × ${maxCol + 1} 列` : 'データなし';
         }
 
-        // 複数セル選択時の統計集計（件数・数値合計・平均）
         const statsEl = document.getElementById('selectionStatsLabel');
         const cellCount = (maxR - minR + 1) * (maxC - minC + 1);
         if (cellCount > 1 && cellCount <= 25000) {
@@ -1323,9 +1302,6 @@
         this.syncSelectionUI();
       }
 
-      /**
-       * Undo / Redo 履歴管理
-       */
       pushUndo() {
         const t = this.tab;
         t.undoStack.push({
@@ -1380,9 +1356,6 @@
         this.syncSelectionUI();
       }
 
-      /**
-       * インラインセル編集（日本語IME変換対応）
-       */
       startEditing(initialText = null) {
         const t = this.tab;
         const { ar, ac } = t.sel;
@@ -1469,9 +1442,6 @@
         this.syncSelectionUI();
       }
 
-      /**
-       * 行・列の挿入・削除・自動列幅調整
-       */
       insertRowAt(targetRow) {
         const t = this.tab;
         if (t.rows + 1 > this.MAX_ROWS_LIMIT) {
@@ -1592,9 +1562,6 @@
         if (notify) this.showToast('列幅をデータに合わせて自動調整しました');
       }
 
-      /**
-       * CSV クレンジング・ソート機能
-       */
       getDataBounds(tab = this.tab) {
         let maxRow = -1;
         let maxCol = -1;
@@ -1716,9 +1683,6 @@
         this.showToast(removed > 0 ? `${removed} 行の重複データを削除しました` : '重複行はありませんでした');
       }
 
-      /**
-       * クリップボード連携（Googleスプレッドシート / Excel のTSVコピー&ペースト互換）
-       */
       getSelectedPlainMatrix() {
         const t = this.tab;
         const minR = Math.min(t.sel.r1, t.sel.r2);
@@ -1788,9 +1752,6 @@
         this.syncSelectionUI();
       }
 
-      /**
-       * Chromebook ローカルファイル読み込み・保存 (File System Access API & DoS保護)
-       */
       async openFileDialog() {
         if ('showOpenFilePicker' in window) {
           try {
@@ -1927,7 +1888,6 @@
         const payload = withBom ? '\uFEFF' + csvText : csvText;
         const blob = new Blob([payload], { type: mime });
 
-        // Chromebook File System Access API 直接上書き・名前を付けて保存
         if ('showSaveFilePicker' in window) {
           try {
             let handle = (!saveAs && t.fileHandle) ? t.fileHandle : null;
@@ -1954,7 +1914,6 @@
           }
         }
 
-        // フォールバック ダウンロード
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1986,9 +1945,6 @@
         this.showToast('サンプルCSVを読み込みました');
       }
 
-      /**
-       * 検索と置換（正規表現メタ文字エスケープ & 関数リプレーサによる安全な置換）
-       */
       findMatches(query) {
         if (!query) return [];
         const q = query.toLowerCase();
@@ -2069,9 +2025,6 @@
         document.getElementById('findResultText').textContent = `${count} セルを置換しました`;
       }
 
-      /**
-       * メニュー定義 & フローティングメニュー描画（DOM APIで安全に構築）
-       */
       getTopMenuDefinitions() {
         return {
           file: [
@@ -2188,9 +2141,6 @@
         document.querySelectorAll('[data-topmenu]').forEach(b => b.classList.remove('active'));
       }
 
-      /**
-       * CSV設定・表示トグル群
-       */
       setEncoding(enc) {
         this.tab.encoding = enc;
         this.markDirty(true);
@@ -2264,9 +2214,6 @@
         this.showToast('Raw CSVの変更をグリッドに反映しました');
       }
 
-      /**
-       * コマンド検索パレット（Alt+/）
-       */
       getAllSearchableCommands() {
         const menus = this.getTopMenuDefinitions();
         const list = [];
@@ -2327,9 +2274,6 @@
         container.replaceChildren(frag);
       }
 
-      /**
-       * 安全なカスタムモーダルダイアログ（DOM API構築）
-       */
       openDialog({ title, bodyText = '', bodyNodes = null, showInput = false, defaultValue = '', showCancel = true, onConfirm = null }) {
         document.getElementById('appDialogTitle').textContent = title;
         const bodyEl = document.getElementById('appDialogBody');
@@ -2419,9 +2363,6 @@
         }, 2600);
       }
 
-      /**
-       * PWA Service Worker 登録 & Chromebook ファイルアプリ連携 (LaunchQueue API)
-       */
       initPwaAndLaunchQueue() {
         if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -2437,15 +2378,10 @@
         }
       }
 
-      /**
-       * 全イベントリスナー登録（インラインJSゼロ・イベント委譲）
-       */
       bindEvents() {
-        // スクロール・リサイズ同期
         this.gridScroll.addEventListener('scroll', () => this.renderViewport(), { passive: true });
         window.addEventListener('resize', () => this.renderViewport());
 
-        // 未保存時の誤閉鎖防止
         window.addEventListener('beforeunload', (e) => {
           if (this.tab && this.tab.isDirty) {
             e.preventDefault();
@@ -2453,7 +2389,6 @@
           }
         });
 
-        // ヘッダー操作
         document.getElementById('appLogoBtn').addEventListener('click', () => this.showAboutDialog());
 
         document.getElementById('docTitleInput').addEventListener('change', (e) => {
@@ -2463,7 +2398,6 @@
           document.title = `${clean} - CommaSheets`;
         });
 
-        // 上部メニューバー
         document.querySelectorAll('[data-topmenu]').forEach(btn => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -2476,7 +2410,6 @@
           });
         });
 
-        // フローティングメニュークリック（イベント委譲）
         this.floatingMenu.addEventListener('click', (e) => {
           const itemEl = e.target.closest('[data-menu-idx]');
           if (!itemEl) return;
@@ -2492,7 +2425,6 @@
           }
         });
 
-        // ツールバーコマンドボタン
         document.querySelectorAll('[data-command]').forEach(btn => {
           btn.addEventListener('click', () => {
             const cmd = btn.dataset.command;
@@ -2520,7 +2452,6 @@
           });
         });
 
-        // ツールバーのセレクトボックス
         document.getElementById('zoomSelect').addEventListener('change', (e) => {
           this.zoom = parseFloat(e.target.value) || 1;
           this.updateLayoutMetrics();
@@ -2539,7 +2470,6 @@
           this.setLineEnding(e.target.value);
         });
 
-        // ヘッダー折りたたみ
         document.getElementById('toggleHeaderCollapseBtn').addEventListener('click', () => {
           this.isHeaderCollapsed = !this.isHeaderCollapsed;
           document.getElementById('topHeaderSection').classList.toggle('hidden', this.isHeaderCollapsed);
@@ -2548,7 +2478,6 @@
           this.renderViewport();
         });
 
-        // メニュー検索パレット
         document.getElementById('menuSearchPillBtn').addEventListener('click', () => this.openCommandPalette());
         document.getElementById('commandSearchInput').addEventListener('input', (e) => {
           this.renderCommandPaletteList(e.target.value);
@@ -2573,7 +2502,6 @@
           if (e.target.id === 'commandPaletteModal') e.currentTarget.classList.add('hidden');
         });
 
-        // Raw CSV モーダル
         document.getElementById('closeRawModalBtn').addEventListener('click', () => {
           document.getElementById('rawCsvModal').classList.add('hidden');
         });
@@ -2585,7 +2513,6 @@
         });
         document.getElementById('applyRawCsvBtn').addEventListener('click', () => this.applyRawCsvChanges());
 
-        // カスタムダイアログ
         document.getElementById('appDialogCancelBtn').addEventListener('click', () => {
           document.getElementById('appDialogModal').classList.add('hidden');
         });
@@ -2596,7 +2523,6 @@
           if (e.key === 'Enter' && this.dialogConfirmHandler) this.dialogConfirmHandler();
         });
 
-        // 名前ボックス（A1ジャンプ）
         this.nameBox.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             const pos = this.parseA1Ref(this.nameBox.value);
@@ -2610,7 +2536,6 @@
           }
         });
 
-        // 値バー入力同期
         this.formulaBar.addEventListener('focus', () => {
           if (this.isEditing) this.commitEditing();
         });
@@ -2630,7 +2555,6 @@
           }
         });
 
-        // インラインセルエディタ（IME対応）
         this.cellEditor.addEventListener('compositionstart', () => { this.isComposing = true; });
         this.cellEditor.addEventListener('compositionend', () => { this.isComposing = false; });
         this.cellEditor.addEventListener('input', () => {
@@ -2650,7 +2574,6 @@
           }
         });
 
-        // セル・フィルハンドル マウス操作
         this.gridCanvas.addEventListener('mousedown', (e) => {
           if (e.button !== 0) return;
 
@@ -2680,7 +2603,6 @@
           this.startEditing(null);
         });
 
-        // 右クリック コンテキストメニュー
         this.gridCanvas.addEventListener('contextmenu', (e) => {
           e.preventDefault();
           const cellEl = e.target.closest('.grid-cell');
@@ -2710,7 +2632,6 @@
           ]);
         });
 
-        // 列ヘッダークリック & 幅リサイズ
         this.colHeaderTrack.addEventListener('mousedown', (e) => {
           const resizer = e.target.closest('[data-resize-col]');
           if (resizer) {
@@ -2742,7 +2663,6 @@
           }
         });
 
-        // 行ヘッダークリック
         this.rowHeaderTrack.addEventListener('mousedown', (e) => {
           const header = e.target.closest('[data-row]');
           if (!header) return;
@@ -2754,7 +2674,6 @@
           this.syncSelectionUI();
         });
 
-        // 左上全選択コーナー
         document.getElementById('selectAllCorner').addEventListener('click', () => {
           if (this.isEditing) this.commitEditing();
           const t = this.tab;
@@ -2763,7 +2682,6 @@
           this.syncSelectionUI();
         });
 
-        // マウスドラッグ（範囲選択・列リサイズ・フィルハンドル連続コピー）
         window.addEventListener('mousemove', (e) => {
           if (this.resizingCol) {
             const dx = (e.clientX - this.resizingCol.startX) / this.zoom;
@@ -2790,7 +2708,6 @@
 
           if (this.isFilling) {
             const rect = this.gridScroll.getBoundingClientRect();
-            const x = (e.clientX - rect.left + this.gridScroll.scrollLeft) / this.zoom;
             const y = (e.clientY - rect.top + this.gridScroll.scrollTop) / this.zoom;
             const r = Math.max(0, Math.min(this.tab.rows - 1, Math.floor(y / this.ROW_HEIGHT)));
             const c = this.tab.sel.ac;
@@ -2840,7 +2757,6 @@
           }
         });
 
-        // グローバルキーボードショートカット
         window.addEventListener('keydown', (e) => {
           const tag = document.activeElement ? document.activeElement.tagName : '';
           const inOtherInput =
@@ -2943,7 +2859,6 @@
           }
         });
 
-        // クリップボード貼り付けイベント
         window.addEventListener('paste', (e) => {
           const tag = document.activeElement ? document.activeElement.tagName : '';
           if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -2954,7 +2869,6 @@
           }
         });
 
-        // ドラッグ＆ドロップ CSV読み込み
         const workspace = document.getElementById('workspaceMain');
         const overlay = document.getElementById('dragDropOverlay');
         window.addEventListener('dragover', (e) => {
@@ -2972,14 +2886,12 @@
           }
         });
 
-        // フォールバック file input
         document.getElementById('fallbackFileInput').addEventListener('change', async (e) => {
           const file = e.target.files && e.target.files[0];
           if (file) await this.loadBlobFile(file, null);
           e.target.value = '';
         });
 
-        // 検索パネルイベント
         document.getElementById('closeFindPanelBtn').addEventListener('click', () => {
           document.getElementById('findReplacePanel').classList.add('hidden');
         });

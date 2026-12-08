@@ -111,6 +111,7 @@
       cursor: pointer;
       transition: background-color 0.12s;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .tb-btn:hover {
       background-color: rgba(68, 71, 70, 0.08);
@@ -118,6 +119,10 @@
     .tb-btn.active {
       background-color: #d3e3fd;
       color: #041e49;
+    }
+
+    .tb-overflow-hidden {
+      display: none !important;
     }
 
     .tb-divider {
@@ -300,9 +305,11 @@
         background: #ffffff !important;
       }
       header,
+      #editorBodyWrap,
       #toolbarSection,
       #formulaSection,
       #workspaceMain,
+      #proofreadSidePanel,
       footer,
       #floatingDropdownMenu,
       #commandPaletteModal,
@@ -365,8 +372,8 @@
 </head>
 <body class="flex flex-col h-screen w-screen overflow-hidden select-none">
 
-  <!-- 1. トップヘッダー（星・準備完了・右上ボタンを排除した本家準拠のミニマルヘッダー） -->
-  <header id="topHeaderSection" class="flex items-center px-3 pt-1.5 pb-0.5 bg-[#f9fbfd] shrink-0">
+  <!-- 1. トップヘッダー（右端にGemini風サイドパネル起動ボタンを配置） -->
+  <header id="topHeaderSection" class="flex items-center justify-between px-3 pt-1.5 pb-0.5 bg-[#f9fbfd] shrink-0">
     <div class="flex items-center gap-2 min-w-0">
       <!-- CommaSheets カスタムアイコン（本家と同じ横長比率 180:130） -->
       <button
@@ -405,7 +412,7 @@
         </div>
 
         <!-- メニューバー -->
-        <nav class="flex items-center gap-0.5 mt-0.5 overflow-x-auto" aria-label="メインメニュー">
+        <nav class="flex items-center gap-0.5 mt-0.5 overflow-hidden" aria-label="メインメニュー">
           <button type="button" class="menu-btn" data-topmenu="file">ファイル</button>
           <button type="button" class="menu-btn" data-topmenu="edit">編集</button>
           <button type="button" class="menu-btn" data-topmenu="view">表示</button>
@@ -416,148 +423,176 @@
         </nav>
       </div>
     </div>
+
+    <!-- 右上：Google Workspace Gemini風の丸型サイドパネル開閉ボタン -->
+    <div class="flex items-center gap-2 pr-1 shrink-0">
+      <button
+        id="toggleProofreadBtn"
+        type="button"
+        title="CSV校正アシスタントを開く (Ctrl+Shift+K)"
+        aria-label="CSV校正アシスタント"
+        class="relative w-10 h-10 rounded-full bg-[#c2e7ff] hover:bg-[#a8dcff] text-[#0b57d0] flex items-center justify-center transition shadow-2xs cursor-pointer"
+      >
+        <span class="material-symbols-outlined text-[21px]">auto_awesome</span>
+        <span
+          id="proofreadHeaderBadge"
+          class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#d93025] text-white text-[10px] font-semibold flex items-center justify-center border-2 border-[#f9fbfd]"
+        >0</span>
+      </button>
+    </div>
   </header>
 
-  <!-- 2. CSV専用ピル型ツールバー -->
+  <!-- エディタ左ペイン ＋ 右サイドパネル横並びラッパー -->
+  <div id="editorBodyWrap" class="flex-1 flex overflow-hidden bg-[#f9fbfd]">
+    <div id="editorLeftPane" class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+  <!-- 2. CSV専用ピル型ツールバー（横スクロールなし・幅不足時は右端の「⋮」へ自動格納） -->
   <section id="toolbarSection" class="px-3 py-1 bg-[#f9fbfd] shrink-0">
-    <div class="h-[40px] bg-[#edf2fa] rounded-full px-2.5 flex items-center gap-0.5 overflow-x-auto">
-      <!-- メニュー検索ピル -->
-      <button
-        id="menuSearchPillBtn"
-        type="button"
-        title="メニューを検索 (Alt+/)"
-        class="h-[30px] px-3 rounded-full bg-white hover:bg-[#e3e9f2] text-[#1f1f1f] text-[13px] font-medium inline-flex items-center gap-1.5 shadow-2xs mr-1 shrink-0 transition"
-      >
-        <span class="material-symbols-outlined icon-sm">search</span>
-        <span>メニュー</span>
-      </button>
+    <div id="toolbarPill" class="h-[40px] bg-[#edf2fa] rounded-full px-2.5 flex items-center overflow-hidden">
+      <!-- 左〜中央：ツール群トラック -->
+      <div id="toolbarItemsTrack" class="flex items-center gap-0.5 flex-1 min-w-0 overflow-hidden">
+        <!-- メニュー検索ピル -->
+        <button
+          id="menuSearchPillBtn"
+          type="button"
+          title="メニューを検索 (Alt+/)"
+          class="h-[30px] px-3 rounded-full bg-white hover:bg-[#e3e9f2] text-[#1f1f1f] text-[13px] font-medium inline-flex items-center gap-1.5 shadow-2xs mr-1 shrink-0 whitespace-nowrap transition cursor-pointer"
+        >
+          <span class="material-symbols-outlined icon-sm">search</span>
+          <span>メニュー</span>
+        </button>
 
-      <!-- 元に戻す / やり直し / 印刷 -->
-      <button type="button" class="tb-btn" data-command="undo" title="元に戻す (Ctrl+Z)">
-        <span class="material-symbols-outlined">undo</span>
-      </button>
-      <button type="button" class="tb-btn" data-command="redo" title="やり直し (Ctrl+Y)">
-        <span class="material-symbols-outlined">redo</span>
-      </button>
-      <button type="button" class="tb-btn" data-command="print" title="印刷 (Ctrl+P)">
-        <span class="material-symbols-outlined">print</span>
-      </button>
+        <!-- 元に戻す / やり直し / 印刷 -->
+        <button type="button" class="tb-btn" data-command="undo" title="元に戻す (Ctrl+Z)">
+          <span class="material-symbols-outlined">undo</span>
+        </button>
+        <button type="button" class="tb-btn" data-command="redo" title="やり直し (Ctrl+Y)">
+          <span class="material-symbols-outlined">redo</span>
+        </button>
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="print" data-overflow-label="印刷" data-overflow-shortcut="Ctrl+P" title="印刷 (Ctrl+P)">
+          <span class="material-symbols-outlined">print</span>
+        </button>
 
-      <!-- ズーム -->
-      <select
-        id="zoomSelect"
-        aria-label="表示倍率"
-        class="h-[28px] bg-transparent hover:bg-black/5 rounded px-1.5 text-[12px] font-medium text-[#1f1f1f] outline-none cursor-pointer"
-      >
-        <option value="0.75">75%</option>
-        <option value="0.9">90%</option>
-        <option value="1" selected>100%</option>
-        <option value="1.25">125%</option>
-        <option value="1.5">150%</option>
-      </select>
+        <!-- ズーム -->
+        <select
+          id="zoomSelect"
+          data-tb-collapsible
+          aria-label="表示倍率"
+          class="h-[28px] shrink-0 bg-transparent hover:bg-black/5 rounded px-1 text-[12px] font-medium text-[#1f1f1f] outline-none cursor-pointer"
+        >
+          <option value="0.75">75%</option>
+          <option value="0.9">90%</option>
+          <option value="1" selected>100%</option>
+          <option value="1.25">125%</option>
+          <option value="1.5">150%</option>
+        </select>
 
-      <div class="tb-divider"></div>
+        <div class="tb-divider" data-tb-collapsible></div>
 
-      <!-- CSV フォーマット設定（文字コード・区切り文字・改行コード） -->
-      <select
-        id="encodingSelect"
-        title="保存時の文字コード"
-        aria-label="文字コード"
-        class="h-[28px] bg-white/75 hover:bg-white rounded px-2 text-[12px] font-medium text-[#1f1f1f] outline-none cursor-pointer border border-transparent focus:border-[#1a73e8]"
-      >
-        <option value="UTF-8-BOM">UTF-8 (BOM付)</option>
-        <option value="UTF-8">UTF-8 (BOMなし)</option>
-      </select>
+        <!-- CSV フォーマット設定（文字コード・区切り文字・改行コード） -->
+        <select
+          id="encodingSelect"
+          data-tb-collapsible
+          data-overflow-csv="encoding"
+          title="保存時の文字コード"
+          aria-label="文字コード"
+          class="h-[28px] shrink-0 bg-white/75 hover:bg-white rounded px-1.5 text-[12px] font-medium text-[#1f1f1f] outline-none cursor-pointer border border-transparent focus:border-[#1a73e8]"
+        >
+          <option value="UTF-8-BOM">UTF-8 (BOM)</option>
+          <option value="UTF-8">UTF-8</option>
+        </select>
 
-      <select
-        id="delimiterSelect"
-        title="区切り文字"
-        aria-label="区切り文字"
-        class="h-[28px] bg-white/75 hover:bg-white rounded px-2 text-[12px] font-medium text-[#1f1f1f] outline-none cursor-pointer border border-transparent focus:border-[#1a73e8] ml-0.5"
-      >
-        <option value=",">CSV (,)</option>
-        <option value="tab">TSV (Tab)</option>
-        <option value=";">CSV (;)</option>
-      </select>
+        <select
+          id="delimiterSelect"
+          data-tb-collapsible
+          data-overflow-csv="delimiter"
+          title="区切り文字"
+          aria-label="区切り文字"
+          class="h-[28px] shrink-0 bg-white/75 hover:bg-white rounded px-1.5 text-[12px] font-medium text-[#1f1f1f] outline-none cursor-pointer border border-transparent focus:border-[#1a73e8] ml-0.5"
+        >
+          <option value=",">CSV (,)</option>
+          <option value="tab">TSV</option>
+          <option value=";">CSV (;)</option>
+        </select>
 
-      <select
-        id="lineEndingSelect"
-        title="改行コード"
-        aria-label="改行コード"
-        class="h-[28px] bg-white/75 hover:bg-white rounded px-2 text-[12px] font-medium text-[#1f1f1f] outline-none cursor-pointer border border-transparent focus:border-[#1a73e8] ml-0.5"
-      >
-        <option value="CRLF">CRLF</option>
-        <option value="LF">LF</option>
-      </select>
+        <select
+          id="lineEndingSelect"
+          data-tb-collapsible
+          data-overflow-csv="lineEnding"
+          title="改行コード"
+          aria-label="改行コード"
+          class="h-[28px] shrink-0 bg-white/75 hover:bg-white rounded px-1.5 text-[12px] font-medium text-[#1f1f1f] outline-none cursor-pointer border border-transparent focus:border-[#1a73e8] ml-0.5"
+        >
+          <option value="CRLF">CRLF</option>
+          <option value="LF">LF</option>
+        </select>
 
-      <div class="tb-divider"></div>
+        <div class="tb-divider" data-tb-collapsible></div>
 
-      <!-- 行・列の素早い構造編集 -->
-      <button type="button" class="tb-btn" data-command="insertRowAbove" title="上に行を挿入">
-        <span class="material-symbols-outlined">add_row_above</span>
-      </button>
-      <button type="button" class="tb-btn" data-command="insertRowBelow" title="下に行を挿入">
-        <span class="material-symbols-outlined">add_row_below</span>
-      </button>
-      <button type="button" class="tb-btn" data-command="deleteRow" title="選択行を削除">
-        <span class="material-symbols-outlined">delete_sweep</span>
-      </button>
+        <!-- 行・列の素早い構造編集 -->
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="insertRowAbove" data-overflow-label="上に 1 行挿入" title="上に行を挿入">
+          <span class="material-symbols-outlined">add_row_above</span>
+        </button>
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="insertRowBelow" data-overflow-label="下に 1 行挿入" title="下に行を挿入">
+          <span class="material-symbols-outlined">add_row_below</span>
+        </button>
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="deleteRow" data-overflow-label="選択行を削除" title="選択行を削除">
+          <span class="material-symbols-outlined">delete_sweep</span>
+        </button>
 
-      <div class="tb-divider"></div>
+        <div class="tb-divider" data-tb-collapsible></div>
 
-      <button type="button" class="tb-btn" data-command="insertColLeft" title="左に列を挿入">
-        <span class="material-symbols-outlined">add_column_left</span>
-      </button>
-      <button type="button" class="tb-btn" data-command="insertColRight" title="右に列を挿入">
-        <span class="material-symbols-outlined">add_column_right</span>
-      </button>
-      <button type="button" class="tb-btn" data-command="deleteCol" title="選択列を削除">
-        <span class="material-symbols-outlined">view_column_2</span>
-      </button>
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="insertColLeft" data-overflow-label="左に 1 列挿入" title="左に列を挿入">
+          <span class="material-symbols-outlined">add_column_left</span>
+        </button>
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="insertColRight" data-overflow-label="右に 1 列挿入" title="右に列を挿入">
+          <span class="material-symbols-outlined">add_column_right</span>
+        </button>
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="deleteCol" data-overflow-label="選択列を削除" title="選択列を削除">
+          <span class="material-symbols-outlined">view_column_2</span>
+        </button>
 
-      <div class="tb-divider"></div>
+        <div class="tb-divider" data-tb-collapsible></div>
 
-      <!-- CSV データクレンジング・ソート -->
-      <button type="button" class="tb-btn" data-command="sortAsc" title="選択列を昇順ソート (A→Z)">
-        <span class="material-symbols-outlined">arrow_upward</span>
-        <span class="hidden xl:inline">昇順</span>
-      </button>
-      <button type="button" class="tb-btn" data-command="sortDesc" title="選択列を降順ソート (Z→A)">
-        <span class="material-symbols-outlined">arrow_downward</span>
-        <span class="hidden xl:inline">降順</span>
-      </button>
-      <button type="button" class="tb-btn" data-command="trimCells" title="前後空白を一括トリム">
-        <span class="material-symbols-outlined">cleaning_services</span>
-        <span class="hidden xl:inline">空白除去</span>
-      </button>
-      <button type="button" class="tb-btn" data-command="dedupeRows" title="重複行を削除">
-        <span class="material-symbols-outlined">filter_alt_off</span>
-        <span class="hidden xl:inline">重複削除</span>
-      </button>
-      <button type="button" class="tb-btn" data-command="autoFitCols" title="列幅をデータに合わせて自動調整">
-        <span class="material-symbols-outlined">fit_width</span>
-      </button>
+        <!-- CSV データクレンジング・ソート -->
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="sortAsc" data-overflow-label="選択列を昇順ソート (A→Z)" title="選択列を昇順ソート (A→Z)">
+          <span class="material-symbols-outlined">arrow_upward</span>
+        </button>
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="sortDesc" data-overflow-label="選択列を降順ソート (Z→A)" title="選択列を降順ソート (Z→A)">
+          <span class="material-symbols-outlined">arrow_downward</span>
+        </button>
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="trimCells" data-overflow-label="前後空白を一括トリム" title="前後空白を一括トリム">
+          <span class="material-symbols-outlined">cleaning_services</span>
+        </button>
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="dedupeRows" data-overflow-label="重複行を削除" title="重複行を削除">
+          <span class="material-symbols-outlined">filter_alt_off</span>
+        </button>
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="autoFitCols" data-overflow-label="列幅をデータに合わせて自動調整" title="列幅をデータに合わせて自動調整">
+          <span class="material-symbols-outlined">fit_width</span>
+        </button>
 
-      <div class="tb-divider"></div>
+        <div class="tb-divider" data-tb-collapsible></div>
 
-      <!-- 表示補助 & 検索 & Rawソース -->
-      <button type="button" id="btnFreezeHeader" class="tb-btn" data-command="toggleFreezeHeader" title="1行目をヘッダーとして強調">
-        <span class="material-symbols-outlined">lock</span>
-        <span class="hidden 2xl:inline">1行目ヘッダー</span>
-      </button>
-      <button type="button" id="btnMonoFont" class="tb-btn" data-command="toggleMonospace" title="等幅フォント表示切替（コード・ID確認用）">
-        <span class="material-symbols-outlined">terminal</span>
-      </button>
-      <button type="button" class="tb-btn" data-command="openFind" title="検索と置換 (Ctrl+F)">
-        <span class="material-symbols-outlined">manage_search</span>
-      </button>
-      <button type="button" class="tb-btn" data-command="openRawCsv" title="Raw CSVテキストを直接確認・編集">
-        <span class="material-symbols-outlined">code</span>
-        <span class="hidden lg:inline">Raw</span>
-      </button>
+        <!-- 表示補助 & 検索 & Rawソース -->
+        <button type="button" id="btnFreezeHeader" class="tb-btn" data-tb-collapsible data-command="toggleFreezeHeader" data-overflow-label="1行目をヘッダー強調" title="1行目をヘッダーとして強調">
+          <span class="material-symbols-outlined">lock</span>
+        </button>
+        <button type="button" id="btnMonoFont" class="tb-btn" data-tb-collapsible data-command="toggleMonospace" data-overflow-label="等幅フォント表示" title="等幅フォント表示切替（コード・ID確認用）">
+          <span class="material-symbols-outlined">terminal</span>
+        </button>
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="openFind" data-overflow-label="検索と置換" data-overflow-shortcut="Ctrl+F" title="検索と置換 (Ctrl+F / Ctrl+H)">
+          <span class="material-symbols-outlined">manage_search</span>
+        </button>
+        <button type="button" class="tb-btn" data-tb-collapsible data-command="openRawCsv" data-overflow-label="Raw CSVソースを表示・編集" title="Raw CSVテキストを直接確認・編集">
+          <span class="material-symbols-outlined">code</span>
+        </button>
+      </div>
 
-      <!-- 右端：ヘッダー折りたたみ -->
-      <div class="ml-auto flex items-center pl-1">
+      <!-- 右端固定：あふれたツールの「⋮（もっと見る）」＆ ヘッダー折りたたみ -->
+      <div id="toolbarRightControls" class="flex items-center gap-0.5 pl-1 shrink-0">
+        <button type="button" id="toolbarMoreBtn" class="tb-btn hidden" title="その他のツール">
+          <span class="material-symbols-outlined">more_vert</span>
+        </button>
         <button type="button" id="toggleHeaderCollapseBtn" class="tb-btn" title="メニューを折りたたむ">
           <span id="collapseChevronIcon" class="material-symbols-outlined">keyboard_arrow_up</span>
         </button>
@@ -681,6 +716,82 @@
       </div>
     </div>
   </main>
+    </div>
+
+    <!-- 右サイドパネル：Gemini in Workspace 風 CSV校正アシスタント -->
+    <aside
+      id="proofreadSidePanel"
+      aria-label="CSV校正アシスタント"
+      class="hidden w-[360px] shrink-0 h-full pt-1 pr-3 pb-2 pl-2 flex-col select-none transition-all"
+    >
+      <div class="flex-1 h-full bg-white rounded-[20px] border border-[#dadce0] shadow-xs flex flex-col overflow-hidden">
+        <!-- パネルヘッダー -->
+        <div class="flex items-center justify-between px-4 py-3 border-b border-[#f1f3f4] shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="material-symbols-outlined text-[#0b57d0]">fact_check</span>
+            <span class="text-[15px] font-semibold text-[#1f1f1f] truncate">CSV校正</span>
+            <span class="text-[11px] font-medium bg-[#d3e3fd] text-[#0b57d0] px-2 py-0.5 rounded-md shrink-0">自動チェック</span>
+          </div>
+          <div class="flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              id="proofreadRefreshBtn"
+              title="今すぐ再チェック"
+              class="w-8 h-8 rounded-full hover:bg-[#f1f3f4] text-[#444746] flex items-center justify-center transition cursor-pointer"
+            >
+              <span class="material-symbols-outlined icon-md">refresh</span>
+            </button>
+            <button
+              type="button"
+              id="proofreadWideBtn"
+              title="パネル幅を切り替え"
+              class="w-8 h-8 rounded-full hover:bg-[#f1f3f4] text-[#444746] flex items-center justify-center transition cursor-pointer"
+            >
+              <span id="proofreadWideIcon" class="material-symbols-outlined icon-md">dock_to_left</span>
+            </button>
+            <button
+              type="button"
+              id="closeProofreadBtn"
+              title="サイドパネルを閉じる"
+              class="w-8 h-8 rounded-full hover:bg-[#f1f3f4] text-[#444746] flex items-center justify-center transition cursor-pointer"
+            >
+              <span class="material-symbols-outlined icon-md">close</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ステータス見出し ＆ フィルタピル -->
+        <div class="px-4 pt-3.5 pb-2.5 border-b border-[#f1f3f4] shrink-0 space-y-2.5">
+          <h2
+            id="proofreadHeadline"
+            class="text-[18px] leading-snug font-semibold bg-gradient-to-r from-[#1a73e8] via-[#4285f4] to-[#6366f1] bg-clip-text text-transparent"
+          >
+            CSVデータの品質を診断します
+          </h2>
+
+          <!-- カテゴリ絞り込みピル -->
+          <div id="proofreadFilterBar" class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" data-pf-filter="all" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#d3e3fd] text-[#041e49] cursor-pointer transition">すべて</button>
+            <button type="button" data-pf-filter="error" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#f1f3f4] hover:bg-[#e8eaed] text-[#444746] cursor-pointer transition">エラー</button>
+            <button type="button" data-pf-filter="warn" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#f1f3f4] hover:bg-[#e8eaed] text-[#444746] cursor-pointer transition">警告</button>
+            <button type="button" data-pf-filter="info" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#f1f3f4] hover:bg-[#e8eaed] text-[#444746] cursor-pointer transition">情報</button>
+          </div>
+
+          <!-- 1行目ヘッダー扱いトグル -->
+          <label class="flex items-center gap-2 text-[11.5px] text-[#444746] cursor-pointer pt-0.5">
+            <input id="proofreadHeaderToggle" type="checkbox" checked class="rounded border-[#c7c7c7] text-[#1a73e8] focus:ring-0 cursor-pointer">
+            <span>1行目を列見出し（ヘッダー）として判定する</span>
+          </label>
+        </div>
+
+        <!-- クイック自動修復サジェスト ＆ 校正結果リスト（スクロール領域） -->
+        <div class="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5">
+          <div id="proofreadQuickActions" class="hidden space-y-1.5"></div>
+          <div id="proofreadIssueList" class="space-y-2"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
 
   <!-- 5. 下部スリムステータスバー（シートタブなし） -->
   <footer class="h-[28px] bg-[#f9fbfd] border-t border-[#e1e3e1] px-3 flex items-center justify-between shrink-0 text-[11px] text-[#5f6368]">
@@ -719,35 +830,38 @@
     </div>
   </div>
 
-  <!-- Raw CSV ソース確認・直接編集モーダル -->
-  <div id="rawCsvModal" class="hidden fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4">
-    <div class="w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-[#dadce0] flex flex-col max-h-[85vh]">
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#e1e3e1]">
+  <!-- Raw CSV ソース確認・直接編集モーダル（高さを86vh・横幅をmax-w-5xlへ拡大） -->
+  <div id="rawCsvModal" class="hidden fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-5xl h-[86vh] max-h-[90vh] bg-white rounded-2xl shadow-2xl border border-[#dadce0] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#e1e3e1] shrink-0">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-[#0f9d58]">code</span>
           <h2 class="text-sm font-semibold text-[#1f1f1f]">Raw CSV / TSV ソースエディタ</h2>
         </div>
-        <button type="button" id="closeRawModalBtn" class="w-7 h-7 rounded-full hover:bg-black/5 flex items-center justify-center">
+        <button type="button" id="closeRawModalBtn" class="w-7 h-7 rounded-full hover:bg-black/5 flex items-center justify-center cursor-pointer">
           <span class="material-symbols-outlined icon-md">close</span>
         </button>
       </div>
-      <div class="p-4 flex-1 flex flex-col gap-2 overflow-hidden">
-        <p class="text-xs text-[#5f6368]">現在のプレーンなCSV/TSV出力結果です。直接テキストを書き換えてグリッドへ反映できます。</p>
+      <div class="p-4 flex-1 min-h-0 flex flex-col gap-2.5">
+        <p class="text-xs text-[#5f6368] shrink-0">現在のプレーンなCSV/TSV出力結果です。直接テキストを書き換えてグリッドへ反映できます。</p>
         <textarea
           id="rawCsvTextarea"
           spellcheck="false"
-          class="w-full h-80 flex-1 p-3 text-xs font-mono border border-[#c7c7c7] rounded-lg focus:border-[#1a73e8] outline-none resize-none bg-[#f8f9fa]"
+          class="w-full flex-1 min-h-0 p-3.5 text-[12.5px] leading-relaxed font-mono whitespace-pre overflow-auto border border-[#c7c7c7] rounded-xl focus:border-[#1a73e8] focus:bg-white outline-none resize-none bg-[#f8f9fa]"
         ></textarea>
       </div>
-      <div class="px-5 py-3 border-t border-[#e1e3e1] flex items-center justify-end gap-2">
-        <button type="button" id="copyRawCsvBtn" class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#edf2fa] hover:bg-[#d3e3fd] text-[#041e49] inline-flex items-center gap-1">
-          <span class="material-symbols-outlined icon-sm">content_copy</span>
-          <span>コピー</span>
-        </button>
-        <button type="button" id="applyRawCsvBtn" class="px-4 py-1.5 rounded-full text-xs font-medium bg-[#1a73e8] hover:bg-[#1557b0] text-white inline-flex items-center gap-1">
-          <span class="material-symbols-outlined icon-sm">check</span>
-          <span>グリッドに反映</span>
-        </button>
+      <div class="px-5 py-3 border-t border-[#e1e3e1] flex items-center justify-between gap-2 shrink-0">
+        <span id="rawCsvMetaText" class="text-[11px] font-mono text-[#5f6368]">0 行 / 0 文字</span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="copyRawCsvBtn" class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#edf2fa] hover:bg-[#d3e3fd] text-[#041e49] inline-flex items-center gap-1 cursor-pointer">
+            <span class="material-symbols-outlined icon-sm">content_copy</span>
+            <span>コピー</span>
+          </button>
+          <button type="button" id="applyRawCsvBtn" class="px-4 py-1.5 rounded-full text-xs font-medium bg-[#1a73e8] hover:bg-[#1557b0] text-white inline-flex items-center gap-1 cursor-pointer">
+            <span class="material-symbols-outlined icon-sm">check</span>
+            <span>グリッドに反映</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -955,6 +1069,16 @@
         this.isHeaderCollapsed = false;
         this.zoom = 1;
 
+        this.isProofreadOpen = false;
+        this.isProofreadWide = false;
+        this.proofreadUseHeader = true;
+        this.proofreadFilter = 'all';
+        this.proofreadIssues = [];
+        this.proofreadTimer = null;
+
+        this.overflowToolbarItems = [];
+        this.toolbarResizeObserver = null;
+
         this.isSelecting = false;
         this.isFilling = false;
         this.fillTargetRange = null;
@@ -991,8 +1115,10 @@
         this.bindEvents();
         this.initPwaAndLaunchQueue();
         this.updateLayoutMetrics();
+        this.initToolbarOverflowObserver();
         this.renderViewport();
         this.syncSelectionUI();
+        this.runProofreadAnalysis();
       }
 
       sanitizeFileName(rawName) {
@@ -1030,6 +1156,7 @@
         const titleInput = document.getElementById('docTitleInput');
         if (titleInput) titleInput.value = cleanName;
         document.title = `${cleanName} - CommaSheets`;
+        this.scheduleProofread();
         return this.doc;
       }
 
@@ -1147,6 +1274,7 @@
       markDirty(dirty = true) {
         if (!this.tab) return;
         this.tab.isDirty = dirty;
+        this.scheduleProofread();
       }
 
       renderViewport() {
@@ -1513,6 +1641,376 @@
           }
         }
         if (changed) this.markDirty(true);
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      fillDown() {
+        const t = this.tab;
+        const minR = Math.min(t.sel.r1, t.sel.r2);
+        const maxR = Math.max(t.sel.r1, t.sel.r2);
+        const minC = Math.min(t.sel.c1, t.sel.c2);
+        const maxC = Math.max(t.sel.c1, t.sel.c2);
+
+        if (minR === maxR && minR === 0) return;
+
+        this.pushUndo();
+        let changed = false;
+
+        if (minR === maxR) {
+          const srcR = minR - 1;
+          for (let c = minC; c <= maxC; c++) {
+            const srcVal = t.data.get(`${srcR},${c}`) ?? '';
+            const dstKey = `${minR},${c}`;
+            const curVal = t.data.get(dstKey) ?? '';
+            if (srcVal !== curVal) {
+              if (srcVal === '') t.data.delete(dstKey);
+              else t.data.set(dstKey, srcVal);
+              changed = true;
+            }
+          }
+        } else {
+          for (let c = minC; c <= maxC; c++) {
+            const srcVal = t.data.get(`${minR},${c}`) ?? '';
+            for (let r = minR + 1; r <= maxR; r++) {
+              const dstKey = `${r},${c}`;
+              const curVal = t.data.get(dstKey) ?? '';
+              if (srcVal !== curVal) {
+                if (srcVal === '') t.data.delete(dstKey);
+                else t.data.set(dstKey, srcVal);
+                changed = true;
+              }
+            }
+          }
+        }
+
+        if (changed) {
+          this.markDirty(true);
+          this.renderViewport();
+          this.syncSelectionUI();
+        } else {
+          t.undoStack.pop();
+        }
+      }
+
+      fillRight() {
+        const t = this.tab;
+        const minR = Math.min(t.sel.r1, t.sel.r2);
+        const maxR = Math.max(t.sel.r1, t.sel.r2);
+        const minC = Math.min(t.sel.c1, t.sel.c2);
+        const maxC = Math.max(t.sel.c1, t.sel.c2);
+
+        if (minC === maxC && minC === 0) return;
+
+        this.pushUndo();
+        let changed = false;
+
+        if (minC === maxC) {
+          const srcC = minC - 1;
+          for (let r = minR; r <= maxR; r++) {
+            const srcVal = t.data.get(`${r},${srcC}`) ?? '';
+            const dstKey = `${r},${minC}`;
+            const curVal = t.data.get(dstKey) ?? '';
+            if (srcVal !== curVal) {
+              if (srcVal === '') t.data.delete(dstKey);
+              else t.data.set(dstKey, srcVal);
+              changed = true;
+            }
+          }
+        } else {
+          for (let r = minR; r <= maxR; r++) {
+            const srcVal = t.data.get(`${r},${minC}`) ?? '';
+            for (let c = minC + 1; c <= maxC; c++) {
+              const dstKey = `${r},${c}`;
+              const curVal = t.data.get(dstKey) ?? '';
+              if (srcVal !== curVal) {
+                if (srcVal === '') t.data.delete(dstKey);
+                else t.data.set(dstKey, srcVal);
+                changed = true;
+              }
+            }
+          }
+        }
+
+        if (changed) {
+          this.markDirty(true);
+          this.renderViewport();
+          this.syncSelectionUI();
+        } else {
+          t.undoStack.pop();
+        }
+      }
+
+      jumpToDataEdge(baseR, baseC, dr, dc, extend = false) {
+        const t = this.tab;
+        const { maxRow } = this.getDataBounds(t);
+        const rowLimit = Math.max(maxRow, t.rows - 1);
+        const colLimit = t.cols - 1;
+
+        const hasVal = (r, c) => {
+          const v = t.data.get(`${r},${c}`);
+          return v !== undefined && v !== '';
+        };
+
+        let r = baseR;
+        let c = baseC;
+        const nextR = r + dr;
+        const nextC = c + dc;
+
+        if (nextR < 0 || nextR > rowLimit || nextC < 0 || nextC > colLimit) {
+          this.selectCell(r, c, extend);
+          return;
+        }
+
+        if (hasVal(r, c) && hasVal(nextR, nextC)) {
+          while (
+            r + dr >= 0 && r + dr <= rowLimit &&
+            c + dc >= 0 && c + dc <= colLimit &&
+            hasVal(r + dr, c + dc)
+          ) {
+            r += dr;
+            c += dc;
+          }
+        } else {
+          r += dr;
+          c += dc;
+          while (
+            r + dr >= 0 && r + dr <= rowLimit &&
+            c + dc >= 0 && c + dc <= colLimit &&
+            !hasVal(r, c)
+          ) {
+            r += dr;
+            c += dc;
+          }
+          if (!hasVal(r, c)) {
+            if (dr > 0) r = maxRow > baseR ? maxRow : t.rows - 1;
+            if (dr < 0) r = 0;
+            if (dc > 0) c = colLimit;
+            if (dc < 0) c = 0;
+          }
+        }
+
+        this.selectCell(r, c, extend);
+      }
+
+      selectEntireRows() {
+        const t = this.tab;
+        const minR = Math.min(t.sel.r1, t.sel.r2);
+        const maxR = Math.max(t.sel.r1, t.sel.r2);
+        t.sel = { r1: minR, c1: 0, r2: maxR, c2: t.cols - 1, ar: t.sel.ar, ac: t.sel.ac };
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      selectEntireCols() {
+        const t = this.tab;
+        const minC = Math.min(t.sel.c1, t.sel.c2);
+        const maxC = Math.max(t.sel.c1, t.sel.c2);
+        t.sel = { r1: 0, c1: minC, r2: t.rows - 1, c2: maxC, ar: t.sel.ar, ac: t.sel.ac };
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      insertCurrentDateOrTime(includeTime = false) {
+        const t = this.tab;
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const formatted = includeTime
+          ? `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+          : `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+        const key = `${t.sel.ar},${t.sel.ac}`;
+        const prev = t.data.get(key) ?? '';
+        if (prev === formatted) return;
+
+        this.pushUndo();
+        t.data.set(key, formatted);
+        this.markDirty(true);
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      fillDown() {
+        const t = this.tab;
+        const minR = Math.min(t.sel.r1, t.sel.r2);
+        const maxR = Math.max(t.sel.r1, t.sel.r2);
+        const minC = Math.min(t.sel.c1, t.sel.c2);
+        const maxC = Math.max(t.sel.c1, t.sel.c2);
+
+        if (minR === maxR && minR === 0) return;
+
+        this.pushUndo();
+        let changed = false;
+
+        if (minR === maxR) {
+          const srcR = minR - 1;
+          for (let c = minC; c <= maxC; c++) {
+            const srcVal = t.data.get(`${srcR},${c}`) ?? '';
+            const dstKey = `${minR},${c}`;
+            const curVal = t.data.get(dstKey) ?? '';
+            if (srcVal !== curVal) {
+              if (srcVal === '') t.data.delete(dstKey);
+              else t.data.set(dstKey, srcVal);
+              changed = true;
+            }
+          }
+        } else {
+          for (let c = minC; c <= maxC; c++) {
+            const srcVal = t.data.get(`${minR},${c}`) ?? '';
+            for (let r = minR + 1; r <= maxR; r++) {
+              const dstKey = `${r},${c}`;
+              const curVal = t.data.get(dstKey) ?? '';
+              if (srcVal !== curVal) {
+                if (srcVal === '') t.data.delete(dstKey);
+                else t.data.set(dstKey, srcVal);
+                changed = true;
+              }
+            }
+          }
+        }
+
+        if (changed) {
+          this.markDirty(true);
+          this.renderViewport();
+          this.syncSelectionUI();
+        } else {
+          t.undoStack.pop();
+        }
+      }
+
+      fillRight() {
+        const t = this.tab;
+        const minR = Math.min(t.sel.r1, t.sel.r2);
+        const maxR = Math.max(t.sel.r1, t.sel.r2);
+        const minC = Math.min(t.sel.c1, t.sel.c2);
+        const maxC = Math.max(t.sel.c1, t.sel.c2);
+
+        if (minC === maxC && minC === 0) return;
+
+        this.pushUndo();
+        let changed = false;
+
+        if (minC === maxC) {
+          const srcC = minC - 1;
+          for (let r = minR; r <= maxR; r++) {
+            const srcVal = t.data.get(`${r},${srcC}`) ?? '';
+            const dstKey = `${r},${minC}`;
+            const curVal = t.data.get(dstKey) ?? '';
+            if (srcVal !== curVal) {
+              if (srcVal === '') t.data.delete(dstKey);
+              else t.data.set(dstKey, srcVal);
+              changed = true;
+            }
+          }
+        } else {
+          for (let r = minR; r <= maxR; r++) {
+            const srcVal = t.data.get(`${r},${minC}`) ?? '';
+            for (let c = minC + 1; c <= maxC; c++) {
+              const dstKey = `${r},${c}`;
+              const curVal = t.data.get(dstKey) ?? '';
+              if (srcVal !== curVal) {
+                if (srcVal === '') t.data.delete(dstKey);
+                else t.data.set(dstKey, srcVal);
+                changed = true;
+              }
+            }
+          }
+        }
+
+        if (changed) {
+          this.markDirty(true);
+          this.renderViewport();
+          this.syncSelectionUI();
+        } else {
+          t.undoStack.pop();
+        }
+      }
+
+      jumpToDataEdge(baseR, baseC, dr, dc, extend = false) {
+        const t = this.tab;
+        const { maxRow } = this.getDataBounds(t);
+        const rowLimit = Math.max(maxRow, t.rows - 1);
+        const colLimit = t.cols - 1;
+
+        const hasVal = (r, c) => {
+          const v = t.data.get(`${r},${c}`);
+          return v !== undefined && v !== '';
+        };
+
+        let r = baseR;
+        let c = baseC;
+        const nextR = r + dr;
+        const nextC = c + dc;
+
+        if (nextR < 0 || nextR > rowLimit || nextC < 0 || nextC > colLimit) {
+          this.selectCell(r, c, extend);
+          return;
+        }
+
+        if (hasVal(r, c) && hasVal(nextR, nextC)) {
+          while (
+            r + dr >= 0 && r + dr <= rowLimit &&
+            c + dc >= 0 && c + dc <= colLimit &&
+            hasVal(r + dr, c + dc)
+          ) {
+            r += dr;
+            c += dc;
+          }
+        } else {
+          r += dr;
+          c += dc;
+          while (
+            r + dr >= 0 && r + dr <= rowLimit &&
+            c + dc >= 0 && c + dc <= colLimit &&
+            !hasVal(r, c)
+          ) {
+            r += dr;
+            c += dc;
+          }
+          if (!hasVal(r, c)) {
+            if (dr > 0) r = maxRow > baseR ? maxRow : t.rows - 1;
+            if (dr < 0) r = 0;
+            if (dc > 0) c = colLimit;
+            if (dc < 0) c = 0;
+          }
+        }
+
+        this.selectCell(r, c, extend);
+      }
+
+      selectEntireRows() {
+        const t = this.tab;
+        const minR = Math.min(t.sel.r1, t.sel.r2);
+        const maxR = Math.max(t.sel.r1, t.sel.r2);
+        t.sel = { r1: minR, c1: 0, r2: maxR, c2: t.cols - 1, ar: t.sel.ar, ac: t.sel.ac };
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      selectEntireCols() {
+        const t = this.tab;
+        const minC = Math.min(t.sel.c1, t.sel.c2);
+        const maxC = Math.max(t.sel.c1, t.sel.c2);
+        t.sel = { r1: 0, c1: minC, r2: t.rows - 1, c2: maxC, ar: t.sel.ar, ac: t.sel.ac };
+        this.renderViewport();
+        this.syncSelectionUI();
+      }
+
+      insertCurrentDateOrTime(includeTime = false) {
+        const t = this.tab;
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const formatted = includeTime
+          ? `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+          : `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+        const key = `${t.sel.ar},${t.sel.ac}`;
+        const prev = t.data.get(key) ?? '';
+        if (prev === formatted) return;
+
+        this.pushUndo();
+        t.data.set(key, formatted);
+        this.markDirty(true);
         this.renderViewport();
         this.syncSelectionUI();
       }
@@ -2151,9 +2649,11 @@
             { divider: true },
             { icon: 'content_cut', label: '切り取り', shortcut: 'Ctrl+X', action: () => this.copySelectionToClipboard(true) },
             { icon: 'content_copy', label: 'コピー', shortcut: 'Ctrl+C', action: () => this.copySelectionToClipboard(false) },
+            { icon: 'south', label: '下方向へコピー (Fill Down)', shortcut: 'Ctrl+D', action: () => this.fillDown() },
+            { icon: 'east', label: '右方向へコピー (Fill Right)', shortcut: 'Ctrl+R', action: () => this.fillRight() },
             { icon: 'backspace', label: '選択セルの値を消去', shortcut: 'Delete', action: () => this.clearSelectionValues() },
             { divider: true },
-            { icon: 'manage_search', label: '検索と置換', shortcut: 'Ctrl+F', action: () => this.openFindPanel() }
+            { icon: 'manage_search', label: '検索と置換', shortcut: 'Ctrl+F / Ctrl+H', action: () => this.openFindPanel() }
           ],
           view: [
             { icon: 'grid_on', label: `グリッド線の表示 (${this.showGridlines ? 'ON' : 'OFF'})`, shortcut: '', action: () => this.toggleGridlines() },
@@ -2169,6 +2669,8 @@
             { icon: 'add_column_right', label: '右に 1 列挿入', shortcut: '', action: () => this.insertColAt(this.tab.sel.ac + 1) }
           ],
           data: [
+            { icon: 'fact_check', label: 'CSV校正アシスタント (右パネル)', shortcut: 'Ctrl+Shift+K', action: () => this.toggleProofreadPanel(true) },
+            { divider: true },
             { icon: 'arrow_upward', label: '選択列を昇順で並び替え (A → Z)', shortcut: '', action: () => this.sortByActiveColumn(true) },
             { icon: 'arrow_downward', label: '選択列を降順で並び替え (Z → A)', shortcut: '', action: () => this.sortByActiveColumn(false) },
             { divider: true },
@@ -2246,6 +2748,126 @@
       hideDropdownMenu() {
         this.floatingMenu.classList.add('hidden');
         document.querySelectorAll('[data-topmenu]').forEach(b => b.classList.remove('active'));
+        const moreBtn = document.getElementById('toolbarMoreBtn');
+        if (moreBtn) moreBtn.classList.remove('active');
+      }
+
+      initToolbarOverflowObserver() {
+        const section = document.getElementById('toolbarSection');
+        if (section && 'ResizeObserver' in window) {
+          this.toolbarResizeObserver = new ResizeObserver(() => {
+            this.updateToolbarOverflow();
+          });
+          this.toolbarResizeObserver.observe(section);
+        }
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => this.updateToolbarOverflow());
+        }
+        this.updateToolbarOverflow();
+      }
+
+      updateToolbarOverflow() {
+        const track = document.getElementById('toolbarItemsTrack');
+        const moreBtn = document.getElementById('toolbarMoreBtn');
+        if (!track || !moreBtn) return;
+
+        const collapsibles = Array.from(track.querySelectorAll('[data-tb-collapsible]'));
+        collapsibles.forEach(el => el.classList.remove('tb-overflow-hidden'));
+        moreBtn.classList.add('hidden');
+        this.overflowToolbarItems = [];
+
+        if (track.scrollWidth <= track.clientWidth) {
+          return;
+        }
+
+        moreBtn.classList.remove('hidden');
+        const hiddenControls = [];
+
+        for (let i = collapsibles.length - 1; i >= 0; i--) {
+          if (track.scrollWidth <= track.clientWidth) break;
+          const el = collapsibles[i];
+          el.classList.add('tb-overflow-hidden');
+          if (el.dataset.command || el.dataset.overflowCsv) {
+            hiddenControls.push(el);
+          }
+
+          for (let j = i - 1; j >= 0; j--) {
+            const prev = collapsibles[j];
+            if (prev.classList.contains('tb-overflow-hidden')) continue;
+            if (prev.classList.contains('tb-divider')) {
+              prev.classList.add('tb-overflow-hidden');
+              i = j;
+            }
+            break;
+          }
+        }
+
+        this.overflowToolbarItems = hiddenControls.reverse();
+      }
+
+      runToolbarCommand(cmd) {
+        const actions = {
+          undo: () => this.undo(),
+          redo: () => this.redo(),
+          print: () => this.printDocument(),
+          insertRowAbove: () => this.insertRowAt(this.tab.sel.ar),
+          insertRowBelow: () => this.insertRowAt(this.tab.sel.ar + 1),
+          deleteRow: () => this.deleteSelectedRows(),
+          insertColLeft: () => this.insertColAt(this.tab.sel.ac),
+          insertColRight: () => this.insertColAt(this.tab.sel.ac + 1),
+          deleteCol: () => this.deleteSelectedCols(),
+          sortAsc: () => this.sortByActiveColumn(true),
+          sortDesc: () => this.sortByActiveColumn(false),
+          trimCells: () => this.trimWhitespace(),
+          dedupeRows: () => this.removeDuplicateRows(),
+          autoFitCols: () => this.autoFitAllColumns(true),
+          toggleFreezeHeader: () => this.toggleFreezeHeader(),
+          toggleMonospace: () => this.toggleMonospace(),
+          openFind: () => this.openFindPanel(),
+          openRawCsv: () => this.openRawCsvModal()
+        };
+        if (actions[cmd]) actions[cmd]();
+      }
+
+      openToolbarOverflowMenu(anchorBtn) {
+        if (!this.overflowToolbarItems || this.overflowToolbarItems.length === 0) return;
+        const menuItems = [];
+        let addedCsvMenu = false;
+
+        this.overflowToolbarItems.forEach(el => {
+          if (el.dataset.overflowCsv) {
+            if (!addedCsvMenu) {
+              addedCsvMenu = true;
+              const csvDefs = this.getTopMenuDefinitions().csv;
+              csvDefs.forEach(d => menuItems.push(d));
+              menuItems.push({ divider: true });
+            }
+            return;
+          }
+
+          const cmd = el.dataset.command;
+          if (!cmd) return;
+          const iconEl = el.querySelector('.material-symbols-outlined');
+          const icon = iconEl ? iconEl.textContent.trim() : 'tune';
+          let label = el.dataset.overflowLabel || el.title || cmd;
+          if (cmd === 'toggleFreezeHeader') label += ` (${this.freezeHeader ? 'ON' : 'OFF'})`;
+          if (cmd === 'toggleMonospace') label += ` (${this.monospace ? 'ON' : 'OFF'})`;
+
+          menuItems.push({
+            icon,
+            label,
+            shortcut: el.dataset.overflowShortcut || '',
+            action: () => this.runToolbarCommand(cmd)
+          });
+        });
+
+        if (menuItems.length > 0 && menuItems[menuItems.length - 1].divider) {
+          menuItems.pop();
+        }
+
+        anchorBtn.classList.add('active');
+        const rect = anchorBtn.getBoundingClientRect();
+        this.showDropdownMenu(rect.right - 240, rect.bottom + 4, menuItems);
       }
 
       setEncoding(enc) {
@@ -2298,18 +2920,32 @@
         this.renderViewport();
       }
 
-      openFindPanel() {
+      openFindPanel(focusReplace = false) {
         const panel = document.getElementById('findReplacePanel');
         panel.classList.remove('hidden');
-        const input = document.getElementById('findQueryInput');
-        input.focus();
-        input.select();
+        const findInput = document.getElementById('findQueryInput');
+        const repInput = document.getElementById('replaceValueInput');
+        const target = (focusReplace && findInput.value) ? repInput : findInput;
+        target.focus();
+        target.select();
+      }
+
+      updateRawCsvMeta() {
+        const textarea = document.getElementById('rawCsvTextarea');
+        const metaEl = document.getElementById('rawCsvMetaText');
+        if (!textarea || !metaEl) return;
+        const val = textarea.value;
+        const lines = val === '' ? 0 : val.split(/\r\n|\n|\r/).length;
+        metaEl.textContent = `${lines.toLocaleString()} 行 / ${val.length.toLocaleString()} 文字`;
       }
 
       openRawCsvModal() {
         if (this.isEditing) this.commitEditing();
-        document.getElementById('rawCsvTextarea').value = this.buildOutputString();
+        const textarea = document.getElementById('rawCsvTextarea');
+        textarea.value = this.buildOutputString();
+        this.updateRawCsvMeta();
         document.getElementById('rawCsvModal').classList.remove('hidden');
+        setTimeout(() => textarea.focus(), 20);
       }
 
       applyRawCsvChanges() {
@@ -2319,6 +2955,517 @@
         this.markDirty(true);
         document.getElementById('rawCsvModal').classList.add('hidden');
         this.showToast('Raw CSVの変更をグリッドに反映しました');
+      }
+
+      toggleProofreadPanel(forceState = null) {
+        this.isProofreadOpen = typeof forceState === 'boolean' ? forceState : !this.isProofreadOpen;
+        const panel = document.getElementById('proofreadSidePanel');
+        const btn = document.getElementById('toggleProofreadBtn');
+        if (panel) {
+          panel.classList.toggle('hidden', !this.isProofreadOpen);
+          panel.classList.toggle('flex', this.isProofreadOpen);
+        }
+        if (btn) {
+          btn.classList.toggle('ring-2', this.isProofreadOpen);
+          btn.classList.toggle('ring-[#1a73e8]', this.isProofreadOpen);
+        }
+        if (this.isProofreadOpen) {
+          this.runProofreadAnalysis();
+        }
+        this.renderViewport();
+      }
+
+      toggleProofreadWidth() {
+        this.isProofreadWide = !this.isProofreadWide;
+        const panel = document.getElementById('proofreadSidePanel');
+        const icon = document.getElementById('proofreadWideIcon');
+        if (panel) {
+          panel.classList.toggle('w-[360px]', !this.isProofreadWide);
+          panel.classList.toggle('w-[480px]', this.isProofreadWide);
+        }
+        if (icon) {
+          icon.textContent = this.isProofreadWide ? 'close_fullscreen' : 'dock_to_left';
+        }
+        this.renderViewport();
+      }
+
+      scheduleProofread(delayMs = 180) {
+        clearTimeout(this.proofreadTimer);
+        this.proofreadTimer = setTimeout(() => {
+          this.runProofreadAnalysis();
+        }, delayMs);
+      }
+
+      runProofreadAnalysis() {
+        const t = this.tab;
+        if (!t) return;
+        const { maxRow, maxCol } = this.getDataBounds(t);
+        const issues = [];
+        let hasTrimTarget = false;
+        let hasDuplicateRow = false;
+
+        if (maxRow >= 0 && maxCol >= 0) {
+          const scanMaxRow = Math.min(maxRow, 20000);
+          const useHeader = this.proofreadUseHeader && scanMaxRow >= 0;
+          const startRow = useHeader ? 1 : 0;
+
+          const colMeta = [];
+          const headerSeen = new Map();
+
+          for (let c = 0; c <= maxCol; c++) {
+            const colLetter = this.colIndexToName(c);
+            const rawHeader = useHeader ? (t.data.get(`0,${c}`) ?? '').trim() : '';
+            const shortHeader = rawHeader.length > 26 ? `${rawHeader.slice(0, 26)}…` : rawHeader;
+            const label = rawHeader ? `${colLetter}列「${shortHeader}」` : `${colLetter}列`;
+
+            if (useHeader) {
+              if (rawHeader === '') {
+                issues.push({
+                  severity: 'warn',
+                  r: 0,
+                  c,
+                  cellRef: `${colLetter}1`,
+                  title: `${colLetter}列の見出し（1行目）が空欄です`,
+                  detail: '1行目に列名を入力するか、不要な列であれば削除してください。'
+                });
+              } else {
+                const normH = rawHeader.toLowerCase();
+                if (headerSeen.has(normH)) {
+                  const prevCol = headerSeen.get(normH);
+                  issues.push({
+                    severity: 'warn',
+                    r: 0,
+                    c,
+                    cellRef: `${colLetter}1`,
+                    title: `${label} の列名が ${prevCol}列 と重複しています`,
+                    detail: 'インポート時の列マッピング不具合を防ぐため一意の列名を推奨します。'
+                  });
+                } else {
+                  headerSeen.set(normH, colLetter);
+                }
+              }
+            }
+
+            const isUploadOnlyOrOptional = /upload\s*only|optional|任意|備考|メモ|特記事項|note|remark/i.test(rawHeader);
+            const isRequired = /\[required\]|\(required\)|必須|[＊*]$/i.test(rawHeader);
+            const isEmail = /email|e-mail|メール/i.test(rawHeader) && !/hash/i.test(rawHeader);
+            const isE164Phone = /e\.164/i.test(rawHeader);
+            const isOrgUnitPath = /org\s*unit\s*path|組織部門パス/i.test(rawHeader);
+            const isUniqueKey =
+              !isUploadOnlyOrOptional &&
+              (/email|e-mail|メール|端末管理id|社員番号|職員番号|学籍番号|会員番号|user\s*id|employee\s*id|^id$/i.test(rawHeader));
+
+            colMeta.push({
+              c,
+              colLetter,
+              rawHeader,
+              label,
+              isRequired,
+              isUploadOnlyOrOptional,
+              isEmail,
+              isE164Phone,
+              isOrgUnitPath,
+              isUniqueKey,
+              filledCount: 0,
+              keySeen: new Map()
+            });
+          }
+
+          const nonBlankRows = [];
+          const rowSignatures = new Map();
+
+          for (let r = startRow; r <= scanMaxRow; r++) {
+            const rowVals = new Array(maxCol + 1);
+            let rowHasValue = false;
+            for (let c = 0; c <= maxCol; c++) {
+              const v = t.data.get(`${r},${c}`) ?? '';
+              rowVals[c] = v;
+              if (v !== '') {
+                rowHasValue = true;
+                colMeta[c].filledCount++;
+              }
+            }
+
+            if (!rowHasValue) {
+              issues.push({
+                severity: 'warn',
+                r,
+                c: 0,
+                cellRef: `A${r + 1}`,
+                title: `${r + 1}行目がすべて空欄（空白行）です`,
+                detail: 'データ途中の空白行はシステム取込エラーや集計漏れの原因になります。'
+              });
+              continue;
+            }
+
+            nonBlankRows.push(r);
+
+            const sig = JSON.stringify(rowVals);
+            if (rowSignatures.has(sig)) {
+              const firstR = rowSignatures.get(sig);
+              hasDuplicateRow = true;
+              issues.push({
+                severity: 'error',
+                r,
+                c: 0,
+                cellRef: `A${r + 1}`,
+                title: `${r + 1}行目が ${firstR + 1}行目 と完全に重複しています`,
+                detail: '全カラム同一のレコードが存在します。「重複削除」で一括整理できます。'
+              });
+            } else {
+              rowSignatures.set(sig, r);
+            }
+          }
+
+          const totalDataRows = nonBlankRows.length;
+
+          for (const r of nonBlankRows) {
+            for (let c = 0; c <= maxCol; c++) {
+              const meta = colMeta[c];
+              const val = t.data.get(`${r},${c}`) ?? '';
+              const cellRef = `${meta.colLetter}${r + 1}`;
+
+              if (val === '') {
+                if (meta.isRequired) {
+                  issues.push({
+                    severity: 'error',
+                    r,
+                    c,
+                    cellRef,
+                    title: `${meta.label} に値が入っていません`,
+                    detail: '必須項目が空欄になっています。値を入力してください。'
+                  });
+                } else if (
+                  !meta.isUploadOnlyOrOptional &&
+                  totalDataRows >= 3 &&
+                  meta.filledCount > 0 &&
+                  meta.filledCount < totalDataRows &&
+                  meta.filledCount / totalDataRows >= 0.7
+                ) {
+                  issues.push({
+                    severity: 'warn',
+                    r,
+                    c,
+                    cellRef,
+                    title: `${meta.label} に値の抜け（空欄）があります`,
+                    detail: `他の行（${totalDataRows}行中${meta.filledCount}行）には値が入っているため入力漏れの可能性があります。`
+                  });
+                }
+                continue;
+              }
+
+              if (val.includes('\uFFFD')) {
+                issues.push({
+                  severity: 'error',
+                  r,
+                  c,
+                  cellRef,
+                  title: `${meta.label} に文字化け（）が含まれています`,
+                  detail: '元のファイル保存時に文字コード変換で欠損した文字があります。'
+                });
+              }
+
+              if (/^[ \t\u3000]|[ \t\u3000]$/.test(val)) {
+                hasTrimTarget = true;
+                issues.push({
+                  severity: 'warn',
+                  r,
+                  c,
+                  cellRef,
+                  title: `${meta.label} の前後に不要なスペースがあります`,
+                  detail: '検索不一致やシステム取込エラーを防ぐため空白除去を推奨します。'
+                });
+              }
+
+              const trimmed = val.trim();
+
+              if (meta.isUniqueKey && trimmed !== '') {
+                const normKey = trimmed.toLowerCase();
+                if (meta.keySeen.has(normKey)) {
+                  const prevR = meta.keySeen.get(normKey);
+                  const dispVal = trimmed.length > 24 ? `${trimmed.slice(0, 24)}…` : trimmed;
+                  issues.push({
+                    severity: 'error',
+                    r,
+                    c,
+                    cellRef,
+                    title: `${meta.label} の値「${dispVal}」が重複しています`,
+                    detail: `${prevR + 1}行目と同じキー値が設定されています。`
+                  });
+                } else {
+                  meta.keySeen.set(normKey, r);
+                }
+              }
+
+              if (meta.isEmail && !/^[^\s@\u3000]+@[^\s@\u3000]+\.[^\s@\u3000]+$/.test(trimmed)) {
+                issues.push({
+                  severity: 'error',
+                  r,
+                  c,
+                  cellRef,
+                  title: `${meta.label} のメールアドレス形式が不正です`,
+                  detail: `現在の値: ${trimmed.slice(0, 32)}`
+                });
+              }
+
+              if (meta.isE164Phone && !/^\+[1-9]\d{6,14}$/.test(trimmed)) {
+                issues.push({
+                  severity: 'warn',
+                  r,
+                  c,
+                  cellRef,
+                  title: `${meta.label} が E.164形式ではありません`,
+                  detail: '国番号付きの形式（例: +819012345678）で入力してください。'
+                });
+              }
+
+              if (meta.isOrgUnitPath && !trimmed.startsWith('/')) {
+                issues.push({
+                  severity: 'error',
+                  r,
+                  c,
+                  cellRef,
+                  title: `${meta.label} が「/」で始まっていません`,
+                  detail: '組織部門パスは先頭に「/」（例: /demo）が必要です。'
+                });
+              }
+
+              if (/\r|\n/.test(val)) {
+                issues.push({
+                  severity: 'info',
+                  r,
+                  c,
+                  cellRef,
+                  title: `${meta.label} のセル内に改行が含まれています`,
+                  detail: '取込先システムがセル内改行に非対応の場合は1行にまとめてください。'
+                });
+              }
+
+              if (
+                !this.escapeFormulasOnSave &&
+                /^[=+\-@]/.test(val) &&
+                !/^[+-]?\d+(\.\d+)?$/.test(trimmed) &&
+                !/^\+[1-9]\d{6,14}$/.test(trimmed)
+              ) {
+                issues.push({
+                  severity: 'info',
+                  r,
+                  c,
+                  cellRef,
+                  title: `${meta.label} が記号「${val[0]}」で始まっています`,
+                  detail: 'Excel等で開くと数式と誤認される場合があります（CSV設定から保護可能）。'
+                });
+              }
+            }
+          }
+        }
+
+        const sevOrder = { error: 0, warn: 1, info: 2 };
+        issues.sort((a, b) => (sevOrder[a.severity] - sevOrder[b.severity]) || (a.r - b.r) || (a.c - b.c));
+
+        this.proofreadIssues = issues;
+        this.proofreadQuickState = { hasTrimTarget, hasDuplicateRow, hasData: maxRow >= 0 };
+
+        const urgentCount = issues.filter(i => i.severity === 'error' || i.severity === 'warn').length;
+        const badge = document.getElementById('proofreadHeaderBadge');
+        if (badge) {
+          if (urgentCount > 0) {
+            badge.textContent = urgentCount > 99 ? '99+' : String(urgentCount);
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+
+        if (this.isProofreadOpen) {
+          this.renderProofreadPanel();
+        }
+      }
+
+      renderProofreadPanel() {
+        const headlineEl = document.getElementById('proofreadHeadline');
+        const filterBar = document.getElementById('proofreadFilterBar');
+        const quickEl = document.getElementById('proofreadQuickActions');
+        const listEl = document.getElementById('proofreadIssueList');
+        if (!headlineEl || !listEl) return;
+
+        const all = this.proofreadIssues;
+        const errCount = all.filter(i => i.severity === 'error').length;
+        const warnCount = all.filter(i => i.severity === 'warn').length;
+        const infoCount = all.filter(i => i.severity === 'info').length;
+        const { hasTrimTarget, hasDuplicateRow, hasData } = this.proofreadQuickState || {};
+
+        if (!hasData) {
+          headlineEl.textContent = 'このCSVの入力漏れや形式エラーを診断';
+        } else if (all.length === 0) {
+          headlineEl.textContent = '問題は見つかりませんでした';
+        } else {
+          headlineEl.textContent = `${all.length.toLocaleString()} 件の確認ポイントが見つかりました`;
+        }
+
+        if (filterBar) {
+          const counts = { all: all.length, error: errCount, warn: warnCount, info: infoCount };
+          const labels = { all: 'すべて', error: 'エラー', warn: '警告', info: '情報' };
+          filterBar.querySelectorAll('[data-pf-filter]').forEach(btn => {
+            const key = btn.dataset.pfFilter;
+            const active = this.proofreadFilter === key;
+            btn.textContent = `${labels[key]} (${counts[key]})`;
+            btn.className = active
+              ? 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#d3e3fd] text-[#041e49] cursor-pointer transition'
+              : 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#f1f3f4] hover:bg-[#e8eaed] text-[#444746] cursor-pointer transition';
+          });
+        }
+
+        quickEl.replaceChildren();
+        if (hasTrimTarget || hasDuplicateRow) {
+          quickEl.classList.remove('hidden');
+          const addQuickBtn = (title, desc, onClick) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full text-left px-3 py-2 rounded-xl bg-[#f0f4f9] hover:bg-[#e3ebf6] flex items-start gap-2.5 transition cursor-pointer';
+            const ic = document.createElement('span');
+            ic.className = 'material-symbols-outlined icon-md text-[#0b57d0] mt-0.5';
+            ic.textContent = 'subdirectory_arrow_right';
+            const textWrap = document.createElement('div');
+            textWrap.className = 'text-xs leading-relaxed text-[#1f1f1f]';
+            const strong = document.createElement('span');
+            strong.className = 'font-semibold text-[#0b57d0] mr-1';
+            strong.textContent = title;
+            const sub = document.createElement('span');
+            sub.className = 'text-[#444746]';
+            sub.textContent = desc;
+            textWrap.appendChild(strong);
+            textWrap.appendChild(sub);
+            btn.appendChild(ic);
+            btn.appendChild(textWrap);
+            btn.addEventListener('click', onClick);
+            quickEl.appendChild(btn);
+          };
+          if (hasTrimTarget) {
+            addQuickBtn('前後スペースを一括除去', 'セル先頭・末尾の不要な空白を自動トリムします', () => this.trimWhitespace());
+          }
+          if (hasDuplicateRow) {
+            addQuickBtn('重複行を一括削除', '完全に同一の重複レコードを整理します', () => this.removeDuplicateRows());
+          }
+        } else {
+          quickEl.classList.add('hidden');
+        }
+
+        const filtered = all.filter(item => {
+          if (this.proofreadFilter !== 'all' && item.severity !== this.proofreadFilter) return false;
+          return true;
+        });
+
+        const frag = document.createDocumentFragment();
+
+        if (!hasData) {
+          const guideWrap = document.createElement('div');
+          guideWrap.className = 'space-y-2.5 pt-2';
+          const items = [
+            ['必須・歯抜け空欄の検出', '「[Required]」「必須」列の未入力や、他行は埋まっているのに抜けているセルを特定します'],
+            ['重複・形式エラーの検出', 'ID・メールアドレスの重複や形式不正、E.164電話番号、空白行、文字化けを自動チェックします'],
+            ['ワンクリックでセル移動', '検出項目をクリックすると対象のセルへ瞬時にジャンプして修正できます']
+          ];
+          items.forEach(([tText, dText]) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-start gap-2.5 px-2 py-1.5';
+            const ic = document.createElement('span');
+            ic.className = 'material-symbols-outlined icon-md text-[#444746] mt-0.5';
+            ic.textContent = 'subdirectory_arrow_right';
+            const box = document.createElement('div');
+            box.className = 'text-xs leading-relaxed';
+            const b = document.createElement('span');
+            b.className = 'font-semibold text-[#1f1f1f] mr-1';
+            b.textContent = tText;
+            const d = document.createElement('span');
+            d.className = 'text-[#5f6368]';
+            d.textContent = dText;
+            box.appendChild(b);
+            box.appendChild(d);
+            row.appendChild(ic);
+            row.appendChild(box);
+            guideWrap.appendChild(row);
+          });
+          frag.appendChild(guideWrap);
+        } else if (filtered.length === 0) {
+          const okBox = document.createElement('div');
+          okBox.className = 'rounded-2xl bg-[#f8fafd] border border-[#e1e3e1] p-5 text-center space-y-1.5 mt-2';
+          const ic = document.createElement('span');
+          ic.className = 'material-symbols-outlined text-3xl text-[#0f9d58]';
+          ic.textContent = 'verified';
+          const msg = document.createElement('p');
+          msg.className = 'text-xs font-semibold text-[#1f1f1f]';
+          msg.textContent = all.length === 0 ? 'すべてのチェック項目をクリアしています' : '条件に一致する指摘はありません';
+          const sub = document.createElement('p');
+          sub.className = 'text-[11px] text-[#5f6368]';
+          sub.textContent = all.length === 0 ? '未入力・重複・文字化け・前後スペースは検出されませんでした。' : 'フィルタや検索キーワードを変更してください。';
+          okBox.appendChild(ic);
+          okBox.appendChild(msg);
+          okBox.appendChild(sub);
+          frag.appendChild(okBox);
+        } else {
+          const MAX_RENDER = 250;
+          const slice = filtered.slice(0, MAX_RENDER);
+          const styleMap = {
+            error: { icon: 'error', iconCls: 'text-[#d93025]', badgeCls: 'bg-[#fce8e6] text-[#c5221f]', borderCls: 'hover:border-[#f28b82]' },
+            warn: { icon: 'warning', iconCls: 'text-[#e37400]', badgeCls: 'bg-[#fef7e0] text-[#b06000]', borderCls: 'hover:border-[#fdd663]' },
+            info: { icon: 'info', iconCls: 'text-[#1a73e8]', badgeCls: 'bg-[#e8f0fe] text-[#1967d2]', borderCls: 'hover:border-[#8ab4f8]' }
+          };
+
+          slice.forEach(issue => {
+            const st = styleMap[issue.severity] || styleMap.info;
+            const card = document.createElement('div');
+            card.className = `p-2.5 rounded-xl border border-[#e1e3e1] ${st.borderCls} bg-white hover:bg-[#f8fafd] transition cursor-pointer`;
+            card.dataset.jumpR = String(issue.r);
+            card.dataset.jumpC = String(issue.c);
+
+            const topRow = document.createElement('div');
+            topRow.className = 'flex items-center justify-between gap-2 mb-1';
+
+            const leftHead = document.createElement('div');
+            leftHead.className = 'flex items-center gap-1.5 min-w-0';
+
+            const ic = document.createElement('span');
+            ic.className = `material-symbols-outlined icon-sm ${st.iconCls}`;
+            ic.textContent = st.icon;
+
+            const cellBadge = document.createElement('span');
+            cellBadge.className = `px-1.5 py-0.5 rounded font-mono text-[11px] font-semibold ${st.badgeCls}`;
+            cellBadge.textContent = issue.cellRef;
+
+            leftHead.appendChild(ic);
+            leftHead.appendChild(cellBadge);
+
+            const jumpHint = document.createElement('span');
+            jumpHint.className = 'text-[10px] text-[#5f6368] shrink-0';
+            jumpHint.textContent = `${issue.r + 1}行目`;
+
+            topRow.appendChild(leftHead);
+            topRow.appendChild(jumpHint);
+
+            const titleP = document.createElement('p');
+            titleP.className = 'text-xs font-medium text-[#1f1f1f] leading-snug';
+            titleP.textContent = issue.title;
+
+            const detailP = document.createElement('p');
+            detailP.className = 'text-[11px] text-[#5f6368] leading-relaxed mt-0.5';
+            detailP.textContent = issue.detail;
+
+            card.appendChild(topRow);
+            card.appendChild(titleP);
+            card.appendChild(detailP);
+            frag.appendChild(card);
+          });
+
+          if (filtered.length > MAX_RENDER) {
+            const more = document.createElement('p');
+            more.className = 'text-[11px] text-center text-[#5f6368] py-2';
+            more.textContent = `他 ${(filtered.length - MAX_RENDER).toLocaleString()} 件の指摘があります（上部から順に修正してください）`;
+            frag.appendChild(more);
+          }
+        }
+
+        listEl.replaceChildren(frag);
       }
 
       getAllSearchableCommands() {
@@ -2413,14 +3560,17 @@
 
       showShortcutsDialog() {
         const pairs = [
-          ['ファイルを開く', 'Ctrl + O'],
-          ['上書き保存', 'Ctrl + S'],
+          ['ファイルを開く / 上書き保存', 'Ctrl + O / Ctrl + S'],
           ['名前を付けて保存', 'Ctrl + Shift + S'],
-          ['検索と置換', 'Ctrl + F'],
+          ['下方向へコピー / 右方向へコピー', 'Ctrl + D / Ctrl + R'],
+          ['データの端までジャンプ', 'Ctrl + 矢印キー'],
+          ['先頭(A1) / データ末尾へ移動', 'Ctrl + Home / End'],
+          ['行全体を選択 / 列全体を選択', 'Shift + Space / Ctrl + Space'],
+          ['今日の日付 / 現在時刻を入力', 'Ctrl + ; / Ctrl + Shift + ;'],
+          ['検索と置換 / CSV校正パネル', 'Ctrl + F (H) / Ctrl + Shift + K'],
           ['メニュー検索', 'Alt + /'],
           ['元に戻す / やり直し', 'Ctrl + Z / Ctrl + Y'],
-          ['セル編集 / 確定', 'Enter または F2'],
-          ['コピー / 切り取り / 貼り付け', 'Ctrl + C / X / V']
+          ['セル編集 / 確定', 'Enter または F2']
         ];
         const wrap = document.createElement('div');
         wrap.className = 'grid grid-cols-2 gap-y-2 text-xs';
@@ -2538,29 +3688,13 @@
 
         document.querySelectorAll('[data-command]').forEach(btn => {
           btn.addEventListener('click', () => {
-            const cmd = btn.dataset.command;
-            const actions = {
-              undo: () => this.undo(),
-              redo: () => this.redo(),
-              print: () => this.printDocument(),
-              insertRowAbove: () => this.insertRowAt(this.tab.sel.ar),
-              insertRowBelow: () => this.insertRowAt(this.tab.sel.ar + 1),
-              deleteRow: () => this.deleteSelectedRows(),
-              insertColLeft: () => this.insertColAt(this.tab.sel.ac),
-              insertColRight: () => this.insertColAt(this.tab.sel.ac + 1),
-              deleteCol: () => this.deleteSelectedCols(),
-              sortAsc: () => this.sortByActiveColumn(true),
-              sortDesc: () => this.sortByActiveColumn(false),
-              trimCells: () => this.trimWhitespace(),
-              dedupeRows: () => this.removeDuplicateRows(),
-              autoFitCols: () => this.autoFitAllColumns(true),
-              toggleFreezeHeader: () => this.toggleFreezeHeader(),
-              toggleMonospace: () => this.toggleMonospace(),
-              openFind: () => this.openFindPanel(),
-              openRawCsv: () => this.openRawCsvModal()
-            };
-            if (actions[cmd]) actions[cmd]();
+            this.runToolbarCommand(btn.dataset.command);
           });
+        });
+
+        document.getElementById('toolbarMoreBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.openToolbarOverflowMenu(e.currentTarget);
         });
 
         document.getElementById('zoomSelect').addEventListener('change', (e) => {
@@ -2875,20 +4009,31 @@
             document.activeElement !== this.gridScroll;
 
           const ctrl = e.ctrlKey || e.metaKey;
+          const keyLow = e.key.toLowerCase();
 
-          if (ctrl && e.key.toLowerCase() === 's') {
+          if (ctrl && keyLow === 's') {
             e.preventDefault();
             this.saveFile(e.shiftKey);
             return;
           }
-          if (ctrl && e.key.toLowerCase() === 'o') {
+          if (ctrl && keyLow === 'o') {
             e.preventDefault();
             this.openFileDialog();
             return;
           }
-          if (ctrl && e.key.toLowerCase() === 'f') {
+          if (ctrl && keyLow === 'f') {
             e.preventDefault();
-            this.openFindPanel();
+            this.openFindPanel(false);
+            return;
+          }
+          if (ctrl && !e.shiftKey && keyLow === 'h') {
+            e.preventDefault();
+            this.openFindPanel(true);
+            return;
+          }
+          if (ctrl && e.shiftKey && keyLow === 'k') {
+            e.preventDefault();
+            this.toggleProofreadPanel();
             return;
           }
           if (e.altKey && e.key === '/') {
@@ -2899,17 +4044,27 @@
 
           if (inOtherInput || this.isEditing) return;
 
-          if (ctrl && e.key.toLowerCase() === 'z') {
+          if (ctrl && !e.shiftKey && keyLow === 'z') {
             e.preventDefault();
             this.undo();
             return;
           }
-          if (ctrl && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+          if (ctrl && (keyLow === 'y' || (e.shiftKey && keyLow === 'z'))) {
             e.preventDefault();
             this.redo();
             return;
           }
-          if (ctrl && e.key.toLowerCase() === 'a') {
+          if (ctrl && !e.shiftKey && keyLow === 'd') {
+            e.preventDefault();
+            this.fillDown();
+            return;
+          }
+          if (ctrl && !e.shiftKey && keyLow === 'r') {
+            e.preventDefault();
+            this.fillRight();
+            return;
+          }
+          if (ctrl && !e.shiftKey && keyLow === 'a') {
             e.preventDefault();
             const t = this.tab;
             t.sel = { r1: 0, c1: 0, r2: t.rows - 1, c2: t.cols - 1, ar: 0, ac: 0 };
@@ -2917,11 +4072,26 @@
             this.syncSelectionUI();
             return;
           }
-          if (ctrl && e.key.toLowerCase() === 'c') {
+          if (ctrl && (e.key === ';' || e.key === ':' || e.code === 'Semicolon')) {
+            e.preventDefault();
+            this.insertCurrentDateOrTime(e.shiftKey);
+            return;
+          }
+          if (ctrl && !e.shiftKey && e.key === ' ') {
+            e.preventDefault();
+            this.selectEntireCols();
+            return;
+          }
+          if (!ctrl && e.shiftKey && e.key === ' ') {
+            e.preventDefault();
+            this.selectEntireRows();
+            return;
+          }
+          if (ctrl && keyLow === 'c') {
             this.copySelectionToClipboard(false);
             return;
           }
-          if (ctrl && e.key.toLowerCase() === 'x') {
+          if (ctrl && keyLow === 'x') {
             this.copySelectionToClipboard(true);
             return;
           }
@@ -2933,19 +4103,43 @@
           switch (e.key) {
             case 'ArrowUp':
               e.preventDefault();
-              this.selectCell(baseR - 1, baseC, e.shiftKey);
+              if (ctrl) this.jumpToDataEdge(baseR, baseC, -1, 0, e.shiftKey);
+              else this.selectCell(baseR - 1, baseC, e.shiftKey);
               break;
             case 'ArrowDown':
               e.preventDefault();
-              this.selectCell(baseR + 1, baseC, e.shiftKey);
+              if (ctrl) this.jumpToDataEdge(baseR, baseC, 1, 0, e.shiftKey);
+              else this.selectCell(baseR + 1, baseC, e.shiftKey);
               break;
             case 'ArrowLeft':
               e.preventDefault();
-              this.selectCell(baseR, baseC - 1, e.shiftKey);
+              if (ctrl) this.jumpToDataEdge(baseR, baseC, 0, -1, e.shiftKey);
+              else this.selectCell(baseR, baseC - 1, e.shiftKey);
               break;
             case 'ArrowRight':
               e.preventDefault();
-              this.selectCell(baseR, baseC + 1, e.shiftKey);
+              if (ctrl) this.jumpToDataEdge(baseR, baseC, 0, 1, e.shiftKey);
+              else this.selectCell(baseR, baseC + 1, e.shiftKey);
+              break;
+            case 'Home':
+              e.preventDefault();
+              if (ctrl) this.selectCell(0, 0, e.shiftKey);
+              else this.selectCell(baseR, 0, e.shiftKey);
+              break;
+            case 'End': {
+              e.preventDefault();
+              const { maxRow, maxCol } = this.getDataBounds(this.tab);
+              if (ctrl) this.selectCell(Math.max(0, maxRow), Math.max(0, maxCol), e.shiftKey);
+              else this.selectCell(baseR, Math.max(0, maxCol), e.shiftKey);
+              break;
+            }
+            case 'PageDown':
+              e.preventDefault();
+              this.selectCell(baseR + 25, baseC, e.shiftKey);
+              break;
+            case 'PageUp':
+              e.preventDefault();
+              this.selectCell(baseR - 25, baseC, e.shiftKey);
               break;
             case 'Tab':
               e.preventDefault();
@@ -3013,6 +4207,43 @@
         document.getElementById('findQueryInput').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') this.jumpFind(e.shiftKey ? -1 : 1);
           if (e.key === 'Escape') document.getElementById('findReplacePanel').classList.add('hidden');
+        });
+
+        document.getElementById('rawCsvTextarea').addEventListener('input', () => {
+          this.updateRawCsvMeta();
+        });
+
+        document.getElementById('toggleProofreadBtn').addEventListener('click', () => {
+          this.toggleProofreadPanel();
+        });
+        document.getElementById('closeProofreadBtn').addEventListener('click', () => {
+          this.toggleProofreadPanel(false);
+        });
+        document.getElementById('proofreadWideBtn').addEventListener('click', () => {
+          this.toggleProofreadWidth();
+        });
+        document.getElementById('proofreadHeaderToggle').addEventListener('change', (e) => {
+          this.proofreadUseHeader = e.target.checked;
+          this.runProofreadAnalysis();
+        });
+        document.getElementById('proofreadFilterBar').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pf-filter]');
+          if (!btn) return;
+          this.proofreadFilter = btn.dataset.pfFilter;
+          this.renderProofreadPanel();
+        });
+        document.getElementById('proofreadRefreshBtn').addEventListener('click', () => {
+          this.runProofreadAnalysis();
+          this.showToast('CSV校正チェックを更新しました');
+        });
+        document.getElementById('proofreadIssueList').addEventListener('click', (e) => {
+          const card = e.target.closest('[data-jump-r]');
+          if (!card) return;
+          const r = Number(card.dataset.jumpR);
+          const c = Number(card.dataset.jumpC);
+          this.ensureGridCapacity(r + 20, Math.max(this.tab.cols, c + 1));
+          this.selectCell(r, c);
+          this.gridScroll.focus({ preventScroll: true });
         });
       }
     }

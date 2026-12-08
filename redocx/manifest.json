@@ -36,7 +36,7 @@
       "accept": {
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"]
       },
-      "launch_type": "single-client"
+      "launch_type": "multiple-clients"
     }
   ]
 }

@@ -3560,31 +3560,44 @@
 
       showShortcutsDialog() {
         const pairs = [
-          ['ファイルを開く / 上書き保存', 'Ctrl + O / Ctrl + S'],
+          ['ファイルを開く', 'Ctrl + O'],
+          ['上書き保存', 'Ctrl + S'],
           ['名前を付けて保存', 'Ctrl + Shift + S'],
-          ['下方向へコピー / 右方向へコピー', 'Ctrl + D / Ctrl + R'],
+          ['印刷', 'Ctrl + P'],
+          ['元に戻す / やり直し', 'Ctrl + Z / Ctrl + Y'],
+          ['コピー / 切り取り / 貼り付け', 'Ctrl + C / X / V'],
+          ['下方向へコピー (Fill Down)', 'Ctrl + D'],
+          ['右方向へコピー (Fill Right)', 'Ctrl + R'],
+          ['選択セルの値を消去', 'Delete / Backspace'],
+          ['すべて選択', 'Ctrl + A'],
+          ['行全体を選択 / 列全体を選択', 'Shift + Space / Ctrl + Space'],
           ['データの端までジャンプ', 'Ctrl + 矢印キー'],
           ['先頭(A1) / データ末尾へ移動', 'Ctrl + Home / End'],
-          ['行全体を選択 / 列全体を選択', 'Shift + Space / Ctrl + Space'],
-          ['今日の日付 / 現在時刻を入力', 'Ctrl + ; / Ctrl + Shift + ;'],
-          ['検索と置換 / CSV校正パネル', 'Ctrl + F (H) / Ctrl + Shift + K'],
+          ['25行上 / 25行下へ移動', 'PageUp / PageDown'],
+          ['今日の日付を入力', 'Ctrl + ;'],
+          ['現在時刻を入力', 'Ctrl + Shift + ;'],
+          ['検索と置換を開く', 'Ctrl + F / Ctrl + H'],
+          ['CSV校正パネルを開閉', 'Ctrl + Shift + K'],
           ['メニュー検索', 'Alt + /'],
-          ['元に戻す / やり直し', 'Ctrl + Z / Ctrl + Y'],
-          ['セル編集 / 確定', 'Enter または F2']
+          ['セル編集 / 確定 / キャンセル', 'Enter (F2) / Esc']
         ];
         const wrap = document.createElement('div');
-        wrap.className = 'grid grid-cols-2 gap-y-2 text-xs';
+        wrap.className = 'max-h-[60vh] overflow-y-auto pr-1 divide-y divide-[#f1f3f4] text-xs';
         pairs.forEach(([label, key]) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-4 py-1.5';
           const l = document.createElement('span');
+          l.className = 'text-[#444746]';
           l.textContent = label;
           const k = document.createElement('span');
-          k.className = 'font-mono text-right text-[#1f1f1f]';
+          k.className = 'font-mono text-[11.5px] font-medium text-[#1f1f1f] bg-[#f1f3f4] px-2 py-0.5 rounded whitespace-nowrap shrink-0';
           k.textContent = key;
-          wrap.appendChild(l);
-          wrap.appendChild(k);
+          row.appendChild(l);
+          row.appendChild(k);
+          wrap.appendChild(row);
         });
         this.openDialog({
-          title: 'キーボードショートカット',
+          title: 'キーボードショートカット一覧',
           bodyNodes: wrap,
           showCancel: false
         });

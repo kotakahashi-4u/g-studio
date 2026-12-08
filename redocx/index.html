@@ -5411,12 +5411,19 @@
             if (redoBtn) redoBtn.disabled = state.historyIndex < 0 || state.historyIndex >= state.historyStack.length - 1;
         }
 
+        function syncWindowDocumentTitle() {
+            const rawTitle = (document.getElementById('docTitleInput')?.value || '').trim() || '無題のドキュメント.docx';
+            const prefix = state.isDirty ? '● ' : '';
+            document.title = `${prefix}${rawTitle} - Re:Docx`;
+        }
+
         function updateDirtyStateUI() {
             const badge = document.getElementById('dirtyStateBadge');
             if (badge) {
                 badge.classList.toggle('hidden', !state.isDirty);
                 badge.classList.toggle('inline-flex', state.isDirty);
             }
+            syncWindowDocumentTitle();
         }
 
         function setActiveFileHandle(handle = null) {

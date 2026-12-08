@@ -5038,6 +5038,40 @@
         </button>
     </div>
 
+    <!-- ドキュメント読み込み中 全画面ローディングオーバーレイ（z-[130]・誤操作ロック＆進捗ステップ表示） -->
+    <div id="docLoadingOverlay" class="no-print fixed inset-0 z-[130] bg-[#f8fafd]/80 backdrop-blur-sm hidden items-center justify-center p-4 select-none transition-opacity duration-150" role="status" aria-live="polite">
+        <div class="bg-white rounded-3xl shadow-2xl border border-[#dadce0] w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center gap-3.5">
+                <div class="relative w-11 h-11 flex items-center justify-center shrink-0">
+                    <span class="absolute inset-0 rounded-full border-[3px] border-[#e8f0fe] border-t-[#0b57d0] animate-spin"></span>
+                    <span class="ms-icon text-[#0b57d0] text-[20px]">description</span>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-[#0b57d0] tracking-tight">ドキュメントを読み込み中</span>
+                        <span id="docLoadingSizeBadge" class="font-mono text-[10.5px] font-semibold text-[#5f6368] bg-[#f1f3f4] px-2 py-0.5 rounded-full shrink-0"></span>
+                    </div>
+                    <div id="docLoadingFileName" class="font-semibold text-sm text-[#1f1f1f] truncate mt-0.5">document.docx</div>
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <div class="w-full h-2 bg-[#edf2fa] rounded-full overflow-hidden">
+                    <div id="docLoadingProgressBar" class="h-full bg-[#0b57d0] rounded-full transition-all duration-200 ease-out" style="width: 15%;"></div>
+                </div>
+                <div class="flex items-center justify-between gap-2 text-[11.5px]">
+                    <span id="docLoadingStageText" class="text-[#444746] font-medium truncate">アーカイブを展開しています...</span>
+                    <span id="docLoadingPercentText" class="font-mono font-bold text-[#0b57d0] shrink-0">15%</span>
+                </div>
+            </div>
+
+            <div class="pt-2 border-t border-[#f1f3f4] flex items-center gap-1.5 text-[10.5px] text-[#5f6368]">
+                <span class="ms-icon text-[14px] text-[#137333]">verified_user</span>
+                <span>端末内のブラウザメモリのみで安全に組版しています（外部送信なし）</span>
+            </div>
+        </div>
+    </div>
+
     <!-- トースト通知コンテナ -->
     <div id="toastContainer" class="no-print fixed bottom-10 right-4 z-[110] flex flex-col gap-2 pointer-events-none"></div>
 
@@ -26569,6 +26603,53 @@ ${appStylesText}
             return result;
         }
 
+        function waitNextPaintFrame() {
+            return new Promise(resolve => {
+                requestAnimationFrame(() => setTimeout(resolve, 0));
+            });
+        }
+
+        async function showOrUpdateDocLoadingOverlay(fileName, fileBytes, stageText, percent, yieldFrame = true) {
+            const overlay = document.getElementById('docLoadingOverlay');
+            if (!overlay) return;
+            if (fileName !== null) {
+                const nameEl = document.getElementById('docLoadingFileName');
+                if (nameEl) nameEl.textContent = fileName;
+            }
+            if (fileBytes !== null && fileBytes >= 0) {
+                const sizeEl = document.getElementById('docLoadingSizeBadge');
+                if (sizeEl) {
+                    sizeEl.textContent = fileBytes >= 1024 * 1024
+                        ? `${(fileBytes / (1024 * 1024)).toFixed(1)} MB`
+                        : `${Math.max(1, Math.round(fileBytes / 1024))} KB`;
+                }
+            }
+            const stageEl = document.getElementById('docLoadingStageText');
+            const barEl = document.getElementById('docLoadingProgressBar');
+            const pctEl = document.getElementById('docLoadingPercentText');
+            const clamped = Math.max(5, Math.min(100, Math.round(percent)));
+            if (stageEl && stageText) stageEl.textContent = stageText;
+            if (barEl) barEl.style.width = `${clamped}%`;
+            if (pctEl) pctEl.textContent = `${clamped}%`;
+
+            if (overlay.classList.contains('hidden')) {
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+                document.body.style.cursor = 'progress';
+            }
+            if (yieldFrame) {
+                await waitNextPaintFrame();
+            }
+        }
+
+        function hideDocLoadingOverlay() {
+            const overlay = document.getElementById('docLoadingOverlay');
+            document.body.style.cursor = '';
+            if (!overlay) return;
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+
         async function importFromDocx(file, fileHandle = null) {
             const curName = (document.getElementById('docTitleInput')?.value || '現在のドキュメント').trim();
             const decision = await confirmUnsavedBeforeAction(
@@ -26578,6 +26659,8 @@ ${appStylesText}
             );
             if (decision === 'cancel') return;
 
+            await showOrUpdateDocLoadingOverlay(file.name, file.size || 0, 'アーカイブを展開しています...', 15, true);
+            try {
             setActiveFileHandle(fileHandle);
             hideDraftRecoveryBanner();
             document.getElementById('inSheetTocQuickBar')?.classList.add('hidden');
@@ -26589,6 +26672,8 @@ ${appStylesText}
             const zip = await loadSafeDocxZipFromBuffer(arrayBuf, file.size);
             const docXmlFile = zip.file('word/document.xml');
             if (!docXmlFile) throw new Error('有効な word/document.xml が見つかりません');
+
+            await showOrUpdateDocLoadingOverlay(null, null, 'スタイル・フォント・画像リソースを解析しています...', 38, true);
 
             state.docRevisions = [];
             state.comments = [];
@@ -29035,6 +29120,7 @@ ${appStylesText}
                     }
                 });
             };
+            await showOrUpdateDocLoadingOverlay(null, null, '本文・表・図形構造を復元しています...', 65, true);
             appendBodyBlockNodes(bodyNode);
 
             // 文書の一番最後が改ページや空のセクション区切りで終わっている場合、白紙最終ページの増殖と「未割当セクション」を防ぐためクリーンアップ
@@ -29071,6 +29157,7 @@ ${appStylesText}
             document.getElementById('docTitleInput').value = file.name;
             updateRoundTripVaultUI(file.name, Object.keys(state.loadedMediaByRelId).length);
 
+            await showOrUpdateDocLoadingOverlay(null, null, 'A4 ページ組版・改ページ位置を計算しています...', 88, true);
             paginateDocument(false, staging);
             // Wordの relativeHeight 順に前面オブジェクトの重なり順 (z-index: 10〜24) を整列し、ページ基準縦座標があれば親段落オフセット分を補正
             getAllSheets().forEach(sh => {
@@ -29096,8 +29183,8 @@ ${appStylesText}
             // Base64画像のデコード完了後に実際の画像高さを反映して改ページ位置を最終確定する
             const loadedImgs = Array.from(document.querySelectorAll('#editorContent img'));
             if (loadedImgs.length > 0) {
-                Promise.all(loadedImgs.map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = res; im.onerror = res; })))
-                    .then(() => requestAnimationFrame(() => paginateDocument(false)));
+                await Promise.all(loadedImgs.map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = res; im.onerror = res; })));
+                paginateDocument(false);
             }
             document.getElementById('canvasViewport').scrollTop = 0;
             state.currentPage = 1;
@@ -29110,8 +29197,12 @@ ${appStylesText}
             const firstP = document.querySelector('#editorContent .a4-page-body p');
             if (firstP) setActiveParagraph(firstP, false);
             resetHistoryStack();
+            await showOrUpdateDocLoadingOverlay(null, null, '組版が完了しました', 100, true);
             const commentNote = state.comments.length > 0 ? `（コメント${state.comments.length}件復元）` : '';
             showToast(`「${file.name}」を全 ${state.totalPages} ページの物理A4組版で読み込みました${commentNote}`, 'success');
+            } finally {
+                hideDocLoadingOverlay();
+            }
         }
 
 /* =========================================================================

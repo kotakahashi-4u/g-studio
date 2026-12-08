@@ -4,11 +4,12 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'commasheets-v1.0.5';
+const CACHE_VERSION = 'commasheets-v1.0.6';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './manifest.json?v=1.0.6'
 ];
 
 // 外部リソースは信頼済みのフォント・スタイルCDNのみ許可（キャッシュ汚染防止）
@@ -21,7 +22,11 @@ const ALLOWED_CDN_HOSTS = new Set([
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(APP_SHELL_ASSETS))
+      .then((cache) => Promise.all(
+        APP_SHELL_ASSETS.map((assetUrl) =>
+          cache.add(new Request(assetUrl, { cache: 'reload' }))
+        )
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -64,31 +69,36 @@ self.addEventListener('fetch', (event) => {
 
   if (!isSameOrigin && !isAllowedCdn) return;
 
-  // ナビゲーションリクエスト（オフライン時・ChromeOSファイルアプリ起動時）
-  if (request.mode === 'navigate' && isSameOrigin) {
+  // 同一オリジン（index.html / manifest.json 等）：Network-First（常に最新を優先しオフライン時のみキャッシュ返却）
+  if (isSameOrigin) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((networkResponse) => {
           if (isCacheableResponse(networkResponse, true)) {
             const copy = networkResponse.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put('./index.html', copy));
+            const cacheKey = request.mode === 'navigate' ? './index.html' : request;
+            caches.open(CACHE_VERSION).then((cache) => cache.put(cacheKey, copy));
           }
           return networkResponse;
         })
         .catch(async () => {
-          const cached = await caches.match('./index.html');
-          return cached || Response.error();
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          if (request.mode === 'navigate') {
+            return (await caches.match('./index.html')) || Response.error();
+          }
+          return Response.error();
         })
     );
     return;
   }
 
-  // 静的アセット：Stale-While-Revalidate
+  // 外部CDNアセット（フォント等）：Stale-While-Revalidate
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       const networkFetch = fetch(request)
         .then((networkResponse) => {
-          if (isCacheableResponse(networkResponse, isSameOrigin)) {
+          if (isCacheableResponse(networkResponse, false)) {
             const copy = networkResponse.clone();
             caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
           }

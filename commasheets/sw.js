@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'commasheets-v1.0.1';
+const CACHE_VERSION = 'commasheets-v1.0.2';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
